@@ -61,7 +61,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return AuthScaffold(
       formKey: _formKey,
       children: [
-        if (error != null) FormErrorText(error),
+        if (error != null)
+          FormErrorText(
+            error,
+            isError: error != SessionController.withdrawnMessage,
+          ),
         TextFormField(
           controller: _email,
           validator: validateEmail,

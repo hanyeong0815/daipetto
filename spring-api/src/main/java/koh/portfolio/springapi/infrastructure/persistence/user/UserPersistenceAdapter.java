@@ -92,4 +92,9 @@ public class UserPersistenceAdapter implements UserRepository {
     public boolean updateRole(Long id, Role role, LocalDateTime updatedAt) {
         return userJpaRepository.updateRole(id, role, updatedAt) == 1;
     }
+
+    @Override
+    public boolean withdraw(Long id, String email, String password, String nickname, LocalDateTime withdrawnAt) {
+        return userJpaRepository.withdraw(id, email, password, nickname, withdrawnAt) == 1;
+    }
 }

@@ -40,5 +40,5 @@ flutter build ios --debug --no-codesign      # 署名なしのビルド確認
 ```
 lib/
 ├── core/       # API・設定・日付（JST）・ルーティング・認証セッション・テーマ・共通部品
-└── features/   # auth / home / pets / health / vaccinations / analysis / notifications / admin
+└── features/   # auth / home / pets / health / vaccinations / analysis / notifications / settings / admin
 ```

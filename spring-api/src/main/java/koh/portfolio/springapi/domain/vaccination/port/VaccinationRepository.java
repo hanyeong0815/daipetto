@@ -28,4 +28,7 @@ public interface VaccinationRepository {
     // 抽出した予定日のまま予定中で未送信なら送信済みにし、true を返す。
     // 抽出後に中止・再登録などが確定していれば false（古い予定日の通知を作らない）
     boolean markReminded(Long id, LocalDate scheduledDate);
+
+    // 退会：ユーザーの全ペットの予定中をすべて中止にする
+    void cancelAllScheduledByUserId(Long userId, LocalDateTime updatedAt);
 }

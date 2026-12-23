@@ -7,6 +7,11 @@ import koh.portfolio.springapi.application.user.dto.GetMyProfileDto.MyProfileRes
 import koh.portfolio.springapi.application.user.dto.RegisterUserDto.RegisterUserRequest;
 import koh.portfolio.springapi.application.user.dto.RegisterUserDto.RegisterUserResponse;
 import koh.portfolio.springapi.application.user.usecase.RegisterUserUseCase;
+import koh.portfolio.springapi.application.user.usecase.WithdrawUserUseCase;
+import koh.portfolio.springapi.infrastructure.security.ratelimit.AuthRateLimiter;
+import koh.portfolio.springapi.domain.auth.exception.AuthErrorCode;
+import koh.portfolio.springapi.domain.user.exception.UserErrorCode;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import koh.portfolio.springapi.common.exception.GlobalExceptionHandler;
 import koh.portfolio.springapi.domain.user.model.Role;
 import koh.portfolio.springapi.domain.user.model.UserStatus;
@@ -54,6 +59,12 @@ class UserControllerTest {
 
     @MockitoBean
     private GetMyProfileUseCase getMyProfileUseCase;
+
+    @MockitoBean
+    private WithdrawUserUseCase withdrawUserUseCase;
+
+    @MockitoBean
+    private AuthRateLimiter authRateLimiter;
 
     @Test
     @DisplayName("POST /api/v1/users - 会員登録成功")
@@ -158,5 +169,68 @@ class UserControllerTest {
                         .content(objectMapper.writeValueAsString(
                                 new RegisterUserRequest("test@example.com", "a1" + "x".repeat(70), "hanyeong"))))
                 .andExpect(status().isCreated());
+    }
+
+    private static final UsernamePasswordAuthenticationToken PRINCIPAL =
+            new UsernamePasswordAuthenticationToken(1L, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+
+    @Test
+    @DisplayName("POST /api/v1/users/me/withdrawal - 回数確認の後に退会し、200を返す")
+    void withdraw_success() throws Exception {
+        mockMvc.perform(post("/api/v1/users/me/withdrawal")
+                        .principal(PRINCIPAL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"password123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        var order = org.mockito.Mockito.inOrder(authRateLimiter, withdrawUserUseCase);
+        order.verify(authRateLimiter).checkPasswordConfirmation(1L);
+        order.verify(withdrawUserUseCase).execute(1L, "password123");
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/users/me/withdrawal - 回数超過は429でユースケースを呼ばない")
+    void withdraw_rate_limited() throws Exception {
+        org.mockito.Mockito.doThrow(AuthErrorCode.TOO_MANY_REQUESTS.defaultException())
+                .when(authRateLimiter).checkPasswordConfirmation(1L);
+
+        mockMvc.perform(post("/api/v1/users/me/withdrawal")
+                        .principal(PRINCIPAL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"password123\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("AUTH-007"));
+
+        verifyNoInteractions(withdrawUserUseCase);
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/users/me/withdrawal - パスワード違いは400 USER-006、管理者は409 USER-007")
+    void withdraw_business_errors() throws Exception {
+        org.mockito.Mockito.doThrow(UserErrorCode.WRONG_PASSWORD.defaultException())
+                .when(withdrawUserUseCase).execute(1L, "wrong");
+        org.mockito.Mockito.doThrow(UserErrorCode.ADMIN_CANNOT_WITHDRAW.defaultException())
+                .when(withdrawUserUseCase).execute(1L, "admin");
+
+        mockMvc.perform(post("/api/v1/users/me/withdrawal").principal(PRINCIPAL)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"wrong\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("USER-006"));
+        mockMvc.perform(post("/api/v1/users/me/withdrawal").principal(PRINCIPAL)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"admin\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("USER-007"));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/users/me/withdrawal - パスワード未入力はVALIDATION-001")
+    void withdraw_validation_fail() throws Exception {
+        mockMvc.perform(post("/api/v1/users/me/withdrawal").principal(PRINCIPAL)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION-001"));
+
+        verifyNoInteractions(withdrawUserUseCase);
     }
 }

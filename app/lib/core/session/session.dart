@@ -63,6 +63,7 @@ class _StaleSession implements Exception {
 
 class SessionController extends Notifier<SessionState> {
   static const _expiredMessage = 'ログインの有効期限が切れました。もう一度ログインしてください。';
+  static const withdrawnMessage = '退会が完了しました。ご利用ありがとうございました。';
   static const _tokenKey = 'sessionToken';
   static const _retriedKey = 'retried';
 
@@ -151,6 +152,18 @@ class SessionController extends Notifier<SessionState> {
     await deleted;
     if (generation != _generation) return;
     state = SessionState(SessionStatus.signedOut, generation);
+  }
+
+  /// 退会する。成功したら端末のトークンを破棄する（サーバー側は退会の処理で失効済み）。
+  /// 失敗は [ApiException] を投げ、ログイン状態は変えない。
+  Future<void> withdraw(String password) async {
+    final generation = _generation;
+    await ApiClient(
+      dio,
+      generation,
+    ).post('/api/v1/users/me/withdrawal', (_) {}, body: {'password': password});
+    if (generation != _generation) return;
+    await _expire(withdrawnMessage);
   }
 
   /// サーバー側の失効。セッションの状態や保存先には触れない。失敗は無視する。

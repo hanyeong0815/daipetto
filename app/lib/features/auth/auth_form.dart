@@ -102,11 +102,12 @@ class _PasswordFieldState extends State<PasswordField> {
   );
 }
 
-/// フォーム上部のエラー表示。読み上げ対象。
+/// フォーム上部のエラー表示。読み上げ対象。[isError] が false ならお知らせの色にする。
 class FormErrorText extends StatelessWidget {
-  const FormErrorText(this.message, {super.key});
+  const FormErrorText(this.message, {super.key, this.isError = true});
 
   final String message;
+  final bool isError;
 
   @override
   Widget build(BuildContext context) {
@@ -116,8 +117,13 @@ class FormErrorText extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: Spacing.md),
         padding: const EdgeInsets.all(Spacing.sm),
-        color: colors.errorContainer,
-        child: Text(message, style: TextStyle(color: colors.onErrorContainer)),
+        color: isError ? colors.errorContainer : colors.secondaryContainer,
+        child: Text(
+          message,
+          style: TextStyle(
+            color: isError ? colors.onErrorContainer : colors.onSurface,
+          ),
+        ),
       ),
     );
   }

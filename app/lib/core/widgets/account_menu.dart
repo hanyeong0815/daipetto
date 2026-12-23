@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../session/session.dart';
 import 'confirm_dialog.dart';
 
-/// AppBar の actions に置くアカウントメニュー（ユーザー管理・ログアウト）。
+/// AppBar の actions に置くアカウントメニュー（ユーザー管理・設定・ログアウト）。
 class AccountMenu extends ConsumerWidget {
   const AccountMenu({super.key});
 
@@ -22,6 +22,10 @@ class AccountMenu extends ConsumerWidget {
           await context.push('/admin/users');
           return;
         }
+        if (value == 'settings') {
+          await context.push('/settings');
+          return;
+        }
         final session = ref.read(sessionProvider.notifier);
         if (await showConfirmDialog(
           context,
@@ -33,6 +37,7 @@ class AccountMenu extends ConsumerWidget {
       },
       itemBuilder: (context) => [
         if (isAdmin) const PopupMenuItem(value: 'users', child: Text('ユーザー管理')),
+        const PopupMenuItem(value: 'settings', child: Text('設定')),
         const PopupMenuItem(value: 'logout', child: Text('ログアウト')),
       ],
     );

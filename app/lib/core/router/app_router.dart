@@ -14,6 +14,8 @@ import '../../features/notifications/notifications_screen.dart';
 import '../../features/pets/pet_detail_screen.dart';
 import '../../features/pets/pet_form_screen.dart';
 import '../../features/pets/pet_list_screen.dart';
+import '../../features/settings/settings_screen.dart';
+import '../../features/settings/withdrawal_screen.dart';
 import '../../features/vaccinations/vaccination_screen.dart';
 import '../session/session.dart';
 import 'app_shell.dart';
@@ -34,6 +36,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/terms', builder: (_, _) => const LegalScreen.terms()),
       GoRoute(path: '/privacy', builder: (_, _) => const LegalScreen.privacy()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(
+        path: '/settings/withdrawal',
+        builder: (_, _) => const WithdrawalScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [

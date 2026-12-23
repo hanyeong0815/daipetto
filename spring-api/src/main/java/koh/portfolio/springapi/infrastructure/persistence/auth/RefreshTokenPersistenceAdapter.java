@@ -57,4 +57,9 @@ public class RefreshTokenPersistenceAdapter implements RefreshTokenRepository {
             throw new IllegalStateException(e);
         }
     }
+
+    @Override
+    public void deleteAllByUserId(Long userId) {
+        refreshTokenJpaRepository.deleteAllByUserId(userId);
+    }
 }

@@ -10,7 +10,7 @@
 | Document | State Design |
 | Author | Koh Hanyeong |
 | Status | Draft |
-| Updated | 2026-12-23 |
+| Updated | 2026-12-24 |
 
 ---
 
@@ -83,6 +83,12 @@ stateDiagram-v2
 
 ---
 
+# **3-5. 退会**
+
+退会は`status`の値ではなく`deleted_at`で表す。本人の退会（`07_API_Design` §4-3）で`deleted_at`を設定し、戻す操作はない。停止中のユーザーは認証できないため、アプリからは退会できない（連絡先に依頼する）。システム管理者は退会できない（USER-007）。
+
+---
+
 # **4. hospitals.status（廃止）**
 
 病院機能の廃止（2026-12-23）により欠番。
@@ -135,6 +141,7 @@ stateDiagram-v2
 | --- | --- | --- | --- |
 | SCHEDULED | COMPLETED | ペットの飼い主 | `PATCH /vaccinations/{id}/complete`（`07_API_Design` §6-8） |
 | SCHEDULED | CANCELLED | ペットの飼い主 | `PATCH /vaccinations/{id}/cancel`（`07_API_Design` §6-9） |
+| SCHEDULED | CANCELLED | 退会する本人 | `POST /users/me/withdrawal`（§4-3、全ペットの予定を一括） |
 | CANCELLED | SCHEDULED | ペットの飼い主 | `PATCH /vaccinations/{id}/reschedule`（§6-10、新しい接種予定日を指定） |
 
 上記以外の遷移（COMPLETED→SCHEDULED/CANCELLED など）は`Vaccination`ドメインモデルで拒否し、VACCINATION-003とする。永続化は遷移元の状態を`WHERE`条件にした条件付きUPDATEで行い、同時に他の遷移が先に成立した場合も0件更新としてVACCINATION-003を返す。
@@ -252,6 +259,8 @@ stateDiagram-v2
 
 「7日以内」は当日〜7日後（両端含む、JST）とする。実装: `VaccinationReminderScheduler`（`@Scheduled(cron = "0 0 9 * * *", zone = "Asia/Tokyo")`）→ `SendVaccinationRemindersService`。
 
+退会と直列化するため、抽出した対象のユーザー行をID昇順に排他取得してから送信済みにする。退会が先に確定した予定はCANCELLEDのため、通知を作らない。健康記録の登録（`HealthRecordService`）と接種予定の登録（`VaccinationService`）・再登録（`RescheduleVaccinationService`）も、ペット・接種予定を読む前に同じユーザー行を排他取得する。
+
 ---
 
 # **11-2. Schedulerフロー**
@@ -339,6 +348,5 @@ Scheduler対象データは状態値ベースで判定する。
 | **管理対象** | **追加候補** |
 | --- | --- |
 | notifications | ARCHIVED |
-| users | WITHDRAWN |
 
 ---

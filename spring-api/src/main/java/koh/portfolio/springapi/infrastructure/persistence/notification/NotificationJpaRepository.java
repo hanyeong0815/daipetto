@@ -14,4 +14,8 @@ public interface NotificationJpaRepository extends JpaRepository<NotificationEnt
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update NotificationEntity set read = true, readAt = :readAt where id = :id and read = false")
     int markAsRead(@Param("id") Long id, @Param("readAt") LocalDateTime readAt);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from NotificationEntity where userId = :userId")
+    void deleteAllByUserId(@Param("userId") Long userId);
 }

@@ -85,4 +85,18 @@ class AuthRateLimiterTest {
         AuthException exception = catchThrowableOfType(AuthException.class, call);
         assertThat(exception.getErrorCode()).isEqualTo(AuthErrorCode.TOO_MANY_REQUESTS);
     }
+
+    @Test
+    @DisplayName("退会のパスワード確認はユーザーIDごとに数え、IPの上限には含めない")
+    void password_confirmation_is_limited_per_user() {
+        limiter.checkPasswordConfirmation(1L);
+        limiter.checkPasswordConfirmation(1L);
+
+        assertLimited(() -> limiter.checkPasswordConfirmation(1L));
+        for (long userId = 2; userId <= 10; userId++) {
+            long id = userId;
+            assertAllowed(() -> limiter.checkPasswordConfirmation(id));
+        }
+        assertAllowed(() -> limiter.checkRefresh("10.0.0.1"));
+    }
 }

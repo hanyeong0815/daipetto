@@ -38,4 +38,13 @@ public interface PetJpaRepository extends JpaRepository<PetEntity, Long> {
             @Param("microchipNumber") String microchipNumber,
             @Param("updatedAt") LocalDateTime updatedAt
     );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update PetEntity set name = :name, microchipNumber = null, deletedAt = coalesce(deletedAt, :deletedAt), "
+            + "updatedAt = :deletedAt where userId = :userId")
+    void anonymizeAllByUserId(
+            @Param("userId") Long userId,
+            @Param("name") String name,
+            @Param("deletedAt") LocalDateTime deletedAt
+    );
 }

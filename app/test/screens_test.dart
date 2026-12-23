@@ -261,6 +261,123 @@ void main() {
     expect(hidesData(const AsyncData('新'), wasHidden: true), isFalse);
   });
 
+  Future<FakeAdapter> openWithdrawal(
+    WidgetTester tester,
+    FakeHandler withdrawal, {
+    String role = 'ROLE_USER',
+    double textScale = 1,
+  }) async {
+    final adapter = FakeAdapter(
+      (request) => request.path == '/api/v1/users/me/withdrawal'
+          ? withdrawal(request)
+          : serverFor(role)(request),
+    );
+    await pumpApp(
+      tester,
+      adapter,
+      refreshToken: 'refresh0',
+      textScale: textScale,
+    );
+    await tap(tester, find.byTooltip('アカウントメニュー'));
+    await tap(tester, find.text('設定'));
+    await tap(tester, find.text('退会'));
+    return adapter;
+  }
+
+  final submit = find.widgetWithText(FilledButton, '退会する');
+  final confirm = find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.widgetWithText(FilledButton, '退会する'),
+  );
+
+  testWidgets('設定にアカウントを表示し、規約を開いて戻れる', (tester) async {
+    await pumpApp(
+      tester,
+      FakeAdapter(serverFor('ROLE_USER')),
+      refreshToken: 'refresh0',
+    );
+    await tap(tester, find.byTooltip('アカウントメニュー'));
+    await tap(tester, find.text('設定'));
+    expect(find.text('a@example.com'), findsOneWidget);
+    expect(find.text('たろう'), findsOneWidget);
+
+    for (final (link, heading) in [
+      ('利用規約', '第1条（適用）'),
+      ('プライバシーポリシー', '1. 取得する情報'),
+    ]) {
+      await tap(tester, find.text(link));
+      expect(find.text(heading), findsOneWidget);
+      await tap(tester, find.byType(BackButton));
+      expect(find.text('a@example.com'), findsOneWidget);
+    }
+  });
+
+  testWidgets('退会は確認してから1回だけ送り、ログイン画面で完了を知らせる', (tester) async {
+    final gate = Completer<ResponseBody>();
+    final adapter = await openWithdrawal(tester, (_) => gate.future);
+    int sent() => adapter.count('/api/v1/users/me/withdrawal');
+
+    await tap(tester, submit);
+    expect(find.text('パスワードを入力してください。'), findsOneWidget);
+
+    await tester.enterText(field('パスワード'), 'password1');
+    await tap(tester, submit);
+    await tap(tester, find.text('キャンセル'));
+    expect(sent(), 0);
+
+    await tap(tester, submit);
+    await tester.tap(confirm);
+    // 送信中は進行表示が続くので pumpAndSettle は使わない
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(
+      find.ancestor(
+        of: find.byType(CircularProgressIndicator),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(sent(), 1);
+
+    gate.complete(ok());
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'ログイン'), findsOneWidget);
+    expect(find.text('退会が完了しました。ご利用ありがとうございました。'), findsOneWidget);
+    expect(adapter.count('/api/v1/auth/logout'), 0);
+  });
+
+  testWidgets('退会の失敗は理由を示し、ログインを保つ', (tester) async {
+    late FakeHandler response;
+    await openWithdrawal(tester, (request) => response(request));
+    await tester.enterText(field('パスワード'), 'password1');
+
+    for (final (handler, message) in <(FakeHandler, String)>[
+      ((_) => apiError(400, 'USER-006', 'パスワードが違います。'), 'パスワードが違います。'),
+      ((_) => apiError(429, 'AUTH-007', '試行回数が多すぎます。'), '試行回数が多すぎます。'),
+      (offline, '退会できたか確認できませんでした'),
+    ]) {
+      response = handler;
+      await tap(tester, submit);
+      await tap(tester, confirm);
+      expect(find.textContaining(message), findsOneWidget);
+      expect(find.widgetWithText(AppBar, '退会'), findsOneWidget);
+    }
+  });
+
+  testWidgets('システム管理者には退会できない理由を出し、入力欄を出さない', (tester) async {
+    await openWithdrawal(tester, (_) => ok(), role: 'ROLE_SYSTEM_ADMIN');
+
+    expect(find.textContaining('システム管理者は退会できません'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNothing);
+    expect(submit, findsNothing);
+  });
+
+  testWidgets('設定と退会は文字サイズ2倍でもはみ出さない', (tester) async {
+    await openWithdrawal(tester, (_) => ok(), textScale: 2);
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('通信できないときは再試行画面を出す', (tester) async {
     await pumpApp(tester, FakeAdapter(offline), refreshToken: 'refresh0');
 

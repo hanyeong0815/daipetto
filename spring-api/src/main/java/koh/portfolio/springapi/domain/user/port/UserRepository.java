@@ -19,8 +19,11 @@ public interface UserRepository {
     // login/logoutの一括revoke（user_id条件）が走り、後続Tokenを取りこぼす
     void lockForSessionUpdate(Long userId);
 
+    // 退会：個人を特定できる列を置き換えて論理削除する。退会済み・存在しない場合は false
+    boolean withdraw(Long id, String email, String password, String nickname, LocalDateTime withdrawnAt);
+
     // 列の値をDBから直接読む（同じトランザクションで読み込み済みのUserはキャッシュの値を返すため、
-    // 排他取得後の最新状態の確認にはこちらを使う）。存在しない場合は null
+    // 排他取得後の最新状態の確認にはこちらを使う）。存在しない・退会済みの場合は null
     UserStatus findStatusById(Long id);
 
     // 管理者向け検索。keyword はメールアドレス・ニックネームの部分一致（大文字小文字を区別しない）、
