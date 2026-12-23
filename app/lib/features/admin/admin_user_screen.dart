@@ -14,13 +14,15 @@ import '../../core/widgets/async_state_view.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/snack.dart';
 import 'admin_user_api.dart';
+import '../../core/l10n.dart';
 
-String _roleLabel(UserRole role) => switch (role) {
-  UserRole.user => '一般ユーザー',
-  UserRole.systemAdmin => 'システム管理者',
+String _roleLabel(AppLocalizations l10n, UserRole role) => switch (role) {
+  UserRole.user => l10n.roleUser,
+  UserRole.systemAdmin => l10n.roleAdmin,
 };
 
-String _statusLabel(bool suspended) => suspended ? '停止中' : '利用中';
+String _statusLabel(AppLocalizations l10n, bool suspended) =>
+    suspended ? l10n.statusSuspended : l10n.statusActive;
 
 class AdminUserScreen extends ConsumerStatefulWidget {
   const AdminUserScreen({super.key});
@@ -73,7 +75,7 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
     final ok = await showConfirmDialog(
       context,
       title: title,
-      message: '対象：${user.nickname}（${user.email}）',
+      message: context.l10n.adminTarget(user.nickname, user.email),
       okLabel: okLabel,
     );
     if (!ok || !mounted || _busyId != null) return;
@@ -85,7 +87,7 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
       showSnack(context, done);
     } catch (e) {
       if (!mounted) return;
-      showSnack(context, errorMessage(e));
+      showSnack(context, errorMessage(context.l10n, e));
       // 対象や自分の権限が変わっていた場合は一覧を取り直す
       if (const [400, 403, 404, 409].contains(ApiException.from(e).status)) {
         ref.invalidate(adminUsersProvider);
@@ -101,6 +103,7 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
     showDragHandle: true,
     builder: (context) => StatefulBuilder(
       builder: (context, setSheetState) {
+        final l10n = context.l10n;
         Widget group<T>(
           String title,
           T selected,
@@ -135,24 +138,24 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                group<UserRole?>('権限', _query.role, {
-                  null: 'すべての権限',
-                  for (final r in UserRole.values) r: _roleLabel(r),
+                group<UserRole?>(l10n.filterRole, _query.role, {
+                  null: l10n.allRoles,
+                  for (final r in UserRole.values) r: _roleLabel(l10n, r),
                 }, (role) => _filter(role: role, suspended: _query.suspended)),
                 group<bool?>(
-                  '状態',
+                  l10n.filterStatus,
                   _query.suspended,
                   {
-                    null: 'すべての状態',
-                    false: _statusLabel(false),
-                    true: _statusLabel(true),
+                    null: l10n.allStatuses,
+                    false: _statusLabel(l10n, false),
+                    true: _statusLabel(l10n, true),
                   },
                   (suspended) =>
                       _filter(role: _query.role, suspended: suspended),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('閉じる'),
+                  child: Text(l10n.close),
                 ),
               ],
             ),
@@ -164,6 +167,7 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final provider = adminUsersProvider(_query);
     final value = ref.watch(provider);
     _hideList = hidesData(value, wasHidden: _hideList);
@@ -182,10 +186,10 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ユーザー管理'),
+        title: Text(l10n.userManagement),
         actions: [
           IconButton(
-            tooltip: '絞り込み',
+            tooltip: l10n.filter,
             icon: const Icon(Icons.filter_list),
             onPressed: _openFilters,
           ),
@@ -216,33 +220,39 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
                         role: _query.role,
                         suspended: _query.suspended,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'メール・ニックネーム',
-                        prefixIcon: Icon(Icons.search),
+                      decoration: InputDecoration(
+                        labelText: l10n.adminSearch,
+                        prefixIcon: const Icon(Icons.search),
                       ),
                     ),
                   ),
                   if (_query.role != null || _query.suspended != null)
-                    Wrap(
-                      spacing: Spacing.xs,
-                      children: [
-                        if (_query.role case final role?)
-                          InputChip(
-                            label: Text(_roleLabel(role)),
-                            deleteButtonTooltipMessage: '権限の絞り込みを解除',
-                            onDeleted: () => _filter(
-                              role: null,
-                              suspended: _query.suspended,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Spacing.md,
+                      ),
+                      child: Wrap(
+                        spacing: Spacing.xs,
+                        children: [
+                          if (_query.role case final role?)
+                            InputChip(
+                              label: Text(_roleLabel(l10n, role)),
+                              deleteButtonTooltipMessage: l10n.clearRoleFilter,
+                              onDeleted: () => _filter(
+                                role: null,
+                                suspended: _query.suspended,
+                              ),
                             ),
-                          ),
-                        if (_query.suspended case final suspended?)
-                          InputChip(
-                            label: Text(_statusLabel(suspended)),
-                            deleteButtonTooltipMessage: '状態の絞り込みを解除',
-                            onDeleted: () =>
-                                _filter(role: _query.role, suspended: null),
-                          ),
-                      ],
+                          if (_query.suspended case final suspended?)
+                            InputChip(
+                              label: Text(_statusLabel(l10n, suspended)),
+                              deleteButtonTooltipMessage:
+                                  l10n.clearStatusFilter,
+                              onDeleted: () =>
+                                  _filter(role: _query.role, suspended: null),
+                            ),
+                        ],
+                      ),
                     ),
                 ],
               ),
@@ -250,33 +260,38 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
               if (keepList && value.hasError)
                 PinnedHeaderSliver(
                   child: ErrorBanner(
-                    errorMessage(value.error!),
+                    errorMessage(l10n, value.error!),
                     value.isLoading ? null : () => ref.invalidate(provider),
                   ),
                 ),
               ...value.when(
                 skipLoadingOnRefresh: keepList,
                 skipError: keepList,
-                loading: () => const [
-                  _Centered(CircularProgressIndicator(semanticsLabel: '読み込み中')),
+                loading: () => [
+                  _Centered(
+                    CircularProgressIndicator(semanticsLabel: l10n.loading),
+                  ),
                 ],
                 error: (error, _) => [
                   _Centered(
                     Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(errorMessage(error), textAlign: TextAlign.center),
+                        Text(
+                          errorMessage(l10n, error),
+                          textAlign: TextAlign.center,
+                        ),
                         const SizedBox(height: Spacing.md),
                         FilledButton(
                           onPressed: () => ref.invalidate(provider),
-                          child: const Text('再試行'),
+                          child: Text(l10n.retry),
                         ),
                       ],
                     ),
                   ),
                 ],
                 data: (data) => data.users.isEmpty
-                    ? const [_Centered(Text('該当するユーザーはいません。'))]
+                    ? [_Centered(Text(l10n.noUsers))]
                     : [_list(data, myId)],
               ),
             ],
@@ -291,7 +306,7 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
       padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
       sliver: SliverList.list(
         children: [
-          Text('該当 ${data.total}名'),
+          Text(context.l10n.userCount(data.total)),
           for (final user in data.users) _card(user, isSelf: user.id == myId),
           if (data.totalPages > 1)
             Wrap(
@@ -303,14 +318,14 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
                   onPressed: _query.page > 0
                       ? () => _goTo(_query.page - 1)
                       : null,
-                  child: const Text('前へ'),
+                  child: Text(context.l10n.prev),
                 ),
                 Text('${_query.page + 1} / ${data.totalPages}'),
                 TextButton(
                   onPressed: _query.page + 1 < data.totalPages
                       ? () => _goTo(_query.page + 1)
                       : null,
-                  child: const Text('次へ'),
+                  child: Text(context.l10n.next),
                 ),
               ],
             ),
@@ -320,6 +335,7 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
   }
 
   Widget _card(AdminUser user, {required bool isSelf}) {
+    final l10n = context.l10n;
     final suspended = user.isSuspended;
     final newRole = user.role == UserRole.user
         ? UserRole.systemAdmin
@@ -332,47 +348,54 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isSelf ? '${user.nickname}（自分）' : user.nickname,
+                  isSelf ? l10n.selfName(user.nickname) : user.nickname,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 Text(user.email),
-                Text('${_roleLabel(user.role)}・${_statusLabel(suspended)}'),
                 Text(
-                  '登録日 ${formatDateTimeJst(user.createdAt).substring(0, 10)}',
+                  l10n.roleAndStatus(
+                    _roleLabel(l10n, user.role),
+                    _statusLabel(l10n, suspended),
+                  ),
+                ),
+                Text(
+                  l10n.registeredOn(
+                    formatDateTimeJst(user.createdAt).substring(0, 10),
+                  ),
                 ),
               ],
             ),
           ),
           // 自分自身の停止・権限変更はAPIでも禁止（USER-005）
           if (_busyId == user.id)
-            const CircularProgressIndicator(semanticsLabel: '処理中')
+            CircularProgressIndicator(semanticsLabel: l10n.processing)
           else if (!isSelf)
             PopupMenuButton<VoidCallback>(
-              tooltip: '${user.nickname}の操作',
+              tooltip: l10n.userActions(user.nickname),
               enabled: _busyId == null,
               onSelected: (action) => action(),
               itemBuilder: (context) => [
                 PopupMenuItem(
                   value: () => _run(
                     user,
-                    title: suspended ? '停止を解除しますか？' : 'アカウントを停止しますか？',
-                    okLabel: suspended ? '停止解除' : '停止する',
-                    done: suspended ? '停止を解除しました。' : 'アカウントを停止しました。',
+                    title: suspended ? l10n.activateTitle : l10n.suspendTitle,
+                    okLabel: suspended ? l10n.activateOk : l10n.suspendOk,
+                    done: suspended ? l10n.activated : l10n.suspended,
                     action: (api) => suspended
                         ? api.activateUser(user.id)
                         : api.suspendUser(user.id),
                   ),
-                  child: Text(suspended ? '停止を解除' : 'アカウントを停止'),
+                  child: Text(suspended ? l10n.activateMenu : l10n.suspendMenu),
                 ),
                 PopupMenuItem(
                   value: () => _run(
                     user,
-                    title: '権限を「${_roleLabel(newRole)}」に変更しますか？',
-                    okLabel: '変更する',
-                    done: '権限を変更しました。',
+                    title: l10n.changeRoleTitle(_roleLabel(l10n, newRole)),
+                    okLabel: l10n.changeRoleOk,
+                    done: l10n.roleChanged,
                     action: (api) => api.changeUserRole(user.id, newRole),
                   ),
-                  child: Text('${_roleLabel(newRole)}に変更'),
+                  child: Text(l10n.changeRoleMenu(_roleLabel(l10n, newRole))),
                 ),
               ],
             ),

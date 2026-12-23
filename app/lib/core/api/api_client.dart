@@ -60,12 +60,15 @@ class ApiClient {
       if (response.statusCode == 204) return parse(null);
       if (body is! Map || body['success'] != true) {
         final message = body is Map ? body['message'] : null;
-        final code = body is Map ? body['code'] : null;
-        throw ApiException(
-          message is String ? message : ApiException.unreadable,
-          code: code is String ? code : null,
-          status: response.statusCode,
-        );
+        final rawCode = body is Map ? body['code'] : null;
+        final code = rawCode is String ? rawCode : null;
+        throw message is String
+            ? ApiException(message, code: code, status: response.statusCode)
+            : ApiException.local(
+                ApiFailure.unreadable,
+                code: code,
+                status: response.statusCode,
+              );
       }
       return parse(body['data']);
     } on ApiException {
@@ -73,9 +76,9 @@ class ApiClient {
     } on DioException catch (e) {
       throw ApiException.from(e);
     } on TypeError {
-      throw const ApiException(ApiException.unreadable);
+      throw const ApiException.local(ApiFailure.unreadable);
     } on FormatException {
-      throw const ApiException(ApiException.unreadable);
+      throw const ApiException.local(ApiFailure.unreadable);
     }
   }
 }

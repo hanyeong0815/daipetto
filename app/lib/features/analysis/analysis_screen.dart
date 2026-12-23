@@ -10,6 +10,7 @@ import '../pets/pet_format.dart';
 import 'analysis_api.dart';
 
 import 'weight_chart.dart';
+import '../../core/l10n.dart';
 
 class AnalysisScreen extends ConsumerWidget {
   const AnalysisScreen({super.key, required this.petId});
@@ -18,7 +19,7 @@ class AnalysisScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('分析')),
+    appBar: AppBar(title: Text(context.l10n.analysis)),
     body: SafeArea(
       child: RefreshIndicator(
         onRefresh: () async {
@@ -38,21 +39,21 @@ class AnalysisScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('記録をもとにした参考値です。医学的な診断ではありません。気になる症状は獣医師に相談してください。'),
+              Text(context.l10n.analysisDisclaimer),
               _Section(
-                title: '体重の推移',
+                title: context.l10n.weightTrend,
                 value: ref.watch(weightTrendProvider(petId)),
                 onRetry: () => ref.invalidate(weightTrendProvider(petId)),
                 builder: (trend) => _weight(context, trend),
               ),
               _Section(
-                title: '健康スコア',
+                title: context.l10n.healthScore,
                 value: ref.watch(healthScoreProvider(petId)),
                 onRetry: () => ref.invalidate(healthScoreProvider(petId)),
                 builder: (score) => _score(context, score),
               ),
               _Section(
-                title: 'ワクチン接種予定',
+                title: context.l10n.vaccinationSchedule,
                 value: ref.watch(nextVaccinationsProvider(petId)),
                 onRetry: () => ref.invalidate(nextVaccinationsProvider(petId)),
                 builder: (items) => _vaccinations(context, items),
@@ -65,13 +66,14 @@ class AnalysisScreen extends ConsumerWidget {
   );
 
   Widget _weight(BuildContext context, WeightTrend trend) {
+    final l10n = context.l10n;
     if (trend.points.isEmpty) {
       return Column(
         children: [
-          const Text('体重の記録がまだありません。'),
+          Text(l10n.noWeightData),
           TextButton(
             onPressed: () => context.push('/pets/$petId/health'),
-            child: const Text('健康記録を追加する'),
+            child: Text(l10n.addHealthRecord),
           ),
         ],
       );
@@ -85,21 +87,23 @@ class AnalysisScreen extends ConsumerWidget {
       children: [
         if (trend.latest != null)
           Text(
-            '最新 ${kg(trend.latest!)}',
+            l10n.latestWeight(kg(trend.latest!)),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
         if (change != null)
-          Text('最初の記録からの変化 ${change > 0 ? '+' : ''}${kg(change)}'),
-        Text(rate == null ? '変化率は計算できません' : '変化率 ${signed(rate)}%'),
+          Text(l10n.weightChange('${change > 0 ? '+' : ''}${kg(change)}')),
+        Text(
+          rate == null ? l10n.rateUnavailable : l10n.changeRate(signed(rate)),
+        ),
         const SizedBox(height: Spacing.sm),
         WeightChart(points: trend.points),
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
-          title: Text('記録の一覧（${trend.points.length}件）'),
+          title: Text(l10n.recordList(trend.points.length)),
           expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final p in trend.points.reversed)
-              Text('${p.date}　${kg(p.weight)}'),
+              Text(l10n.dateAndWeight(p.date, kg(p.weight))),
           ],
         ),
       ],
@@ -108,6 +112,7 @@ class AnalysisScreen extends ConsumerWidget {
 
   Widget _score(BuildContext context, HealthScore score) {
     final theme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final icon = switch (score.grade) {
       HealthGrade.good => Icons.check_circle_outline,
       HealthGrade.caution => Icons.info_outline,
@@ -118,48 +123,57 @@ class AnalysisScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (score.score != null)
-          Text('${score.score} / 100点', style: theme.headlineSmall),
+          Text(l10n.scorePoints(score.score!), style: theme.headlineSmall),
         Row(
           children: [
             Icon(icon),
             const SizedBox(width: Spacing.xs),
             Expanded(
-              child: Text('評価：${score.grade.label}', style: theme.titleMedium),
+              child: Text(
+                l10n.gradeLine(score.grade.label(l10n)),
+                style: theme.titleMedium,
+              ),
             ),
           ],
         ),
-        Text('対象期間 ${score.from} 〜 ${score.to}'),
-        if (score.score == null) const Text('直近30日の健康記録がないため、スコアを計算できません。'),
+        Text(l10n.periodLine(score.from, score.to)),
+        if (score.score == null) Text(l10n.noScore),
         for (final factor in score.factors) ...[
           const SizedBox(height: Spacing.sm),
-          ..._factor(factor, theme),
+          ..._factor(l10n, factor, theme),
         ],
       ],
     );
   }
 
   /// 要素の意味と減点の基準は docs/07 §7-2。
-  List<Widget> _factor(HealthScoreFactor factor, TextTheme theme) {
+  List<Widget> _factor(
+    AppLocalizations l10n,
+    HealthScoreFactor factor,
+    TextTheme theme,
+  ) {
     final (title, result, notEvaluated, rule) = switch (factor.type) {
       'WEIGHT_CHANGE' => (
-        '体重の変化',
-        '期間内の最初と最後の体重の差は ${factor.value}% です。',
-        '期間内の体重の記録が2日分未満などのため、評価していません。',
-        '5%以上の増減で15点、10%以上で30点を引きます。',
+        l10n.factorWeight,
+        l10n.factorWeightResult('${factor.value}'),
+        l10n.factorWeightSkipped,
+        l10n.factorWeightRule,
       ),
       'SYMPTOM_FREQUENCY' => (
-        '症状の頻度',
-        '症状を記録した日は ${factor.value}日です。',
-        '期間内の健康記録がないため、評価していません。',
-        '1日につき10点（最大40点）を引きます。',
+        l10n.factorSymptom,
+        l10n.factorSymptomResult('${factor.value}'),
+        l10n.factorSymptomSkipped,
+        l10n.factorSymptomRule,
       ),
-      _ => ('その他の項目', '', '評価していません。', ''),
+      _ => (l10n.factorOther, '', l10n.factorSkipped, ''),
     };
     return [
       Text(title, style: theme.titleSmall),
       if (factor.evaluated) ...[
         Text(result),
-        Text(factor.penalty == 0 ? '減点なし' : '減点 ${factor.penalty}点'),
+        Text(
+          factor.penalty == 0 ? l10n.noPenalty : l10n.penalty(factor.penalty),
+        ),
       ] else
         Text(notEvaluated),
       Text(rule, style: theme.bodySmall),
@@ -168,11 +182,12 @@ class AnalysisScreen extends ConsumerWidget {
 
   Widget _vaccinations(BuildContext context, List<NextVaccination> items) {
     void open() => context.push('/pets/$petId/vaccinations');
+    final l10n = context.l10n;
     if (items.isEmpty) {
       return Column(
         children: [
-          const Text('ワクチン接種予定や接種の履歴がまだありません。'),
-          TextButton(onPressed: open, child: const Text('ワクチン接種予定を登録する')),
+          Text(l10n.noVaccinationHistory),
+          TextButton(onPressed: open, child: Text(l10n.addVaccinationSchedule)),
         ],
       );
     }
@@ -191,13 +206,13 @@ class AnalysisScreen extends ConsumerWidget {
                   Text(item.vaccineName, style: theme.textTheme.titleSmall),
                   Text(
                     item.isScheduled
-                        ? '予定（登録済み） ${item.nextDate}'
-                        : '推奨（前回の接種の1年後） ${item.nextDate}',
+                        ? l10n.scheduledOn(item.nextDate)
+                        : l10n.recommendedOn(item.nextDate),
                   ),
                   Text(
                     item.overdue
-                        ? '期限超過：${dueLabel(item.daysUntil)}'
-                        : dueLabel(item.daysUntil),
+                        ? l10n.overdueLine(dueLabel(l10n, item.daysUntil))
+                        : dueLabel(l10n, item.daysUntil),
                     style: item.overdue
                         ? TextStyle(
                             color: theme.colorScheme.error,
@@ -206,7 +221,7 @@ class AnalysisScreen extends ConsumerWidget {
                         : null,
                   ),
                   if (item.lastCompletedDate != null)
-                    Text('前回の接種日 ${item.lastCompletedDate}'),
+                    Text(l10n.lastCompleted(item.lastCompletedDate!)),
                 ],
               ),
             ),
@@ -244,12 +259,17 @@ class _Section<T> extends StatelessWidget {
           // 失敗後の再試行では読み込み中を表示する
           skipLoadingOnRefresh: value.hasValue,
           loading: () => Center(
-            child: CircularProgressIndicator(semanticsLabel: '$titleを読み込み中'),
+            child: CircularProgressIndicator(
+              semanticsLabel: context.l10n.loadingSection(title),
+            ),
           ),
           error: (error, _) => Column(
             children: [
-              Text(errorMessage(error), textAlign: TextAlign.center),
-              TextButton(onPressed: onRetry, child: const Text('再試行')),
+              Text(
+                errorMessage(context.l10n, error),
+                textAlign: TextAlign.center,
+              ),
+              TextButton(onPressed: onRetry, child: Text(context.l10n.retry)),
             ],
           ),
           data: builder,

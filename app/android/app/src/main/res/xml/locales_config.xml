@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 端末の設定でアプリごとの言語を選べるようにする（Android 13 以降）。lib/l10n の言語と合わせる -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="ja" />
+    <locale android:name="ko" />
+</locale-config>

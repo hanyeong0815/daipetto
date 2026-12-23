@@ -592,7 +592,7 @@ void main() {
     final again = (await one('V-next'))!;
     expect(again['status'], 'SCHEDULED', reason: 'E-14');
     expect(again['scheduledDate'], d(5), reason: 'E-14');
-    expect(inCard('V-next', dueLabel(5)), findsOneWidget, reason: 'E-14');
+    expect(inCard('V-next', dueLabel(ja, 5)), findsOneWidget, reason: 'E-14');
     await app.tap(inCard('V-next', '削除'));
     await app.text('削除する');
     expect(await one('V-next'), isNull, reason: 'E-14 api');

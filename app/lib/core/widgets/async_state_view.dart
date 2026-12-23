@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_exception.dart';
 import '../theme/app_theme.dart';
+import '../l10n.dart';
 
 /// 読み込み中・エラー（再試行つき）・空・データを切り替え、引っ張って更新できるようにする。
 /// 再取得に失敗した場合は、データを残して上部に再試行つきの帯を出す（403・404 はデータを消す）。
@@ -13,7 +14,7 @@ import '../theme/app_theme.dart';
 ///   value: ref.watch(petsProvider),
 ///   onRefresh: () => ref.refresh(petsProvider.future),
 ///   isEmpty: (pets) => pets.isEmpty,
-///   emptyMessage: 'ペットが登録されていません。',
+///   emptyMessage: context.l10n.noPets,
 ///   builder: (pets) => ListView(...),
 /// )
 /// ```
@@ -24,14 +25,16 @@ class AsyncStateView<T> extends StatefulWidget {
     required this.onRefresh,
     required this.builder,
     this.isEmpty,
-    this.emptyMessage = 'データがありません。',
+    this.emptyMessage,
   });
 
   final AsyncValue<T> value;
   final Future<Object?> Function() onRefresh;
   final Widget Function(T data) builder;
   final bool Function(T data)? isEmpty;
-  final String emptyMessage;
+
+  /// null なら「データがありません」。
+  final String? emptyMessage;
 
   @override
   State<AsyncStateView<T>> createState() => _AsyncStateViewState<T>();
@@ -51,14 +54,16 @@ class _AsyncStateViewState<T> extends State<AsyncStateView<T>> {
         children: [
           if (value.hasError)
             ErrorBanner(
-              errorMessage(value.error!),
+              errorMessage(context.l10n, value.error!),
               value.isLoading ? null : _refresh,
             ),
           Expanded(
             key: const ValueKey('content'),
             child: _refreshable(
               widget.isEmpty?.call(data) ?? false
-                  ? MessageView(message: widget.emptyMessage)
+                  ? MessageView(
+                      message: widget.emptyMessage ?? context.l10n.noData,
+                    )
                   : widget.builder(data),
             ),
           ),
@@ -67,11 +72,14 @@ class _AsyncStateViewState<T> extends State<AsyncStateView<T>> {
     }
     if (value.hasError && !value.isLoading) {
       return _refreshable(
-        MessageView(message: errorMessage(value.error!), onRetry: _refresh),
+        MessageView(
+          message: errorMessage(context.l10n, value.error!),
+          onRetry: _refresh,
+        ),
       );
     }
-    return const Center(
-      child: CircularProgressIndicator(semanticsLabel: '読み込み中'),
+    return Center(
+      child: CircularProgressIndicator(semanticsLabel: context.l10n.loading),
     );
   }
 
@@ -115,13 +123,13 @@ class ErrorBanner extends StatelessWidget {
               Expanded(
                 child: Text(
                   // 同じ失敗が続いても読み上げられるよう、再試行中は文言を変える
-                  onRetry == null ? '再試行しています…' : message,
+                  onRetry == null ? context.l10n.retrying : message,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: colors.onErrorContainer),
                 ),
               ),
-              TextButton(onPressed: onRetry, child: const Text('再試行')),
+              TextButton(onPressed: onRetry, child: Text(context.l10n.retry)),
             ],
           ),
         ),
@@ -151,7 +159,10 @@ class MessageView extends StatelessWidget {
               Text(message, textAlign: TextAlign.center),
               if (onRetry != null) ...[
                 const SizedBox(height: Spacing.md),
-                FilledButton(onPressed: onRetry, child: const Text('再試行')),
+                FilledButton(
+                  onPressed: onRetry,
+                  child: Text(context.l10n.retry),
+                ),
               ],
             ],
           ),

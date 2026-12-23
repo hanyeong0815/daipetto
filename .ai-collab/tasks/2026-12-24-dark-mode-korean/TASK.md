@@ -1,7 +1,7 @@
 # Task: dark mode and Korean
 
 - Task ID: 2026-12-24-dark-mode-korean
-- Status: dark mode VERIFIED on Android, iOS not built; Korean PLANNED
+- Status: dark mode VERIFIED on Android, iOS not built; Korean VERIFIED on Android
 - User request (2026-12-24): finish the remaining work that needs no outside account
 - Branches: `feat/app/dark-mode` from `feat/spring/account-withdrawal`, then `feat/app/korean`
 
@@ -9,10 +9,16 @@
 
 - Both follow the device settings. No switch inside the app and no stored setting: Android 13+ and iOS let the user choose a language per app in the system settings, and the theme follows the system. Add an in-app switch only when users ask for it.
 - Japanese is the default for every language other than Korean.
+- The device language list is matched in order (Flutter default): a list of English, then Korean gives Korean.
 - No new dependency except what `flutter gen-l10n` requires (`intl`, at the version pinned by flutter_localizations).
 - Two intended changes in light mode (exceptions to DM-05): the area under the gesture bar shows the app background instead of black on Android 10 to 14, and the month label of the date picker is darker, because the Material default has a contrast of only 4.21:1.
 - Snack bars use the Material inverse colors: light in dark mode, dark in light mode.
 - Accepted exception to DM-02: behind the scrim of an open dialog in light mode the status bar icons have a contrast of 2.84:1. The platform draws the icons, the previous build is the same, and they return when the dialog closes.
+- Known limit: when the language changes while a dialog, date picker or snack bar is open, its text keeps the old language until it closes.
+- Known limit: Flutter breaks Korean lines between syllables, also inside words. It has no setting for word-based breaking; inserting invisible joiners into every string would harm copying and screen readers.
+- The blanks ［ ］ of the legal draft keep their Japanese names until the user fills them in.
+- Exception to KO-08: the filter chips of the user management screen got side padding, which also changes the Japanese screen.
+- 中止 is "중지", so that it differs from the "취소" button of the same dialog.
 
 ## Acceptance criteria
 

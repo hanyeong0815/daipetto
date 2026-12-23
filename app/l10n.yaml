@@ -1,0 +1,8 @@
+# 画面の文言。新しい文言は app_ja.arb と app_ko.arb の両方に追加する。
+# 生成した Dart ファイルもコミットする（flutter pub get でも再生成される）。
+arb-dir: lib/l10n
+template-arb-file: app_ja.arb
+output-localization-file: app_localizations.dart
+# 韓国語以外の端末は日本語にする（先頭が既定の言語になる）
+preferred-supported-locales: [ja]
+nullable-getter: false

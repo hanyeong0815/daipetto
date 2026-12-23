@@ -8,6 +8,7 @@ import '../../core/widgets/snack.dart';
 import 'auth_api.dart';
 import 'auth_form.dart';
 import 'validators.dart';
+import '../../core/l10n.dart';
 
 // SC-002 会員登録
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -25,7 +26,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _nickname = TextEditingController();
   bool _terms = false;
   bool _privacy = false;
-  String? _error;
+  LocalizedText? _error;
   bool _busy = false;
 
   @override
@@ -40,7 +41,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Future<void> _submit() async {
     if (_busy || !_formKey.currentState!.validate()) return;
     if (!_terms || !_privacy) {
-      setState(() => _error = '必須項目に同意してください。');
+      setState(() => _error = (l10n) => l10n.agreeRequired);
       return;
     }
     setState(() {
@@ -56,10 +57,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             nickname: _nickname.text,
           );
       if (!mounted) return;
-      showSnack(context, '会員登録が完了しました。ログインしてください。');
+      showSnack(context, context.l10n.registered);
       context.go('/login');
     } on ApiException catch (e) {
-      // 入力エラーやメール重複はサーバーの文言で理由を示す
+      // 入力エラーやメール重複はサーバーの理由を示す
       if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -70,63 +71,68 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget build(BuildContext context) => AuthScaffold(
     formKey: _formKey,
     children: [
-      if (_error != null) FormErrorText(_error!),
+      if (_error != null) FormErrorText(_error!(context.l10n)),
       TextFormField(
         controller: _email,
-        validator: validateEmail,
+        validator: (value) => validateEmail(context.l10n, value),
         keyboardType: TextInputType.emailAddress,
         autocorrect: false,
         autofillHints: const [AutofillHints.email],
         textInputAction: TextInputAction.next,
-        decoration: const InputDecoration(labelText: 'メールアドレス'),
+        decoration: InputDecoration(labelText: context.l10n.email),
       ),
       const SizedBox(height: Spacing.md),
       PasswordField(
         controller: _password,
-        label: 'パスワード',
-        helper: '英字と数字を含む8文字以上',
-        validator: validateNewPassword,
+        label: context.l10n.password,
+        helper: context.l10n.passwordHelper,
+        validator: (value) => validateNewPassword(context.l10n, value),
         autofillHint: AutofillHints.newPassword,
         textInputAction: TextInputAction.next,
       ),
       const SizedBox(height: Spacing.md),
       PasswordField(
         controller: _confirm,
-        label: 'パスワード確認',
-        validator: (value) => value == _password.text ? null : 'パスワードが一致しません。',
+        label: context.l10n.passwordConfirm,
+        validator: (value) =>
+            value == _password.text ? null : context.l10n.passwordMismatch,
         autofillHint: AutofillHints.newPassword,
         textInputAction: TextInputAction.next,
       ),
       const SizedBox(height: Spacing.md),
       TextFormField(
         controller: _nickname,
-        validator: validateNickname,
+        validator: (value) => validateNickname(context.l10n, value),
         autofillHints: const [AutofillHints.nickname],
         textInputAction: TextInputAction.done,
         onFieldSubmitted: (_) => _submit(),
-        decoration: const InputDecoration(labelText: 'ニックネーム'),
+        decoration: InputDecoration(labelText: context.l10n.nickname),
       ),
       const SizedBox(height: Spacing.md),
       CheckboxListTile(
-        title: const Text('利用規約への同意（必須）'),
+        title: Text(context.l10n.agreeTerms),
         value: _terms,
         controlAffinity: ListTileControlAffinity.leading,
         onChanged: (value) => setState(() => _terms = value ?? false),
       ),
-      _legalLink('利用規約を読む', '/terms'),
+      _legalLink(context.l10n.readTerms, '/terms'),
       CheckboxListTile(
-        title: const Text('プライバシーポリシーへの同意（必須）'),
+        title: Text(context.l10n.agreePrivacy),
         value: _privacy,
         controlAffinity: ListTileControlAffinity.leading,
         onChanged: (value) => setState(() => _privacy = value ?? false),
       ),
-      _legalLink('プライバシーポリシーを読む', '/privacy'),
+      _legalLink(context.l10n.readPrivacy, '/privacy'),
       const SizedBox(height: Spacing.md),
-      SubmitButton(label: '会員登録を完了する', busy: _busy, onPressed: _submit),
+      SubmitButton(
+        label: context.l10n.registerSubmit,
+        busy: _busy,
+        onPressed: _submit,
+      ),
       const SizedBox(height: Spacing.md),
       TextButton(
         onPressed: () => context.go('/login'),
-        child: const Text('ログインに戻る'),
+        child: Text(context.l10n.backToLogin),
       ),
     ],
   );

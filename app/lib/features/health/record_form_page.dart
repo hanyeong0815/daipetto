@@ -5,6 +5,8 @@ import '../../core/date/jst.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../auth/auth_form.dart';
+import '../../core/l10n.dart';
+import '../../core/widgets/revalidate_on_locale_change.dart';
 
 /// 全画面の入力フォーム。変更があれば閉じる前に確認し、送信中は閉じない。
 class RecordFormPage extends StatelessWidget {
@@ -38,8 +40,8 @@ class RecordFormPage extends StatelessWidget {
       if (didPop || busy) return;
       final discard = await showConfirmDialog(
         context,
-        title: '入力内容を破棄しますか？',
-        okLabel: '破棄する',
+        title: context.l10n.discardTitle,
+        okLabel: context.l10n.discardOk,
       );
       if (discard && context.mounted) Navigator.pop(context);
     },
@@ -51,18 +53,20 @@ class RecordFormPage extends StatelessWidget {
           child: Form(
             key: formKey,
             onChanged: onChanged,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...children,
-                const SizedBox(height: Spacing.md),
-                if (error != null) FormErrorText(error!),
-                SubmitButton(
-                  label: submitLabel,
-                  busy: busy,
-                  onPressed: onSubmit,
-                ),
-              ],
+            child: RevalidateOnLocaleChange(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...children,
+                  const SizedBox(height: Spacing.md),
+                  if (error != null) FormErrorText(error!),
+                  SubmitButton(
+                    label: submitLabel,
+                    busy: busy,
+                    onPressed: onSubmit,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -111,7 +115,7 @@ class DateTile extends StatelessWidget {
     contentPadding: EdgeInsets.zero,
     title: Text(label),
     subtitle: Text(formatDate(date)),
-    trailing: const Icon(Icons.calendar_today, semanticLabel: '日付を選ぶ'),
+    trailing: Icon(Icons.calendar_today, semanticLabel: context.l10n.pickDate),
     onTap: onTap,
   );
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:daipetto/core/date/jst.dart';
 import 'package:daipetto/features/home/home_screen.dart';
 import 'package:dio/dio.dart';
+import 'package:daipetto/core/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,7 +94,11 @@ Future<FakeAdapter> pump(
     ProviderScope(
       retry: (_, _) => null,
       overrides: fakeOverrides(adapter, MemoryTokenStore('refresh0')),
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();

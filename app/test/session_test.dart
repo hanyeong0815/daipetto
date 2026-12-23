@@ -121,7 +121,7 @@ void main() {
 
       final state = container.read(sessionProvider);
       expect(state.status, SessionStatus.signedOut);
-      expect(state.message, SessionController.withdrawnMessage);
+      expect(state.message(ja), ja.withdrawalDone);
       expect(store.value, isNull);
       expect(adapter.count(logoutPath), 0);
       expect(adapter.requests.last.body, {'password': 'password1'});
@@ -158,10 +158,7 @@ void main() {
 
       expect(adapter.count(withdrawalPath), 2);
       expect(adapter.count(refreshPath), 2);
-      expect(
-        container.read(sessionProvider).message,
-        SessionController.withdrawnMessage,
-      );
+      expect(container.read(sessionProvider).message(ja), ja.withdrawalDone);
       expect(store.value, isNull);
     });
 
@@ -198,7 +195,7 @@ void main() {
       gate.complete(ok());
 
       await failed;
-      expect(container.read(sessionProvider).message, isNull);
+      expect(container.read(sessionProvider).message(ja), isNull);
     });
   });
 
@@ -290,7 +287,7 @@ void main() {
     final results = await callThree(container);
 
     expect(results, everyElement(isA<ApiException>()));
-    expect((results.first as ApiException).message, contains('接続できません'));
+    expect((results.first as ApiException).message(ja), contains('接続できません'));
     expect(container.read(sessionProvider).status, SessionStatus.signedIn);
     expect(store.value, 'refresh1');
   });
@@ -580,9 +577,9 @@ void main() {
       container.read(apiClientProvider).get('/a', (d) => d),
       throwsA(
         isA<ApiException>().having(
-          (e) => e.message,
+          (e) => e.message(ja),
           'message',
-          ApiException.unreadable,
+          ja.errorUnreadable,
         ),
       ),
     );
@@ -598,7 +595,7 @@ void main() {
 
       await callThree(container);
 
-      expect(container.read(sessionProvider).message, shown);
+      expect(container.read(sessionProvider).message(ja), shown);
     });
   }
 
@@ -643,7 +640,7 @@ void main() {
           .login('a@example.com', 'password'),
       throwsA(
         isA<ApiException>().having(
-          (e) => e.message,
+          (e) => e.message(ja),
           'message',
           '利用停止中のアカウントです。',
         ),

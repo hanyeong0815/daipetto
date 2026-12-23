@@ -2,16 +2,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/session/session.dart';
+import '../../core/l10n.dart';
 
 enum VaccinationStatus {
-  scheduled('SCHEDULED', '予定'),
-  completed('COMPLETED', '完了'),
-  cancelled('CANCELLED', '中止');
+  scheduled('SCHEDULED'),
+  completed('COMPLETED'),
+  cancelled('CANCELLED');
 
-  const VaccinationStatus(this.value, this.label);
+  const VaccinationStatus(this.value);
 
   final String value;
-  final String label;
+
+  String label(AppLocalizations l10n) => switch (this) {
+    scheduled => l10n.statusScheduled,
+    completed => l10n.statusCompleted,
+    cancelled => l10n.statusCancelled,
+  };
 
   static VaccinationStatus fromValue(String value) =>
       values.firstWhere((s) => s.value == value);

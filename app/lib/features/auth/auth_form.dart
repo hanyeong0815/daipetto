@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/l10n.dart';
+import '../../core/widgets/revalidate_on_locale_change.dart';
 
 /// ログイン・会員登録で共通の枠。キーボード表示中もスクロールできる。
 class AuthScaffold extends StatelessWidget {
@@ -25,22 +27,24 @@ class AuthScaffold extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 430),
               child: Form(
                 key: formKey,
-                child: AutofillGroup(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Daipetto',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineLarge?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.bold,
+                child: RevalidateOnLocaleChange(
+                  child: AutofillGroup(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Daipetto',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineLarge?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      const Text('大事なペットをもっと大切に。', textAlign: TextAlign.center),
-                      const SizedBox(height: Spacing.xl),
-                      ...children,
-                    ],
+                        Text(context.l10n.tagline, textAlign: TextAlign.center),
+                        const SizedBox(height: Spacing.xl),
+                        ...children,
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -94,7 +98,9 @@ class _PasswordFieldState extends State<PasswordField> {
       labelText: widget.label,
       helperText: widget.helper,
       suffixIcon: IconButton(
-        tooltip: _visible ? 'パスワードを隠す' : 'パスワードを表示',
+        tooltip: _visible
+            ? context.l10n.hidePassword
+            : context.l10n.showPassword,
         icon: Icon(_visible ? Icons.visibility : Icons.visibility_off),
         onPressed: () => setState(() => _visible = !_visible),
       ),
@@ -146,11 +152,11 @@ class SubmitButton extends StatelessWidget {
   Widget build(BuildContext context) => FilledButton(
     onPressed: busy ? null : onPressed,
     child: busy
-        ? const SizedBox.square(
+        ? SizedBox.square(
             dimension: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              semanticsLabel: '送信中',
+              semanticsLabel: context.l10n.sending,
             ),
           )
         : Text(label),

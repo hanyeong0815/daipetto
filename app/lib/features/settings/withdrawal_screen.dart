@@ -7,6 +7,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../auth/auth_form.dart';
 import '../auth/validators.dart';
+import '../../core/l10n.dart';
+import '../../core/widgets/revalidate_on_locale_change.dart';
 
 /// 退会。消す情報と残す情報を示し、パスワードと最後の確認を求める。
 class WithdrawalScreen extends ConsumerStatefulWidget {
@@ -17,13 +19,9 @@ class WithdrawalScreen extends ConsumerStatefulWidget {
 }
 
 class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
-  /// 応答が無い・読めない場合は、サーバーで退会が済んだかどうか分からない。
-  static const _unknownResult =
-      '通信できず、退会できたか確認できませんでした。時間をおいてアプリを開き直し、ログインできるか確認してください。';
-
   final _formKey = GlobalKey<FormState>();
   final _password = TextEditingController();
-  String? _error;
+  ApiException? _error;
 
   /// 確認ダイアログの表示中と送信中。二重送信を防ぐ。
   bool _busy = false;
@@ -41,9 +39,9 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
     final session = ref.read(sessionProvider.notifier);
     final confirmed = await showConfirmDialog(
       context,
-      title: '退会しますか？',
-      message: '退会は取り消せません。',
-      okLabel: '退会する',
+      title: context.l10n.withdrawalConfirmTitle,
+      message: context.l10n.withdrawalIrreversible,
+      okLabel: context.l10n.withdrawalOk,
     );
     if (!confirmed || !mounted) {
       _busy = false;
@@ -56,10 +54,7 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
     try {
       await session.withdraw(_password.text);
     } on ApiException catch (e) {
-      // サーバーが理由を返した場合（code あり）はその文言を出す
-      if (mounted) {
-        setState(() => _error = e.code == null ? _unknownResult : e.message);
-      }
+      if (mounted) setState(() => _error = e);
     } finally {
       _busy = false;
       if (mounted) setState(() => _sending = false);
@@ -72,6 +67,7 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
       sessionProvider.select((s) => s.user?.isSystemAdmin ?? false),
     );
     final theme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Semantics(
@@ -83,53 +79,51 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
       // 送信中に戻ると結果を表示できない
       canPop: !_sending,
       child: Scaffold(
-        appBar: AppBar(title: const Text('退会')),
+        appBar: AppBar(title: Text(l10n.withdrawal)),
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(Spacing.md),
             child: Form(
               key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  heading('消える情報'),
-                  const Text(
-                    '・メールアドレス、ニックネーム、パスワード\n'
-                    '・ペットの名前、マイクロチップ番号\n'
-                    '・健康記録の症状とメモ\n'
-                    '・通知',
-                  ),
-                  const SizedBox(height: Spacing.lg),
-                  heading('あなたと結び付かない形で残る情報'),
-                  const Text(
-                    '・ペットの種類、品種、生年月日、性別、体重、不妊・去勢手術の有無\n'
-                    '・健康記録の日付と体重\n'
-                    '・ワクチン接種の記録',
-                  ),
-                  const SizedBox(height: Spacing.lg),
-                  const Text('退会は取り消せません。'),
-                  const SizedBox(height: Spacing.lg),
-                  if (isAdmin)
-                    const Text(
-                      'システム管理者は退会できません。先に、ほかの管理者に権限を一般ユーザーへ変更してもらってください。変更後は、もう一度ログインしてください。',
-                    )
-                  else ...[
-                    if (_error != null) FormErrorText(_error!),
-                    PasswordField(
-                      controller: _password,
-                      label: 'パスワード',
-                      validator: validateLoginPassword,
-                      autofillHint: AutofillHints.password,
-                      onSubmitted: _submit,
-                    ),
+              child: RevalidateOnLocaleChange(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    heading(l10n.withdrawalErasedHeading),
+                    Text(l10n.withdrawalErased),
                     const SizedBox(height: Spacing.lg),
-                    SubmitButton(
-                      label: '退会する',
-                      busy: _sending,
-                      onPressed: _submit,
-                    ),
+                    heading(l10n.withdrawalKeptHeading),
+                    Text(l10n.withdrawalKept),
+                    const SizedBox(height: Spacing.lg),
+                    Text(l10n.withdrawalIrreversible),
+                    const SizedBox(height: Spacing.lg),
+                    if (isAdmin)
+                      Text(l10n.withdrawalAdmin)
+                    else ...[
+                      // サーバーが理由を返していない（code なし）場合は、結果が分からない
+                      if (_error case final error?)
+                        FormErrorText(
+                          error.code == null
+                              ? l10n.withdrawalUnknown
+                              : error.message(l10n),
+                        ),
+                      PasswordField(
+                        controller: _password,
+                        label: l10n.password,
+                        validator: (value) =>
+                            validateLoginPassword(context.l10n, value),
+                        autofillHint: AutofillHints.password,
+                        onSubmitted: _submit,
+                      ),
+                      const SizedBox(height: Spacing.lg),
+                      SubmitButton(
+                        label: l10n.withdrawalOk,
+                        busy: _sending,
+                        onPressed: _submit,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
