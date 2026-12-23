@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/admin/admin_user_screen.dart';
 import '../../features/analysis/analysis_screen.dart';
+import '../../features/auth/legal_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/auth/splash_screen.dart';
@@ -31,6 +32,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: '/terms', builder: (_, _) => const LegalScreen.terms()),
+      GoRoute(path: '/privacy', builder: (_, _) => const LegalScreen.privacy()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [
@@ -70,12 +73,13 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// 認証状態と権限による遷移先の制御。null はそのまま表示。
 String? redirectFor(SessionState session, String path) {
   final isPublic = path == '/login' || path == '/register';
+  final isLegal = path == '/terms' || path == '/privacy';
   switch (session.status) {
     case SessionStatus.loading:
     case SessionStatus.offline:
       return path == '/splash' ? null : '/splash';
     case SessionStatus.signedOut:
-      return isPublic ? null : '/login';
+      return isPublic || isLegal ? null : '/login';
     case SessionStatus.signedIn:
       if (isPublic || path == '/splash' || path == '/') return '/home';
       final isAdmin = session.user?.isSystemAdmin ?? false;

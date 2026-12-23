@@ -137,6 +137,8 @@ flowchart TB
 | AUTH-T013 | 同時ログイン | 直列化され、有効なRefresh Tokenは1本のみ |
 | AUTH-T014 | 実際のSecurity Filter Chainを通したリクエスト | Tokenなし・不正Tokenは401、権限不足は403、有効なTokenと権限では200 |
 | AUTH-T015 | 同じメールアドレスの同時会員登録 | 1件だけ成功し、残りは409 USER-001 |
+| AUTH-T016 | ログイン・再発行の回数超過 | 429 AUTH-007。次の1分で解ける。アプリはTokenを破棄しない |
+| AUTH-T017 | Refresh Tokenの保存形式 | DBにはSHA-256だけを保存する。`V17`より前に発行したTokenも使える |
 
 ---
 

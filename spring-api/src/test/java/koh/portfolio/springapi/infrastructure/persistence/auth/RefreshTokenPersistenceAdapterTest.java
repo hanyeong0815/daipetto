@@ -36,7 +36,7 @@ class RefreshTokenPersistenceAdapterTest {
 
         refreshTokenJpaRepository.save(RefreshTokenEntity.builder()
                 .userId(userId)
-                .token("token-1")
+                .token(RefreshTokenPersistenceAdapter.hash("token-1"))
                 .expiresAt(now.plusDays(14))
                 .revoked(false)
                 .createdAt(now)
@@ -44,7 +44,7 @@ class RefreshTokenPersistenceAdapterTest {
 
         refreshTokenJpaRepository.save(RefreshTokenEntity.builder()
                 .userId(userId)
-                .token("token-2")
+                .token(RefreshTokenPersistenceAdapter.hash("token-2"))
                 .expiresAt(now.plusDays(14))
                 .revoked(false)
                 .createdAt(now)
@@ -52,7 +52,7 @@ class RefreshTokenPersistenceAdapterTest {
 
         refreshTokenJpaRepository.save(RefreshTokenEntity.builder()
                 .userId(999L)
-                .token("other-user-token")
+                .token(RefreshTokenPersistenceAdapter.hash("other-user-token"))
                 .expiresAt(now.plusDays(14))
                 .revoked(false)
                 .createdAt(now)
@@ -62,24 +62,24 @@ class RefreshTokenPersistenceAdapterTest {
         refreshTokenRepository.revokeAllByUserId(userId);
 
         // then
-        assertThat(refreshTokenJpaRepository.findByToken("token-1"))
+        assertThat(refreshTokenJpaRepository.findByToken(RefreshTokenPersistenceAdapter.hash("token-1")))
                 .get()
                 .extracting(RefreshTokenEntity::isRevoked)
                 .isEqualTo(true);
 
-        assertThat(refreshTokenJpaRepository.findByToken("token-2"))
+        assertThat(refreshTokenJpaRepository.findByToken(RefreshTokenPersistenceAdapter.hash("token-2")))
                 .get()
                 .extracting(RefreshTokenEntity::isRevoked)
                 .isEqualTo(true);
 
-        assertThat(refreshTokenJpaRepository.findByToken("other-user-token"))
+        assertThat(refreshTokenJpaRepository.findByToken(RefreshTokenPersistenceAdapter.hash("other-user-token")))
                 .get()
                 .extracting(RefreshTokenEntity::isRevoked)
                 .isEqualTo(false);
     }
 
     @Test
-    @DisplayName("Refresh Tokenを保存する")
+    @DisplayName("Refresh TokenはSHA-256だけを保存し、元の値で検索できる")
     void save_refresh_token() {
         // given
         LocalDateTime expiresAt = LocalDateTime.now().plusDays(14);
@@ -96,7 +96,10 @@ class RefreshTokenPersistenceAdapterTest {
         // then
         assertThat(savedRefreshToken.getId()).isNotNull();
         assertThat(savedRefreshToken.getUserId()).isEqualTo(1L);
-        assertThat(savedRefreshToken.getToken()).isEqualTo("refresh-token");
+        // SHA-256("refresh-token")。平文は保存しない
+        assertThat(savedRefreshToken.getToken())
+                .isEqualTo("0eb17643d4e9261163783a420859c92c7d212fa9624106a12b510afbec266120");
+        assertThat(refreshTokenRepository.findByToken("refresh-token")).isPresent();
         assertThat(savedRefreshToken.isRevoked()).isFalse();
     }
 
@@ -109,7 +112,7 @@ class RefreshTokenPersistenceAdapterTest {
 
         refreshTokenJpaRepository.save(RefreshTokenEntity.builder()
                 .userId(userId)
-                .token("target-token")
+                .token(RefreshTokenPersistenceAdapter.hash("target-token"))
                 .expiresAt(now.plusDays(14))
                 .revoked(false)
                 .createdAt(now)
@@ -117,7 +120,7 @@ class RefreshTokenPersistenceAdapterTest {
 
         refreshTokenJpaRepository.save(RefreshTokenEntity.builder()
                 .userId(userId)
-                .token("other-token")
+                .token(RefreshTokenPersistenceAdapter.hash("other-token"))
                 .expiresAt(now.plusDays(14))
                 .revoked(false)
                 .createdAt(now)
@@ -129,12 +132,12 @@ class RefreshTokenPersistenceAdapterTest {
         // then
         assertThat(revokedCount).isEqualTo(1);
 
-        assertThat(refreshTokenJpaRepository.findByToken("target-token"))
+        assertThat(refreshTokenJpaRepository.findByToken(RefreshTokenPersistenceAdapter.hash("target-token")))
                 .get()
                 .extracting(RefreshTokenEntity::isRevoked)
                 .isEqualTo(true);
 
-        assertThat(refreshTokenJpaRepository.findByToken("other-token"))
+        assertThat(refreshTokenJpaRepository.findByToken(RefreshTokenPersistenceAdapter.hash("other-token")))
                 .get()
                 .extracting(RefreshTokenEntity::isRevoked)
                 .isEqualTo(false);
@@ -148,7 +151,7 @@ class RefreshTokenPersistenceAdapterTest {
 
         refreshTokenJpaRepository.save(RefreshTokenEntity.builder()
                 .userId(1L)
-                .token("rotation-token")
+                .token(RefreshTokenPersistenceAdapter.hash("rotation-token"))
                 .expiresAt(now.plusDays(14))
                 .revoked(false)
                 .createdAt(now)

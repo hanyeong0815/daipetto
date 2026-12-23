@@ -222,7 +222,7 @@ spring-api/
 │   │                    # security (jwt / handler), scheduler, client/analysis（分析APIの呼び出し）
 │   └── presentation/{X}/ # Controller
 ├── src/main/resources/
-│   ├── db/migration/    # Flyway V1〜V16（§10-2）
+│   ├── db/migration/    # Flyway V1〜V17（§10-2）
 │   └── application*.yml # local / docker プロファイル
 └── build.gradle
 ```
@@ -501,9 +501,10 @@ V12__add_vaccination_reminded_date.sql
 V13__alter_pets_add_columns.sql
 V14__make_pet_gender_nullable.sql
 V16__remove_hospital_features.sql
+V17__hash_refresh_tokens.sql
 ```
 
-新規は V17 以降。採番前に全ブランチの番号衝突を確認する。
+新規は V18 以降。採番前に全ブランチの番号衝突を確認する。
 
 ---
 
@@ -733,11 +734,25 @@ cd analysis-api
 
 ---
 
+# **17-4. CI（GitHub Actions）**
+
+`.github/workflows/ci.yml` が、Pull Request と `main`・`develop` への push で次を実行する。
+
+| **Job** | **内容** |
+| --- | --- |
+| spring | `./gradlew build`（テストを含む） |
+| analysis | `python -m pytest` |
+| app | `dart format`・`flutter analyze`・`flutter test`・debug APK のビルド |
+
+実PostgreSQL での確認と、エミュレーターでの通しテストは含まない（手元で実行する）。
+
+---
+
 # **18. 将来拡張予定**
 
 | **項目** | **内容** |
 | --- | --- |
-| CI/CD | GitHub Actions |
+| CD | GitHub Actions によるデプロイ |
 | Cloud | AWS/GCP |
 | Monitoring | Prometheus |
 | Logging | ELK |

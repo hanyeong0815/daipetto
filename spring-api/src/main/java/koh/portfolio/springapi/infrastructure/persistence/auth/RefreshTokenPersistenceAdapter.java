@@ -5,6 +5,10 @@ import koh.portfolio.springapi.domain.auth.port.RefreshTokenRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.Optional;
 
 @Repository
@@ -15,14 +19,21 @@ public class RefreshTokenPersistenceAdapter implements RefreshTokenRepository {
 
     @Override
     public RefreshToken save(RefreshToken refreshToken) {
-        RefreshTokenEntity savedEntity = refreshTokenJpaRepository.save(refreshTokenMapper.toEntity(refreshToken));
+        RefreshTokenEntity savedEntity = refreshTokenJpaRepository.save(refreshTokenMapper.toEntity(new RefreshToken(
+                refreshToken.getId(),
+                refreshToken.getUserId(),
+                hash(refreshToken.getToken()),
+                refreshToken.getExpiresAt(),
+                refreshToken.isRevoked(),
+                refreshToken.getCreatedAt()
+        )));
 
         return refreshTokenMapper.toDomain(savedEntity);
     }
 
     @Override
     public Optional<RefreshToken> findByToken(String token) {
-        return refreshTokenJpaRepository.findByToken(token)
+        return refreshTokenJpaRepository.findByToken(hash(token))
                 .map(refreshTokenMapper::toDomain);
     }
 
@@ -33,6 +44,17 @@ public class RefreshTokenPersistenceAdapter implements RefreshTokenRepository {
 
     @Override
     public int revokeByToken(String token) {
-        return refreshTokenJpaRepository.revokeByToken(token);
+        return refreshTokenJpaRepository.revokeByToken(hash(token));
+    }
+
+    // DBの内容が漏れても使えないよう、SHA-256（hex）だけを保存する（docs/09 §3-3）。
+    // Tokenは署名付きの推測できない値なので、パスワードのようなソルトや低速なハッシュは要らない。V17の変換と同じ形式
+    static String hash(String token) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

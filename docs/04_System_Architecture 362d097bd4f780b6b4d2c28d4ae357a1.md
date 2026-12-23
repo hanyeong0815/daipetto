@@ -599,7 +599,7 @@ Spring BootではGlobal Exception Handlerを利用する。
 - AI分析
 - Push通知
 - Kubernetes
-- CI/CD
+- CD（自動デプロイ）
 
 ---
 

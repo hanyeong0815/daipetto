@@ -62,6 +62,38 @@ Future<List<Object?>> callThree(ProviderContainer container) {
 }
 
 void main() {
+  test('再発行が回数制限（429）になってもTokenを残す', () async {
+    final store = MemoryTokenStore('refresh0');
+    final container = await startSession(
+      FakeAdapter((_) => apiError(429, 'AUTH-007', '試行回数が多すぎます。')),
+      store,
+    );
+
+    expect(container.read(sessionProvider).status, SessionStatus.offline);
+    expect(store.value, 'refresh0');
+  });
+
+  test('ログイン中の再発行が回数制限（429）になってもログアウトしない', () async {
+    var limited = false;
+    final store = MemoryTokenStore('refresh0');
+    final container = await startSession(
+      FakeAdapter((request) {
+        if (limited && request.path == refreshPath) {
+          return apiError(429, 'AUTH-007', '試行回数が多すぎます。');
+        }
+        if (limited) return apiError(401, 'AUTH-001', '認証に失敗しました。');
+        return request.path == mePath ? me() : tokens(1);
+      }),
+      store,
+    );
+    limited = true;
+
+    await callThree(container);
+
+    expect(container.read(sessionProvider).status, SessionStatus.signedIn);
+    expect(store.value, 'refresh1');
+  });
+
   test('起動時の復元で再発行は1回だけで、新しいトークンを保存する', () async {
     final server = Server();
     final (container, store) = await signedIn(server);

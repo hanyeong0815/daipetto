@@ -32,7 +32,7 @@
 - XSS対策
 - CSRF対策
 - Logging監査（監査ログは未実装）
-- Rate Limit対策（未実装）
+- Rate Limit対策
 
 ---
 
@@ -145,7 +145,7 @@ Refresh TokenはDBで管理する。
 refresh_tokens
 ```
 
-Refresh Tokenのハッシュ化は（未実装）で、発行した文字列のまま保存している。DBの内容が漏れると、有効期限内のTokenがそのまま悪用されるリスクがある。
+DBには発行した文字列ではなく SHA-256（hex）だけを保存する（`RefreshTokenPersistenceAdapter`、`V17`）。DBの内容が漏れても、Tokenとして使えない。Tokenは署名付きの推測できない値のため、ソルトや低速なハッシュは使わない。
 
 ---
 
@@ -412,14 +412,20 @@ Flutter の Form Validation を実施する。
 
 # **12. Rate Limit設計**
 
-# **12-1. Rate Limit対象（未実装）**
+# **12-1. Rate Limit対象**
 
-以下は目標値で、現在の API に回数制限はない。
+`AuthRateLimiter` が1分ごとに数え、上限を超えた要求は処理せずに 429（AUTH-007）を返す。成功した要求も数える。
 
-| **API** | **制限** |
-| --- | --- |
-| Login API | 5回 / 1分 |
-| Refresh API | 10回 / 1分 |
+| **対象** | **単位** | **上限** |
+| --- | --- | --- |
+| Login API | 接続元IP + メールアドレス | 5回 / 1分 |
+| Login API・Refresh API の合計 | 接続元IP（IPv6 は /64） | 30回 / 1分 |
+
+- 携帯回線では多数の利用者が同じIPを共有するため、IPだけの厳しい制限にはしない。
+- メールアドレスだけで数えると、他人が本人のログインを止められるため、必ずIPと組み合わせる。
+- 回数はプロセス内で数える。Spring を複数台にするときは Redis などの共有の場所へ移す。1分の区切りをまたぐと、短時間に最大2倍まで通る。
+- リバースプロキシの後ろに置くときは `server.forward-headers-strategy=native` を設定し、信頼するプロキシからの `X-Forwarded-For` だけを使う。設定しないと、全員が同じIPとして数えられる。`framework` は利用者が送った値を使うことがあり、制限を回避されるおそれがあるため使わない。
+- 上限は `AUTH_RATE_LIMIT_PER_ACCOUNT`・`AUTH_RATE_LIMIT_PER_IP` で変更できる（連続ログインを行う検証用）。
 
 ---
 
