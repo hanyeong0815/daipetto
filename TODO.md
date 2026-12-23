@@ -71,7 +71,7 @@
 ### 環境・運用
 
 - [ ] デプロイ（AWS / GCP）、HTTPS のリバースプロキシ
-- [ ] 利用規約とプライバシーポリシーの確定（ユーザー: `app/lib/features/auth/legal_screen.dart` の［ ］を記入し、内容を確認する。必要なら専門家に相談する）
+- [ ] 利用規約とプライバシーポリシーの確定（ユーザー: `app/lib/features/auth/` の `legal_text_ja.dart` と `legal_text_ko.dart` の［ ］を記入し、内容を確認する。必要なら専門家に相談する）
 - [ ] アカウント削除を依頼できるWebページ（またはリンク）の公開。Google Play はアプリ内の退会に加えて求めている
 - [ ] アプリの公開準備: 署名鍵、アイコン、ストア用の情報
 - [ ] （任意）GitHub の Dependabot alerts を有効にする
