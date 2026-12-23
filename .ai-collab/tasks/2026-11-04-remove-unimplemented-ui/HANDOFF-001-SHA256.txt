@@ -1,0 +1,7 @@
+1709c98f4bde131eea0b5c4420a5fff078f9dca28a65ac072e9ad1ee2afc2f4d *frontend/src/pages/LoginPage.tsx
+e85cd1c03f733c4b2274b2756355ab6b9d128a8ec26c348008ec52345469d1a2 *frontend/src/pages/RegisterPage.tsx
+949c5a408f8b8de4e4a1264d622c1d43efc085a622bf5adddb2bee3750d8618b *frontend/src/pages/PetRegisterPage.tsx
+2a9dceb71d067600b8847494ca99363104d7d044c2d6c8f85cdd76734d809cea *TODO.md
+733f3cd75799742943601f72ab3793e7ebbf534226b774c9ecb0a672274f57bd *.ai-collab/tasks/2026-11-04-remove-unimplemented-ui/HANDOFF-001.patch
+600f8141cb58a30ca8370e4b01e53c708e37606e6275a86cf409f9d5490b7147 *.ai-collab/tasks/2026-11-04-remove-unimplemented-ui/TASK.md
+98339744578cd1b2f11fec6f53a189a350e1c00af675c8575f3e03c965b78be4 *.ai-collab/tasks/2026-11-04-remove-unimplemented-ui/HANDOFF-001.md

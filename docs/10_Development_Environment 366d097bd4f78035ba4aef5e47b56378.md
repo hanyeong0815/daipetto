@@ -10,7 +10,7 @@
 | Document | Development Environment |
 | Author | Koh Hanyeong |
 | Status | Draft |
-| Updated | 2026-10-25 |
+| Updated | 2026-12-23 |
 
 ---
 
@@ -20,7 +20,7 @@
 
 本システムでは以下構成を採用する。
 
-- Frontend: React + Vite
+- Client: Flutter（Android・iOS のモバイルアプリ）
 - Backend: Spring Boot / FastAPI（分析API）
 - Database: PostgreSQL
 - Infrastructure: Docker Compose
@@ -34,7 +34,7 @@
 ```mermaid
 flowchart TB
 
-	A["React Frontend"]
+	A["Flutter App（Android・iOS）"]
 
 	B["Spring Boot API"]
 
@@ -52,8 +52,6 @@ flowchart TB
 
 	C --> D
 
-	E --> A
-
 	E --> B
 
 	E --> C
@@ -67,21 +65,15 @@ flowchart TB
 
 | **区分** | **技術** | **Version** |
 | --- | --- | --- |
-| Frontend Framework | React | 18.3.1 |
-| Frontend Language | TypeScript | 5.7.3 |
-| Frontend Build Tool | Vite | 6.4.4 |
-| Frontend Runtime | Node.js | 24.22.1 |
-| Package Manager | npm | 11.19.1 |
-| CSS Framework | Tailwind CSS | 3.4.19 |
-| State Management | Zustand | 5.0.14 |
-| HTTP Client | Axios | 1.20.0 |
-| Routing | React Router DOM | 6.30.6 |
-| Mobile | Capacitor（Android / iOS） | 8.4.3 |
+| Client Framework | Flutter | 3.47.4 |
+| Client Language | Dart | 3.13.3 |
+| Script Runtime | Node.js（`scripts/osv-scan.mjs` 用） | 24 |
 | Backend Language | Java | 17 |
-| Backend Framework | Spring Boot | 3.5.16 |
-| Security | Spring Security | 6.5.11 |
+| Backend Framework | Spring Boot | 4.2.1 |
+| Security | Spring Security | 7.2.1 |
+| Web Server | Tomcat（組み込み） | 11.0.30 |
 | ORM | Spring Data JPA | Included |
-| Migration | Flyway | 11.7.x |
+| Migration | Flyway | 12.11.x |
 | Backend Language | Python | 3.12.15（Docker）／ローカルは uv の 3.12.x |
 | Python Framework | FastAPI | 0.162.0 |
 | ASGI Server | uvicorn | 0.54.0 |
@@ -101,83 +93,70 @@ flowchart TB
 
 | **項目** | **バージョン** | **用途** |
 | --- | --- | --- |
-| React | 18.3.1 | UIフレームワーク |
-| TypeScript | 5.7.3 | 型安全性 |
-| Vite | 6.4.4 | ビルドツール |
-| Tailwind CSS | 3.4.19 | スタイリング |
-| React Router DOM | 6.30.6 | ルーティング |
-| Axios | 1.20.0 | HTTP通信（JWT自動付与・リフレッシュ対応） |
-| Zustand | 5.0.14 | 状態管理（Auth・Pet・Hospital） |
-| Capacitor | 8.4.3 | Android / iOS ネイティブラッパー |
+| Flutter | 3.47.4（stable） | UIフレームワーク |
+| Dart | 3.13.3（`pubspec.yaml` は `^3.13.3`） | 言語 |
+| flutter_riverpod | 3.5.0 | 状態管理 |
+| go_router | 17.5.0（`^17.0.0`） | ルーティング |
+| dio | 5.11.1 | HTTP通信（JWT自動付与・再発行） |
+| flutter_secure_storage | 11.2.0 | Refresh Token の保存 |
+| flutter_localizations | SDK同梱 | 日本語のUI部品 |
+| flutter_lints | 6.0.0 | 静的解析 |
+
+バージョンは `app/pubspec.lock` の値。
+
+go_router は 17 系に固定する。18 系は別パッケージの material_ui が必要で、追加しないと各プラットフォームの画面遷移アニメーションが失われる。
 
 ---
 
-# **4-2. Node Version**
+# **4-2. Android**
 
-```
-Node.js 24.22.1
-```
-
----
-
-# **4-3. npm Version**
-
-```
-npm 11.19.1
-```
-
----
-
-# **4-4. Frontend Port**
-
-| **用途** | **Port** |
+| **項目** | **値** |
 | --- | --- |
-| Frontend | 5173 |
+| applicationId | `com.daipetto.app` |
+| compileSdk / targetSdk | 36（Flutter の既定値） |
+| minSdk | 24（Flutter の既定値） |
+| NDK | 28.2.13676358（Flutter の既定値） |
+| Android Gradle Plugin | 9.1.0 |
+| Kotlin | 2.4.0 |
+| Gradle | 9.3.1 |
+| Java（コンパイル対象） | 17 |
+
+Android SDK は Android Studio で導入する。平文HTTPは debug ビルドだけ許可する（`app/android/app/src/debug/AndroidManifest.xml`）。リリースの署名鍵は未設定で、現在は debug 鍵で署名する。
+
+---
+
+# **4-3. iOS**
+
+ビルドには Xcode を入れた Mac が必要。最小対応バージョンは iOS 15.0。シミュレーターは Mac 自身の `http://localhost:8080` に接続する。iOS のビルドと動作確認はまだ実施していない。手順は `app/README.md`。
+
+---
+
+# **4-4. APIの接続先**
+
+`--dart-define=API_BASE_URL=...` で指定する（§9-1）。指定が無い debug ビルドの接続先は、Android が `http://10.0.2.2:8080`（エミュレーターからホストPCへ接続するアドレス）、それ以外が `http://localhost:8080`。
 
 ---
 
 # **4-5. Frontend Directory構成**
 
 ```
-frontend/
-├── src/
-│   ├── api/           # axios client + 各APIモジュール
-│   │   ├── client.ts  # axiosインスタンス (JWT付与・401リフレッシュ・プラットフォーム別ベースURL)
-│   │   ├── auth.ts    # 認証API
-│   │   ├── pet.ts     # ペットAPI
-│   │   └── hospital.ts # 病院API（公開4 + 管理者6）
-│   ├── components/
-│   │   ├── layout/    # MainLayout / DetailLayout / BottomNav / TopAppBar
-│   │   └── auth/      # ProtectedRoute（認証・ロールガード）
-│   ├── pages/
-│   │   └── admin/     # 管理者画面
-│   ├── stores/        # Zustand ストア
-│   │   ├── authStore.ts
-│   │   ├── petStore.ts
-│   │   └── hospitalStore.ts
-│   ├── types/         # TypeScript型定義
-│   │   ├── common.ts  # ApiResponse
-│   │   ├── auth.ts
-│   │   ├── pet.ts
-│   │   └── hospital.ts
-│   ├── App.tsx        # ルーター設定 + 起動時トークン復元
-│   └── main.tsx
-├── android/ ios/      # Capacitor ネイティブプロジェクト
-├── .env.local         # VITE_API_BASE_URL_WEB / _ANDROID / _IOS
-└── package.json
+app/
+├── lib/
+│   ├── main.dart / app.dart
+│   ├── core/          # api / config / date / router / session / theme / widgets
+│   └── features/      # admin / analysis / auth / health / home /
+│                      # notifications / pets / vaccinations
+├── test/              # ウィジェット・単体テスト
+├── android/ ios/      # プラットフォーム別プロジェクト
+├── pubspec.yaml
+└── pubspec.lock
 ```
 
 ---
 
-# **4-6. Node.js Version管理**
+# **4-6. Node.js**
 
-Node.js Version管理には `nvm` を利用する。
-
-```
-nvm install 24
-nvm use 24
-nvm alias default 24
-```
+Node.js は依存ライブラリの脆弱性確認（`node scripts/osv-scan.mjs`）に使う。アプリのビルドには不要。
 
 ---
 
@@ -188,7 +167,7 @@ nvm alias default 24
 | **項目** | **内容** |
 | --- | --- |
 | Language | Java 17 |
-| Framework | Spring Boot 3.5.16 |
+| Framework | Spring Boot 4.2.1 |
 | Security | Spring Security |
 | ORM | Spring Data JPA |
 | Build Tool | Gradle |
@@ -207,7 +186,7 @@ Java 17
 # **5-3. Spring Boot Version**
 
 ```
-Spring Boot 3.5.16
+Spring Boot 4.2.1
 ```
 
 ---
@@ -240,10 +219,10 @@ spring-api/
 │   ├── domain/{X}/      # model / exception / port（JPA非依存）
 │   ├── application/{X}/ # dto / usecase (interface) / service (実装体)
 │   ├── infrastructure/  # mapper (MapStruct), persistence/{X} (Entity/JpaRepository/Adapter),
-│   │                    # security (jwt / handler / cors), scheduler, client/analysis（分析APIの呼び出し）
+│   │                    # security (jwt / handler), scheduler, client/analysis（分析APIの呼び出し）
 │   └── presentation/{X}/ # Controller
 ├── src/main/resources/
-│   ├── db/migration/    # Flyway V1〜V15（§10-2）
+│   ├── db/migration/    # Flyway V1〜V16（§10-2）
 │   └── application*.yml # local / docker プロファイル
 └── build.gradle
 ```
@@ -278,20 +257,23 @@ flowchart TB
 
 | **Dependency** | **用途** |
 | --- | --- |
-| spring-boot-starter-web | REST API |
+| spring-boot-starter-webmvc | REST API |
+| spring-boot-starter-restclient | 分析APIの呼び出し（`RestClient`） |
 | spring-boot-starter-security | 認証・認可 |
 | spring-boot-starter-validation | Validation |
 | spring-boot-starter-data-jpa | ORM |
-| flyway-core / flyway-database-postgresql | Migration |
+| spring-boot-starter-flyway / flyway-database-postgresql | Migration |
 | postgresql | PostgreSQL Driver |
 | jjwt (api / impl / jackson) 0.12.6 | JWT発行・検証 |
 | `mapstruct 1.5.5.Final` + `lombok-mapstruct-binding` | Domain ↔ Entity 変換 |
 | lombok | ボイラープレート削減 |
-| spring-boot-starter-test / spring-security-test | 単体テスト（JUnit 5・Mockito・MockMvc） |
+| spring-boot-starter-webmvc-test / -data-jpa-test / -security-test | 単体テスト（JUnit 6・Mockito・MockMvc・`@DataJpaTest`） |
 | h2（testRuntimeOnly） | Persistenceテスト用のDB（`@DataJpaTest`、PostgreSQLモード） |
 | jacoco 0.8.12（Gradleプラグイン） | カバレッジ（`./gradlew test` の後に `build/reports/jacoco/test/` へXML・HTMLを出力） |
 
-> **注記:** springdoc-openapi（Swagger UI）は未導入。導入時は Spring Boot 3.5.x 互換の `springdoc-openapi-starter-webmvc-ui 2.8.x`（2026-10 時点 2.8.17）を利用する。
+> **注記:** springdoc-openapi（Swagger UI）は未導入。導入時は Spring Boot 4 に対応した `springdoc-openapi-starter-webmvc-ui` 3.x を利用する。
+
+> **JSON（Jackson 3）:** Spring Boot 4 の既定は Jackson 3（`tools.jackson`）。省略した `boolean` を 400 にしないよう、`application.yml` で `fail-on-null-for-primitives: false` にしている。
 
 ---
 
@@ -359,6 +341,7 @@ cp .env.example .env    # DB接続情報と INTERNAL_API_KEY を設定する
 API文書（OpenAPI）は公開していない。Spring との連携仕様を確認するときは次で出力する。
 
 ```
+# Windows（macOS/Linux は .venv/bin/python）
 .venv/Scripts/python -c "import json; from app.main import app; print(json.dumps(app.openapi(), ensure_ascii=False, indent=2))"
 ```
 
@@ -387,8 +370,8 @@ PostgreSQL 16.15
 | **項目** | **値** |
 | --- | --- |
 | Database | daipetto |
-| Username | daipetto |
-| Password | local-dev-only |
+| Username | ルートの `.env` で指定 |
+| Password | ルートの `.env` で指定 |
 
 ---
 
@@ -404,7 +387,6 @@ PostgreSQL 16.15
 
 | **Container** | **用途** |
 | --- | --- |
-| frontend | React |
 | spring-api | Spring Boot |
 | analysis-api | FastAPI（分析API） |
 | postgres | PostgreSQL |
@@ -416,7 +398,7 @@ PostgreSQL 16.15
 ```mermaid
 flowchart LR
 
-	A["frontend"]
+	A["Flutter App（ホスト側・コンテナ外）"]
 
 	B["spring-api"]
 
@@ -455,13 +437,13 @@ docker compose down
 
 # **9-1. Frontend**
 
-実行時に `Capacitor.getPlatform()` でプラットフォームを判定し、対応する変数を使用する。
+アプリは実行・ビルド時の `--dart-define` で接続先を受け取る。
 
 ```
-VITE_API_BASE_URL_WEB=http://localhost:8080
-VITE_API_BASE_URL_ANDROID=http://10.0.2.2:8080
-VITE_API_BASE_URL_IOS=http://localhost:8080
+flutter run --dart-define=API_BASE_URL=http://192.168.0.10:8080
 ```
+
+release ビルドでは指定が必須で、`https` の URL だけを受け付ける。
 
 ---
 
@@ -511,21 +493,17 @@ DB変更はFlywayで管理する。
 V1__create_users.sql
 V2__create_refresh_tokens.sql
 V3__create_pets.sql
-V4__create_hospitals.sql
-V5__create_hospital_business_hours.sql
-V6__create_hospital_schedules.sql
-V7__create_reservations.sql
-V8__add_reservations_active_schedule_unique_index.sql
+(V4〜V8・V15: 廃止した機能のテーブル。V16 で削除する)
 V9__create_health_records.sql
 V10__create_notifications.sql
 V11__create_vaccinations.sql
 V12__add_vaccination_reminded_date.sql
 V13__alter_pets_add_columns.sql
 V14__make_pet_gender_nullable.sql
-V15__create_hospital_admins.sql
+V16__remove_hospital_features.sql
 ```
 
-新規は V16 以降。採番前に全ブランチの番号衝突を確認する。
+新規は V17 以降。採番前に全ブランチの番号衝突を確認する。
 
 ---
 
@@ -545,8 +523,7 @@ V15__create_hospital_admins.sql
 | **Branch** | **用途** |
 | --- | --- |
 | main | 本番相当 |
-| develop | 開発統合 |
-| feature/* | 機能開発 |
+| `<type>/<area>/<topic>` | 作業ごとのブランチ（Pull Request で main へ） |
 
 ---
 
@@ -555,7 +532,7 @@ V15__create_hospital_admins.sql
 ```
 feat(auth): ペット登録API追加
 fix(member): JWT認証不具合修正
-refactor(board): ReservationService整理
+refactor(app): 共通のエラー表示を整理
 chore: fix services port
 ```
 
@@ -577,7 +554,9 @@ chore: fix services port
 
 | **Tool** | **用途** |
 | --- | --- |
-| VSCode | Frontend開発 |
+| VSCode | Flutter 開発 |
+| Android Studio | Android SDK・エミュレーター |
+| Xcode | iOS ビルド（Mac） |
 
 ---
 
@@ -615,7 +594,7 @@ chore: fix services port
 ```mermaid
 sequenceDiagram
 
-	participant Frontend
+	participant App
 
 	participant SpringBoot
 
@@ -623,7 +602,7 @@ sequenceDiagram
 
 	participant PostgreSQL
 
-	Frontend->>SpringBoot: API Request
+	App->>SpringBoot: API Request
 
 	SpringBoot->>PostgreSQL: DB Access
 
@@ -635,7 +614,7 @@ sequenceDiagram
 
 	AnalysisAPI-->>SpringBoot: Analysis Response
 
-	SpringBoot-->>Frontend: API Response
+	SpringBoot-->>App: API Response
 ```
 
 ---
@@ -647,7 +626,6 @@ sequenceDiagram
 | **対象** | **内容** |
 | --- | --- |
 | Login | 認証ログ |
-| Reservation | 状態変更ログ |
 | Scheduler | 実行ログ |
 | Error | Exceptionログ |
 
@@ -672,9 +650,9 @@ flowchart TB
 
 	B["Docker Compose Up"]
 
-	C["Frontend Install"]
+	C["flutter pub get"]
 
-	D["Frontend Start"]
+	D["flutter run"]
 
 	E["Backend Start"]
 
@@ -682,7 +660,7 @@ flowchart TB
 
 	G["開発"]
 
-	A --> B --> C --> D --> E --> F --> G
+	A --> B --> E --> F --> C --> D --> G
 ```
 
 ---
@@ -704,10 +682,10 @@ flowchart TB
 
 | **項目** | **内容** |
 | --- | --- |
-| API Call | api/配下 |
-| State管理 | Zustand |
-| 共通UI | components/ |
-| 型管理 | types/ |
+| API Call | 各 feature の `*_api.dart`（`ApiClient` 経由） |
+| State管理 | Riverpod |
+| 共通UI | `core/widgets/` |
+| 日付 | `core/date/`（JST） |
 
 ---
 
@@ -726,8 +704,13 @@ flowchart TB
 # **17-1. Frontend**
 
 ```
-npm install
-npm run dev
+cd app
+flutter pub get
+flutter run                 # 接続先の指定は §9-1
+flutter analyze
+flutter test
+flutter build apk --release --dart-define=API_BASE_URL=https://...
+flutter build ios --release --dart-define=API_BASE_URL=https://...   # Mac のみ
 ```
 
 ---
@@ -735,7 +718,7 @@ npm run dev
 # **17-2. Spring Boot**
 
 ```
-./gradlew bootRun
+./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
 ---
@@ -791,7 +774,7 @@ DB変更はFlywayで一元管理する。
 
 ## **型安全性**
 
-FrontendはTypeScriptを利用し型安全性を確保する。
+クライアントは Dart の静的型と `flutter analyze` で型安全性を確保する。
 
 ---
 

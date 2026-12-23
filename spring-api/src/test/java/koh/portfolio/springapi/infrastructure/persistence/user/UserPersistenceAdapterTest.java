@@ -1,5 +1,7 @@
 package koh.portfolio.springapi.infrastructure.persistence.user;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import koh.portfolio.springapi.common.exception.CustomException;
 import jakarta.persistence.EntityManager;
 import koh.portfolio.springapi.domain.user.model.Role;
 import koh.portfolio.springapi.domain.user.model.User;
@@ -7,15 +9,23 @@ import koh.portfolio.springapi.domain.user.model.UserStatus;
 import koh.portfolio.springapi.domain.user.port.UserRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @DataJpaTest
 @ActiveProfiles("test")
@@ -73,24 +83,27 @@ class UserPersistenceAdapterTest {
     void search_filters_and_pages() {
         // given
         UserEntity tanaka = persist("tanaka@example.com", "Tanaka", Role.ROLE_USER, UserStatus.ACTIVE, null);
-        UserEntity hospital = persist("admin@happy-vet.jp", "HappyVet", Role.ROLE_HOSPITAL_ADMIN, UserStatus.ACTIVE, null);
+        UserEntity sysAdmin = persist("admin@happy-vet.jp", "HappyVet", Role.ROLE_SYSTEM_ADMIN, UserStatus.ACTIVE, null);
         UserEntity suspended = persist("sato@example.com", "Sato", Role.ROLE_USER, UserStatus.SUSPENDED, null);
         persist("gone@example.com", "Gone", Role.ROLE_USER, UserStatus.ACTIVE, LocalDateTime.of(2026, 10, 2, 0, 0));
 
         // when & then: 条件なしは論理削除済み以外をID昇順
         assertThat(userRepository.search(null, null, null, 0, 10)).extracting(User::getId)
-                .containsExactly(tanaka.getId(), hospital.getId(), suspended.getId());
+                .containsExactly(tanaka.getId(), sysAdmin.getId(), suspended.getId());
         assertThat(userRepository.count(null, null, null)).isEqualTo(3);
 
         // キーワードはメール・ニックネームのどちらにも、大文字小文字を区別せず一致する
         assertThat(userRepository.search("EXAMPLE", null, null, 0, 10)).extracting(User::getId)
                 .containsExactly(tanaka.getId(), suspended.getId());
         assertThat(userRepository.search("happyvet", null, null, 0, 10)).extracting(User::getId)
-                .containsExactly(hospital.getId());
+                .containsExactly(sysAdmin.getId());
+        // _ と % はワイルドカードではなく文字として扱う
+        assertThat(userRepository.search("t_naka", null, null, 0, 10)).isEmpty();
+        assertThat(userRepository.count("%", null, null)).isZero();
 
         // 権限・状態の絞り込み
-        assertThat(userRepository.search(null, Role.ROLE_HOSPITAL_ADMIN, null, 0, 10)).extracting(User::getId)
-                .containsExactly(hospital.getId());
+        assertThat(userRepository.search(null, Role.ROLE_SYSTEM_ADMIN, null, 0, 10)).extracting(User::getId)
+                .containsExactly(sysAdmin.getId());
         assertThat(userRepository.search(null, null, UserStatus.SUSPENDED, 0, 10)).extracting(User::getId)
                 .containsExactly(suspended.getId());
         assertThat(userRepository.count("example", Role.ROLE_USER, UserStatus.ACTIVE)).isEqualTo(1);
@@ -126,15 +139,45 @@ class UserPersistenceAdapterTest {
 
         // when & then
         assertThat(userRepository.updateStatus(user.getId(), UserStatus.SUSPENDED, changedAt)).isTrue();
-        assertThat(userRepository.updateRole(user.getId(), Role.ROLE_HOSPITAL_ADMIN, changedAt)).isTrue();
+        assertThat(userRepository.updateRole(user.getId(), Role.ROLE_SYSTEM_ADMIN, changedAt)).isTrue();
         assertThat(userRepository.updateStatus(deleted.getId(), UserStatus.SUSPENDED, changedAt)).isFalse();
         assertThat(userRepository.updateRole(deleted.getId(), Role.ROLE_SYSTEM_ADMIN, changedAt)).isFalse();
         assertThat(userRepository.updateStatus(999_999L, UserStatus.SUSPENDED, changedAt)).isFalse();
 
         UserEntity reloaded = userJpaRepository.findById(user.getId()).orElseThrow();
         assertThat(reloaded.getStatus()).isEqualTo(UserStatus.SUSPENDED);
-        assertThat(reloaded.getRole()).isEqualTo(Role.ROLE_HOSPITAL_ADMIN);
+        assertThat(reloaded.getRole()).isEqualTo(Role.ROLE_SYSTEM_ADMIN);
         assertThat(reloaded.getEmail()).isEqualTo("u@example.com");
         assertThat(userJpaRepository.findById(deleted.getId()).orElseThrow().getStatus()).isEqualTo(UserStatus.ACTIVE);
+    }
+
+    @Test
+    @DisplayName("同時登録で一意制約に負けたメールアドレスはUSER-001になる")
+    void save_duplicate_email_throws_user_001() {
+        userRepository.save(User.register("dup@example.com", "hashed", "first"));
+
+        assertThatThrownBy(() -> userRepository.save(User.register("dup@example.com", "hashed", "second")))
+                .isInstanceOfSatisfying(CustomException.class,
+                        e -> assertThat(e.getErrorCode().code()).isEqualTo("USER-001"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"users_email_key, true", "users_nickname_key, false"})
+    @DisplayName("PostgreSQLの制約名で、メールアドレスの重複だけをUSER-001にする")
+    void save_postgres_unique_violation(String constraint, boolean isEmail) {
+        UserJpaRepository jpaRepository = mock(UserJpaRepository.class);
+        DataIntegrityViolationException violation = new DataIntegrityViolationException("insert", new SQLException(
+                "ERROR: duplicate key value violates unique constraint \"" + constraint + "\"", "23505"));
+        when(jpaRepository.save(any())).thenThrow(violation);
+        UserPersistenceAdapter adapter = new UserPersistenceAdapter(jpaRepository, new UserMapperImpl());
+
+        Throwable thrown = catchThrowable(() -> adapter.save(User.register("dup@example.com", "hashed", "n")));
+
+        if (isEmail) {
+            assertThat(thrown).isInstanceOfSatisfying(CustomException.class,
+                    e -> assertThat(e.getErrorCode().code()).isEqualTo("USER-001"));
+        } else {
+            assertThat(thrown).isSameAs(violation);
+        }
     }
 }

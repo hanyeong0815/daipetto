@@ -1,5 +1,6 @@
 package koh.portfolio.springapi.application.auth.service;
 
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import koh.portfolio.springapi.application.auth.dto.LoginDto.LoginRequest;
 import koh.portfolio.springapi.application.auth.dto.LoginDto.LoginResponse;
 import koh.portfolio.springapi.common.exception.CustomException;
@@ -145,7 +146,7 @@ class LoginServiceTest {
                 });
 
         verify(userRepository).findByEmail("notfound@example.com");
-        verify(passwordEncoder, never()).matches(anyString(), anyString());
+        verify(passwordEncoder).matches("password123", LoginService.DUMMY_PASSWORD_HASH);
         verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
     }
 
@@ -192,7 +193,7 @@ class LoginServiceTest {
     }
 
     @Test
-    @DisplayName("停止中のユーザーはログインできない")
+    @DisplayName("停止中のユーザーはパスワードが正しくてもログインできない（AUTH-002）")
     void login_fail_when_user_suspended() {
         // given
         LoginRequest request = new LoginRequest(
@@ -214,6 +215,7 @@ class LoginServiceTest {
 
         when(userRepository.findByEmail("test@example.com"))
                 .thenReturn(Optional.of(suspendedUser));
+        when(passwordEncoder.matches("password123", "$2a$encoded-password")).thenReturn(true);
 
         // when & then
         assertThatThrownBy(() -> loginService.execute(request))
@@ -225,7 +227,6 @@ class LoginServiceTest {
                 });
 
         verify(userRepository).findByEmail("test@example.com");
-        verify(passwordEncoder, never()).matches(anyString(), anyString());
         verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
     }
 
@@ -251,5 +252,29 @@ class LoginServiceTest {
         inOrder.verify(userRepository).findStatusById(1L);
         verify(refreshTokenRepository, never()).revokeAllByUserId(anyLong());
         verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
+    }
+
+    @Test
+    @DisplayName("停止中でもパスワードが違えばAUTH-001（停止状態を明かさない）")
+    void login_fail_suspended_with_wrong_password() {
+        User suspendedUser = new User(1L, "test@example.com", "$2a$encoded-password", "hanyeong", Role.ROLE_USER,
+                UserStatus.SUSPENDED, LocalDateTime.now(), LocalDateTime.now(), null);
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(suspendedUser));
+
+        assertThatThrownBy(() -> loginService.execute(new LoginRequest("test@example.com", "wrong")))
+                .isInstanceOfSatisfying(CustomException.class,
+                        e -> assertThat(e.getErrorCode().code()).isEqualTo(AuthErrorCode.AUTH_FAILED.code()));
+    }
+
+    @Test
+    @DisplayName("ダミーハッシュはコスト12の有効な形式で、72バイト超のパスワードでも照合が例外にならない")
+    void real_encoder_matches_without_exception() {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
+        String stored = encoder.encode("a".repeat(72));
+
+        assertThat(LoginService.DUMMY_PASSWORD_HASH).matches("\\$2a\\$12\\$[./0-9A-Za-z]{53}");
+        assertThat(encoder.matches("a".repeat(100), LoginService.DUMMY_PASSWORD_HASH)).isFalse();
+        // BCryptは先頭72バイトだけを照合する（ログインには登録時の上限を適用しない）
+        assertThat(encoder.matches("a".repeat(100), stored)).isTrue();
     }
 }

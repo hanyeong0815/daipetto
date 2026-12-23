@@ -7,7 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import koh.portfolio.springapi.domain.user.model.User;
 import koh.portfolio.springapi.domain.user.port.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;

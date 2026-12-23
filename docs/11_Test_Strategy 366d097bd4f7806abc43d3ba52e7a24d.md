@@ -10,7 +10,7 @@
 | Document | Test Strategy |
 | Author | Koh Hanyeong |
 | Status | Draft |
-| Updated | 2026-10-25 |
+| Updated | 2026-12-23 |
 
 ---
 
@@ -18,14 +18,14 @@
 
 本ドキュメントでは、「大ペット」におけるテスト方針、テスト対象、テスト観点、テスト環境、テスト実施範囲を定義する。
 
-本システムでは、認証、予約、状態遷移、権限制御、通知、分析APIを中心にテストを実施する。
+本システムでは、認証、状態遷移、権限制御、通知、分析APIを中心にテストを実施する。
 
 特に以下を重点確認対象とする。
 
 - 認証・認可の正常性
 - Role別アクセス制御
-- 予約状態遷移の整合性
-- 重複予約防止
+- ワクチン接種予定の状態遷移の整合性
+- 同時実行時のデータ整合性
 - Scheduler通知処理
 - API Response形式
 - DB Migration整合性
@@ -36,8 +36,8 @@
 
 | **対象** | **内容** |
 | --- | --- |
-| Frontend | 画面表示、入力Validation、API通信 |
-| Spring Boot API | 認証、予約、ペット、通知、権限制御 |
+| App（Flutter） | 画面表示、入力Validation、API通信、認証セッション |
+| Spring Boot API | 認証、ペット、健康記録、ワクチン接種予定、通知、権限制御 |
 | Analysis API（FastAPI） | 健康記録分析、統計API |
 | PostgreSQL | テーブル制約、Migration、Index |
 | Docker Compose | Container間通信、環境起動 |
@@ -53,7 +53,8 @@
 | Repository Test | DBアクセス検証 | Repository / Query |
 | API Test | Request / Response検証 | Controller / Endpoint |
 | Integration Test | 複数コンポーネント連携検証 | Spring Boot / DB |
-| E2E Test | 画面から業務完了まで確認 | Frontend + Backend |
+| App Unit / Widget Test | 状態管理・API通信・画面の検証（偽のHTTPアダプター） | Flutter（`app/test`） |
+| E2E Test | 画面から業務完了まで確認 | Androidエミュレーター + 実API |
 | Security Test | 認証・認可検証 | JWT / Role |
 | Migration Test | DB変更検証 | Flyway |
 | Scheduler Test | 定期処理検証 | Vaccine Notification |
@@ -66,9 +67,8 @@
 
 | **項目** | **内容** |
 | --- | --- |
-| Frontend | React 18.3.1 |
-| Node.js | 24.22.1 |
-| Spring Boot | 3.5.16 |
+| Flutter | 3.47.4 |
+| Spring Boot | 4.2.1 |
 | Java | 17 |
 | Python | 3.12 |
 | FastAPI | 0.162.0 |
@@ -82,10 +82,13 @@
 | **項目** | **内容** |
 | --- | --- |
 | Unit Test | DB不使用（Repository を Mockito でモック） |
-| Integration Test | 未導入（導入時は PostgreSQL Testcontainers を想定） |
+| Integration Test | 自動テストは未導入（導入時は PostgreSQL Testcontainers を想定） |
+| SQL・同時実行の確認 | 使い捨てのPostgreSQL（`daipetto_<目的>` データベース）に実HTTPで確認 |
 | Local Manual Test | Docker PostgreSQL |
 
 > **注記:** Repository をモックする単体テストでは null 許容パラメータの `@Query` 不具合を検出できない（`12_Trouble_Shooting` §3-10 の実例参照）。null 許容パラメータを含む `@Query` には実DB接続の統合テスト追加が望ましい。
+
+モックとH2では、PostgreSQL固有の動作と同時実行は確認できない（`12_Trouble_Shooting` §3-10・§3-11）。SQL・Migration・同時実行は使い捨てのPostgreSQLで確認し、利用中のデータベースは使わない。
 
 ---
 
@@ -122,7 +125,7 @@ flowchart TB
 | AUTH-T001 | 正常ログイン | Access Token / Refresh Token発行 |
 | AUTH-T002 | パスワード不一致 | AUTH-001返却 |
 | AUTH-T003 | 存在しないユーザー | AUTH-001返却 |
-| AUTH-T004 | 停止ユーザー | AUTH-002返却 |
+| AUTH-T004 | 停止ユーザー（正しいパスワード） | AUTH-002返却（パスワード不一致はAUTH-001） |
 | AUTH-T005 | Refresh Token再発行 | 新Access Token発行 |
 | AUTH-T006 | 失効Refresh Token利用 | AUTH-003返却 |
 | AUTH-T007 | ログアウト | Refresh Token revoked=true |
@@ -132,6 +135,8 @@ flowchart TB
 | AUTH-T011 | 再発行の最中にログアウト | ログアウト後に有効なRefresh Tokenが残らない |
 | AUTH-T012 | 再発行の最中にログイン | 有効なRefresh Tokenはログイン発行分の1本のみ |
 | AUTH-T013 | 同時ログイン | 直列化され、有効なRefresh Tokenは1本のみ |
+| AUTH-T014 | 実際のSecurity Filter Chainを通したリクエスト | Tokenなし・不正Tokenは401、権限不足は403、有効なTokenと権限では200 |
+| AUTH-T015 | 同じメールアドレスの同時会員登録 | 1件だけ成功し、残りは409 USER-001 |
 
 ---
 
@@ -140,12 +145,8 @@ flowchart TB
 | **Test ID** | **Role** | **操作** | **期待結果** |
 | --- | --- | --- | --- |
 | ROLE-T001 | ROLE_USER | ペット登録 | 成功 |
-| ROLE-T002 | ROLE_USER | 予約承認 | 403 |
-| ROLE-T003 | ROLE_HOSPITAL_ADMIN | 予約承認（紐付いた病院の予約） | 成功（紐付いていない病院はHOSPITAL-005、6-2「病院所属」） |
-| ROLE-T004 | ROLE_HOSPITAL_ADMIN | 病院登録・停止・病院管理者の紐付け | 403 |
-| ROLE-T005 | ROLE_SYSTEM_ADMIN | 病院管理 | 成功 |
 | ROLE-T006 | 未認証 | 認証必須API | 401 |
-| ROLE-T007 | ROLE_USER・ROLE_HOSPITAL_ADMIN | ユーザー管理（`/api/v1/admin/users`） | 403 |
+| ROLE-T007 | ROLE_USER | ユーザー管理（`/api/v1/admin/users`） | 403 |
 
 ### **ユーザー管理**
 
@@ -158,25 +159,9 @@ flowchart TB
 | ADMIN-T005 | 自分自身の停止・権限変更 | USER-005 |
 | ADMIN-T006 | 存在しない権限名・状態名 | VALIDATION-001（500にしない） |
 | ADMIN-T007 | 停止と同時に進行中のログイン・Token再発行 | 停止の確定後に有効なRefresh Tokenが残らない（ログインはAUTH-002、再発行は後続Tokenを失効） |
-| ADMIN-T008 | 最後のページの最後の1件が停止・権限変更で条件から外れる | 画面は最後の有効なページを取り直す（空のページに留まらない） |
+| ADMIN-T008 | 最後のページの最後の1件が停止・権限変更で条件から外れる | アプリは最後の有効なページを取り直す（空のページに留まらない） |
 
-### **病院所属（hospital_admins）**
-
-| **Test ID** | **観点** | **期待結果** |
-| --- | --- | --- |
-| HADM-T001 | 紐付いていない病院の更新・予約枠・営業時間・予約の承認／却下／診療完了・予約一覧（病院管理者） | 403 HOSPITAL-005、データは変わらない |
-| HADM-T002 | 紐付いた病院の同じ操作（病院管理者）／任意の病院（システム管理者） | 成功 |
-| HADM-T003 | 管理対象の病院一覧（`/admin/hospitals/mine`） | システム管理者は停止中を含む全病院、病院管理者は紐付いた病院だけ |
-| HADM-T004 | 紐付け | 201。重複HOSPITAL-007、一般ユーザーHOSPITAL-006、存在しない病院HOSPITAL-001、存在しない・削除済みユーザーUSER-003 |
-| HADM-T005 | 同じ紐付けの同時登録 | 1件だけ成立し、残りはHOSPITAL-007 |
-| HADM-T006 | 紐付け解除 | 次のリクエストから操作不可。紐付けが無ければHOSPITAL-008 |
-| HADM-T007 | 権限を病院管理者以外へ変更 | 紐付けがすべて削除され、再び病院管理者にしても戻らない |
-| HADM-T008 | 権限変更と同時に進行中の紐付け | 権限変更の確定後に紐付けが残らない（紐付けはHOSPITAL-006） |
-| HADM-T009 | 予約一覧（病院管理者）の絞り込み | 状態・日付で絞り込み、条件なしは全件（PostgreSQLのnull条件）、論理削除済みの予約は除外、日付・開始時刻順 |
-
-> HADM-T001〜T007は`HospitalAdminServiceTest`・各Service／Controllerテスト・`HospitalAdminPersistenceAdapterTest`（H2）、HADM-T009は`ReservationAdminQueryTest`（H2）と`GetAdminReservationListServiceTest`で検証する。実PostgreSQL・実HTTPでの確認（HADM-T005・T008を含む）は受け入れスクリプト（`.ai-collab/tasks/2026-10-22-hospital-admins/scripts/`）で行う。
-
-> ADMIN-T001は`UserPersistenceAdapterTest`（H2）と`AdminUserServiceTest`、ADMIN-T002〜T006は`AdminUserServiceTest`・`AdminUserControllerTest`・`JwtAuthenticationFilterTest`で検証し、実PostgreSQL・実HTTPでの確認は受け入れスクリプト（`.ai-collab/tasks/2026-10-21-user-management/scripts/`）で行う。
+> ADMIN-T001は`UserPersistenceAdapterTest`（H2）と`AdminUserServiceTest`、ADMIN-T002〜T006は`AdminUserServiceTest`・`AdminUserControllerTest`・`JwtAuthenticationFilterTest`で検証し、実PostgreSQL・実HTTPでの確認は受け入れスクリプト（`.ai-collab/tasks/2026-10-21-user-management/scripts/`、病院機能廃止前に作成）で行う。
 
 ---
 
@@ -233,57 +218,21 @@ flowchart TB
 
 ---
 
-# **6-5. 病院・予約枠テスト**
+# **6-5. 病院・予約枠テスト**（廃止）
 
-| **Test ID** | **観点** | **期待結果** |
-| --- | --- | --- |
-| HOSP-T001 | 病院一覧取得 | ACTIVE病院のみ取得 |
-| HOSP-T002 | 停止病院への予約 | RESERVATION-009（2026-09-13 R-05対応で002から変更。RSV-T007と同一観点） |
-| HOSP-T003 | 停止の直前に読み取った内容での病院情報更新 | statusはSUSPENDEDのまま（情報列だけを更新） |
-| HOSP-T004 | 情報更新の直前に読み取った内容での病院停止 | 更新済みの情報を古い値で上書きしない |
-| SCH-T001 | AVAILABLE予約枠取得 | 取得成功 |
-| SCH-T002 | BLOCKED予約枠予約 | RESERVATION-003 |
-| SCH-T003 | 過去予約枠予約 | RESERVATION-005 |
-| GEN-T001 | 営業時間から予約枠を生成 | 開始〜休憩開始・休憩終了〜終了はAVAILABLE、休憩はBLOCKED。区間の端数は作らない。0時をまたぐ枠を作らない。秒を含む境界を切り捨てない。保存済みの営業時間外の休憩でも営業時間外に枠を作らない |
-| GEN-T002 | 既に枠がある日・営業時間の無い曜日 | 枠がある日は作らず`skippedDates`に数える（手動のBLOCKEDを上書きしない）。休診日は作らない |
-| GEN-T003 | 同じ月の再実行・同時実行 | 枠は増えない。同時実行でも同じ（日付・開始時刻）の枠が二重にできない（病院行の排他） |
-| GEN-T004 | 月の範囲 | 過去の月・13か月以上先はHOSPITAL-010。今月は今日（JST）以降だけ |
-| GEN-T005 | 月次バッチ | 営業中の病院だけ、翌月の1日〜月末。1病院の失敗で他の病院を止めない |
-| GEN-T006 | 営業時間の入力検証 | 開始>=終了、単位5分未満・240分超、休憩の片方だけ・営業時間外はHOSPITAL-009 |
-
-> GEN-T001・T006は`HospitalBusinessHoursTest`、GEN-T002〜T005は`HospitalScheduleGenerationServiceTest`、日付の問い合わせ・一括保存・病院行の排他取得は`HospitalSchedulePersistenceAdapterTest`（H2）で検証する。実PostgreSQL・実HTTPでの確認（同時実行と排他待ちを含む）は受け入れスクリプト（`.ai-collab/tasks/2026-10-22-schedule-generation/scripts/`）で行う。cron起動そのものは自動テストしていない。
+病院機能の廃止（2026-12-23）により欠番。
 
 ---
 
-# **6-6. 予約テスト**
+# **6-6. 予約テスト**（廃止）
 
-| **Test ID** | **観点** | **期待結果** |
-| --- | --- | --- |
-| RSV-T001 | 正常予約申請 | REQUESTED作成 |
-| RSV-T002 | 同一schedule_id重複予約 | RESERVATION-001 |
-| RSV-T003 | 他人ペット予約 | RESERVATION-004 |
-| RSV-T004 | 予約キャンセル | CANCELLED更新 |
-| RSV-T005 | COMPLETED予約キャンセル | 状態遷移エラー |
-| RSV-T006 | 予約詳細取得 | 正常取得 |
-| RSV-T007 | SUSPENDED病院への予約申請 | RESERVATION-009 |
-| RSV-T008 | 論理削除済みペットを含む予約一覧取得 | 当該予約も他の予約も表示される |
+病院機能の廃止（2026-12-23）により欠番。
 
 ---
 
-# **6-7. 予約状態遷移テスト**
+# **6-7. 予約状態遷移テスト**（廃止）
 
-| **Test ID** | **現在状態** | **操作** | **期待状態** |
-| --- | --- | --- | --- |
-| STATE-T001 | REQUESTED | 承認 | APPROVED |
-| STATE-T002 | REQUESTED | 却下 | REJECTED |
-| STATE-T003 | REQUESTED | キャンセル | CANCELLED |
-| STATE-T004 | APPROVED | 診療完了 | COMPLETED |
-| STATE-T005 | APPROVED | キャンセル | CANCELLED |
-| STATE-T006 | COMPLETED | 承認 | 不正遷移エラー |
-| STATE-T007 | REJECTED | 承認 | 不正遷移エラー |
-| STATE-T008 | CANCELLED | 承認 | 不正遷移エラー |
-| STATE-T009 | REQUESTED（直前に他の遷移が成立） | 承認 / 却下 | 条件付き更新0件 → RESERVATION-008 |
-| STATE-T010 | APPROVED（直前に他の遷移が成立） | 診療完了 / キャンセル | 条件付き更新0件 → RESERVATION-008 |
+病院機能の廃止（2026-12-23）により欠番。
 
 ---
 
@@ -291,9 +240,6 @@ flowchart TB
 
 | **Test ID** | **観点** | **期待結果** |
 | --- | --- | --- |
-| NOTI-T001 | 予約承認通知 | RESERVATION_APPROVED作成 |
-| NOTI-T002 | 予約却下通知 | RESERVATION_REJECTED作成 |
-| NOTI-T003 | 診療完了通知 | TREATMENT_COMPLETED作成 |
 | NOTI-T004 | 通知一覧取得 | ユーザー別通知取得 |
 | NOTI-T005 | 通知既読処理 | is_read=true |
 
@@ -309,7 +255,7 @@ flowchart TB
 | SCHD-T004 | CANCELLEDワクチン | 通知対象外 |
 | SCHD-T005 | 通知重複防止 | 重複作成なし |
 
-> **実装済みテスト（2026-10-05、2026-10-21更新）:** SCHD-T001/T003/T004/T005は`VaccinationPersistenceAdapterTest`（H2の`@DataJpaTest`で抽出クエリと送信済み化の条件付きUPDATEを実行）、SCHD-T002は`VaccinationServiceTest`で検証する。抽出後に中止・再登録が確定した場合に古い予定日の通知を作らず、新しい予定日が未送信のまま残ること（Codex REVIEW-001 R-03）も同テストで確認する。Schedulerのcron起動そのものは自動テストしていない。
+> **実装済みテスト（2026-10-05、2026-10-21更新）:** SCHD-T001/T003/T004/T005は`VaccinationPersistenceAdapterTest`（H2の`@DataJpaTest`で抽出クエリと送信済み化の条件付きUPDATEを実行）、SCHD-T002は`VaccinationServiceTest`で検証する。抽出後に中止・再登録が確定した場合に古い予定日の通知を作らず、新しい予定日が未送信のまま残ることも同テストで確認する。Schedulerのcron起動そのものは自動テストしていない。
 
 ---
 
@@ -318,7 +264,7 @@ flowchart TB
 | **Test ID** | **観点** | **期待結果** |
 | --- | --- | --- |
 | ANA-T001 | 体重推移取得（07 §7-1） | 日別・昇順の points と summary を返却 |
-| ANA-T002 | 症状統計取得（07 §7-3、練習用） | 区切り文字で分割した症状別の件数・月別件数を返却 |
+| ANA-T002 | 症状統計取得（07 §7-3、練習用、未実装） | 区切り文字で分割した症状別の件数・月別件数を返却 |
 | ANA-T003 | データなし | points・items は空配列、summary は null、健康スコアは NO_DATA |
 | ANA-T004 | 他ユーザーのペット分析 | 403（ANALYSIS-001） |
 | ANA-T005 | 健康スコア取得（07 §7-2） | 減点規則どおりの score・grade・factors |
@@ -334,6 +280,10 @@ flowchart TB
 ---
 
 # **7. API Response確認**
+
+| **Test ID** | **観点** | **期待結果** |
+| --- | --- | --- |
+| COMMON-T002 | 想定外の例外 | 500 SERVER-001。応答に例外メッセージやスタックトレースを含めない |
 
 ## **Success Response**
 
@@ -351,8 +301,9 @@ flowchart TB
 ```json
 {
   "success": false,
-  "code": "RESERVATION-001",
-  "message": "既に予約済みです。"
+  "data": null,
+  "code": "VACCINATION-003",
+  "message": "現在の状態では変更できません。"
 }
 ```
 
@@ -371,79 +322,55 @@ flowchart TB
 
 ---
 
-## **8-2. Migration確認コマンド**
+## **8-2. Migration確認方法**
 
-```json
-./gradlew flywayMigrate
-```
+Flyway は Spring API の起動時に実行される。使い捨てのPostgreSQLに対して起動し、空のデータベースと旧バージョンのデータが入ったデータベースの両方で適用できることを確認する。
 
 ---
 
 ## **8-3. Build確認**
 
-```json
+```bash
 ./gradlew clean build
 ```
 
 ---
 
-# **9. Frontend Test観点**
+# **9. App（Flutter）Test観点**
+
+2026-12-23 の結果: Unit / Widget Test 143件、実APIへの通しテスト30件（Androidエミュレーター、API 34）はすべて成功。端末操作の確認17件で見つかった不具合（編集ボタンの読み上げ名）は修正し、再確認した。iOSは未確認。
+
+| **確認方法** | **内容** |
+| --- | --- |
+| 静的解析 | `app/` で `flutter analyze` |
+| Unit / Widget Test | `app/` で `flutter test`。`app/test` に置き、APIは偽のHTTPアダプターに差し替える |
+| 通しテスト | `app/integration_test`。Androidエミュレーターから実API（使い捨てのPostgreSQL）に接続して主要操作を確認する。手順は `run.py` の先頭に記載 |
+| iOS | ビルドと動作確認にはMacが必要（未実施） |
 
 | **Test ID** | **観点** | **期待結果** |
 | --- | --- | --- |
 | FE-T001 | ログイン画面表示 | 表示成功 |
 | FE-T002 | 入力Validation | エラー表示 |
 | FE-T003 | API通信成功 | 画面更新 |
-| FE-T004 | API Error | エラーメッセージ表示 |
-| FE-T005 | Role別画面制御 | 不要メニュー非表示 |
+| FE-T004 | API Error | サーバーの `message` を表示し、再試行できる |
+| FE-T005 | Role別画面制御 | システム管理者以外にユーザー管理を表示しない |
+| FE-T006 | Token再発行 | 同時の401でも再発行は1回。待機中のリクエストはすべて完了し、失敗時はログアウト |
+| FE-T007 | ログアウト・アカウント切替 | 前のユーザーの状態が残らない |
+| FE-T008 | 端末のタイムゾーンがJST以外 | 「今日」はJSTで判定する |
 
 ---
 
 # **10. E2E Test Scenario**
 
-# **10-1. ユーザー予約シナリオ**
+# **10-1. ユーザー予約シナリオ**（廃止）
 
-```mermaid
-flowchart TB
-
-	A["会員登録"]
-
-	B["ログイン"]
-
-	C["ペット登録"]
-
-	D["病院検索"]
-
-	E["予約枠選択"]
-
-	F["予約申請"]
-
-	G["REQUESTED確認"]
-
-	A --> B --> C --> D --> E --> F --> G
-```
+病院機能の廃止（2026-12-23）により欠番。
 
 ---
 
-# **10-2. 病院管理者承認シナリオ**
+# **10-2. 病院管理者承認シナリオ**（廃止）
 
-```mermaid
-flowchart TB
-
-	A["病院管理者ログイン"]
-
-	B["予約管理画面"]
-
-	C["REQUESTED予約確認"]
-
-	D["承認"]
-
-	E["APPROVED確認"]
-
-	F["ユーザー通知確認"]
-
-	A --> B --> C --> D --> E --> F
-```
+病院機能の廃止（2026-12-23）により欠番。
 
 ---
 
@@ -472,12 +399,9 @@ flowchart TB
 | **データ** | **内容** |
 | --- | --- |
 | USER | 一般ユーザー |
-| HOSPITAL_ADMIN | 病院管理者 |
 | SYSTEM_ADMIN | システム管理者 |
 | PET | テスト用ペット |
-| HOSPITAL | ACTIVE / SUSPENDED病院 |
-| SCHEDULE | AVAILABLE / BLOCKED予約枠 |
-| RESERVATION | REQUESTED / APPROVED / COMPLETED |
+| VACCINATION | SCHEDULED / COMPLETED / CANCELLED |
 
 ---
 
@@ -492,7 +416,7 @@ flowchart TB
 | Evidence | Screenshot / API Response |
 | 備考 | 補足 |
 
-**単体テストの実施記録（2026-10-23）:** 全機能の単体テスト（自動テスト〔JUnit・JaCoCo〕、API単体テスト〔使い捨てのPostgreSQLに実HTTPで実行し、項目ごとにリクエスト・レスポンス・DB確認をJSONで保存〕、画面単体テスト〔SC-001〜SC-016〕）を実施し、仕様書・結果・不具合管理表・エビデンスを作成した。テスト設計は Codex がレビューした。
+**単体テストの実施記録（2026-10-23）:** 全機能の単体テスト（自動テスト〔JUnit・JaCoCo〕、API単体テスト〔使い捨てのPostgreSQLに実HTTPで実行し、項目ごとにリクエスト・レスポンス・DB確認をJSONで保存〕、当時のReact版の画面単体テスト）を実施し、仕様書・結果・不具合管理表・エビデンスを作成した。テスト設計はレビューを受けた。
 
 - 仕様書・エビデンスはリポジトリには含めない（2026-10-25 ユーザー決定）。作成した環境のローカル `test/` にのみ保管する（`.gitignore` 対象）。
 - 検証の経過（指摘・対応・最終判定）は `.ai-collab/tasks/2026-10-23-unit-test/` に残す。
@@ -517,7 +441,8 @@ flowchart TB
 
 - 主要API正常系が全てPASS
 - 認証・認可テストがPASS
-- 予約状態遷移テストがPASS
+- ワクチン接種予定の状態遷移テストがPASS
+- `flutter analyze` に指摘がなく、`flutter test` がPASS
 - Migration確認がPASS
 - Critical / High不具合が0件
 - API Response形式が統一されていること

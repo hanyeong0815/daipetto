@@ -1,7 +1,7 @@
 // 依存ライブラリの既知の脆弱性を OSV（https://osv.dev）で確認する（docs/09 §22）。
 // 送るのは公開パッケージの名前とバージョンだけ。どのフォルダからでも実行できる:
 //   node scripts/osv-scan.mjs [--json <out.json>] [--python <インタープリター>]
-// 対象: spring-api の runtimeClasspath（Gradle）、frontend/package-lock.json（npm、推移的依存を含む）、
+// 対象: spring-api の runtimeClasspath（Gradle）、app/pubspec.lock（Pub、推移的依存を含む）、
 //       analysis-api の Python 環境（インストール済みの全パッケージ。既定は .venv、無ければ .review-venv）
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -27,15 +27,14 @@ function mavenPackages() {
   return [...pkgs].map(([name, version]) => ({ ecosystem: 'Maven', name, version }))
 }
 
-function npmPackages() {
-  const lock = JSON.parse(readFileSync(join(root, 'frontend', 'package-lock.json'), 'utf8'))
-  const pkgs = new Map()
-  for (const [path, info] of Object.entries(lock.packages ?? {})) {
-    if (!path || !info.version) continue
-    const name = info.name ?? path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length)
-    pkgs.set(`${name}@${info.version}`, { ecosystem: 'npm', name, version: info.version, dev: !!info.dev })
-  }
-  return [...pkgs.values()]
+// SDK 同梱のパッケージ（source: sdk）は Flutter 本体の更新で直すため対象外
+function pubPackages() {
+  const lock = readFileSync(join(root, 'app', 'pubspec.lock'), 'utf8').replaceAll('\r\n', '\n')
+  return [...lock.matchAll(/^ {2}(\w+):\n((?: {4,}.*\n?)+)/gm)]
+    .filter(([, , body]) => /^ {4}source: hosted$/m.test(body))
+    .map(([, name, body]) => ({
+      ecosystem: 'Pub', name, version: body.match(/^ {4}version: "(.+)"$/m)[1], dev: /dependency: "direct dev"/.test(body),
+    }))
 }
 
 // 推移的依存まで調べるため、インストール済みの環境から読む。環境が無ければ不完全な結果を出さずに止める
@@ -56,7 +55,7 @@ const post = async (url, body) =>
   (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()
 
 const pypi = pypiPackages() // 環境が無いときは Gradle の収集より先に止める
-const queries = [...mavenPackages(), ...npmPackages(), ...pypi]
+const queries = [...mavenPackages(), ...pubPackages(), ...pypi]
 const hits = []
 for (let i = 0; i < queries.length; i += 500) {
   const chunk = queries.slice(i, i + 500)
@@ -80,7 +79,7 @@ const report = hits.map((h) => ({
 }))
 
 const count = (eco) => queries.filter((q) => q.ecosystem === eco).length
-console.log(`scanned ${queries.length} packages (Maven ${count('Maven')}, npm ${count('npm')}, PyPI ${count('PyPI')}); vulnerable ${report.length}`)
+console.log(`scanned ${queries.length} packages (Maven ${count('Maven')}, Pub ${count('Pub')}, PyPI ${count('PyPI')}); vulnerable ${report.length}`)
 for (const r of report) {
   console.log(`\n[${r.ecosystem}] ${r.name}@${r.version}${r.dev ? ' (dev)' : ''}`)
   for (const v of r.vulns) console.log(`  ${v.id} ${v.cve} ${v.severity} ${v.published} fixed=${v.fixed} :: ${v.summary}`)

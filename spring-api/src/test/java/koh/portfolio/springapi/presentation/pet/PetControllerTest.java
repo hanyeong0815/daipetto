@@ -1,6 +1,6 @@
 package koh.portfolio.springapi.presentation.pet;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import koh.portfolio.springapi.application.pet.dto.PetDto.CreatePetRequest;
 import koh.portfolio.springapi.application.pet.dto.PetDto.CreatePetResponse;
 import koh.portfolio.springapi.application.pet.dto.PetDto.PetDetailResponse;
@@ -18,8 +18,8 @@ import koh.portfolio.springapi.infrastructure.security.jwt.JwtAuthenticationFilt
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;

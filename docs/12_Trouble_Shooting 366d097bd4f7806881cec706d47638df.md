@@ -10,7 +10,7 @@
 | Document | Trouble Shooting |
 | Author | Koh Hanyeong |
 | Status | Draft |
-| Updated | 2026-10-25 |
+| Updated | 2026-12-23 |
 
 ---
 
@@ -20,155 +20,21 @@
 
 対象範囲:
 
-- Frontend
+- Mobile App（Flutter）
 - Spring Boot
 - Analysis API（FastAPI）
 - PostgreSQL
 - Docker Compose
 - JWT認証
 - Flyway Migration
-- CORS
 - Scheduler
 - Build環境
 
 ---
 
-# **2. Frontend関連**
+# **2. Frontend関連（廃止）**
 
-# **2-1. npm install失敗**
-
-## **症状**
-
-```bash
-npm install
-```
-
-実行時に dependency resolve error が発生する。
-
----
-
-## **原因**
-
-- Node.js Version不一致
-- package-lock.json不整合
-- 古いnode_modules残存
-
----
-
-## **対応方法**
-
-```bash
-rm -rf node_modules
-rm package-lock.json
-
-npm install
-```
-
----
-
-## **確認ポイント**
-
-```bash
-node -v
-npm -v
-```
-
----
-
-## **推奨Version**
-
-| **項目** | **Version** |
-| --- | --- |
-| Node.js | 24.22.1 |
-| npm | 11.19.1 |
-
----
-
-# **2-2. Vite起動失敗**
-
-## **症状**
-
-```bash
-npm run dev
-```
-
-実行時にPort Error発生。
-
----
-
-## **原因**
-
-5173 Port使用中。
-
----
-
-## **対応方法**
-
-使用中Port確認:
-
-```bash
-# Windows
-netstat -ano | findstr 5173
-
-# Mac
-lsof -i :5173
-```
-
-Process終了:
-
-```bash
-#Windows
-taskkill /f /pid PID
-
-# Mac
-kill -9 PID
-```
-
----
-
-# **2-3. API通信失敗（Frontend）**
-
-## **症状**
-
-Axios通信時にNetwork Error発生。
-
----
-
-## **原因**
-
-- Backend未起動
-- CORS設定不備
-- API URL誤設定
-
----
-
-## **対応方法**
-
-```
-VITE_API_BASE_URL_WEB=http://localhost:8080
-```
-
-を確認（Android エミュレーターは `VITE_API_BASE_URL_ANDROID=http://10.0.2.2:8080`）。
-
----
-
-# **2-4. Tailwind CSS適用されない**
-
-## **原因**
-
-- tailwind.config.js設定漏れ
-- content path不一致
-
----
-
-## **対応方法**
-
-```jsx
-content: [
-  "./index.html",
-  "./src/**/*.{js,ts,jsx,tsx}"
-]
-```
+Webクライアントの廃止（2026-12-23）により欠番。
 
 ---
 
@@ -190,7 +56,6 @@ content: [
 
 - Java Version不一致
 - Dependency Version競合
-- springdoc互換性問題
 
 ---
 
@@ -209,35 +74,14 @@ java -version
 | **項目** | **Version** |
 | --- | --- |
 | Java | 17 |
-| Spring Boot | 3.5.16 |
+| Spring Boot | 4.2.1 |
 | Gradle | 8.14.4 |
 
 ---
 
-# **3-2. springdoc起動エラー**
+# **3-2. springdoc起動エラー（廃止）**
 
-## **症状**
-
-```
-NoClassDefFoundError
-```
-
----
-
-## **原因**
-
-Spring Boot Versionとspringdoc Version不一致。
-
----
-
-## **対応方法**
-
-```groovy
-// build.gradle
-implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0'
-```
-
-利用。
+springdoc（Swagger UI）を使っていないため欠番。
 
 ---
 
@@ -299,7 +143,7 @@ spring:
 ## **Test Profile**
 
 ```java
-// src/test/java/koh/portfolio/authservice/AuthServiceApplicationTests.java
+// src/test/java/koh/portfolio/springapi/SpringApiApplicationTests.java
 @ActiveProfiles("test")
 ```
 
@@ -326,7 +170,7 @@ Import漏れ。
 ## **対応方法**
 
 ```java
-// src/test/java/koh/portfolio/authservice/AuthServiceApplicationTests.java
+// src/test/java/koh/portfolio/springapi/SpringApiApplicationTests.java
 import org.springframework.test.context.ActiveProfiles;
 ```
 
@@ -366,31 +210,9 @@ JWT_SECRET=change-this-secret
 
 ---
 
-# **3-7. CORS Error**
+# **3-7. CORS Error（廃止）**
 
-## **症状**
-
-```
-Blocked by CORS policy
-```
-
----
-
-## **原因**
-
-許可Origin未設定。
-
----
-
-## **対応方法**
-
-```java
-allowedOrigins(
-  "http://localhost:5173"
-)
-```
-
-設定。
+Webクライアントの廃止（2026-12-23）により欠番。
 
 ---
 
@@ -414,11 +236,12 @@ Validate failed
 
 ## **対応方法**
 
-開発環境のみ:
+このプロジェクトは Flyway の Gradle plugin を使わないため、Gradle の Flyway タスクは無い。migration はアプリの起動時に実行される。
 
-```bash
-./gradlew flywayRepair
-```
+開発環境のみ、次のどちらかで直す。
+
+- 捨ててよいDBは作り直して、アプリを起動する
+- データを残す場合は、差分の原因を確認してから Flyway CLI（別途インストール）の `flyway repair` を接続情報を指定して実行する。`repair` は履歴テーブルを直すだけで、スキーマは直さない
 
 ---
 
@@ -442,10 +265,10 @@ Port 8080 already in use
 
 ```bash
 # Windows
-netstat -ano | findstr 5173
+netstat -ano | findstr 8080
 
 # Mac
-lsof -i :5173
+lsof -i :8080
 ```
 
 ---
@@ -472,7 +295,7 @@ kill -9 PID
 ERROR: function lower(bytea) does not exist
 ```
 
-`GET /api/v1/hospitals`（keyword・area省略時）で発見（2026-08-09）。単体テストはRepositoryをモックしているため検出できず、実際にDBへ接続するまで気づけなかった。
+検索キーワードを省略できる一覧検索APIで発見（2026-08-09）。現在はユーザー検索（`GET /api/v1/admin/users`）が同じ形の検索条件を持つ。単体テストはRepositoryをモックしているため検出できず、実際にDBへ接続するまで気づけなかった。
 
 ---
 
@@ -488,8 +311,8 @@ Hibernate 6がnull値のバインドパラメータの型を推論できず、Po
 
 ```java
 @Query("""
-        SELECT h FROM HospitalEntity h
-        WHERE (:keyword IS NULL OR LOWER(h.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
+        SELECT u FROM UserEntity u
+        WHERE (:keyword IS NULL OR LOWER(u.nickname) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
         """)
 ```
 
@@ -512,8 +335,8 @@ Service層のモックテストだけでは検出できないため、null許容
 | Refresh Token二重使用 | 2つのリクエストが同じ未失効Tokenを読み、両方が後続Tokenを発行できる |
 | ログアウトしてもセッションが残る | 再発行が旧Tokenを失効させてから後続Tokenをinsertする間にログアウトの一括revokeが走ると、後続Tokenがログアウトのスナップショットに入らず失効対象から漏れる（同様にログインと競合すると有効Tokenが2本残る） |
 | Refresh Token重複 | 同一ユーザー・同一秒の再発行で同じ署名文字列となり、`token`のUNIQUE制約違反で500 |
-| 二重予約 | 両方が`existsActiveByScheduleId=false`を観測し、同一予約枠に2件のREQUESTEDが作成される |
-| 終了状態の上書き | 承認と却下が同時に走ると、後から保存した側がREJECTEDをAPPROVEDで上書きする |
+| 一意であるべき行の重複作成 | 両方が「まだ存在しない」と判定し、2件作成される |
+| 終了状態の上書き | 完了と中止のような相反する状態変更が同時に走ると、後から保存した側が先の結果を上書きする |
 
 ---
 
@@ -532,8 +355,8 @@ Service層のモックテストだけでは検出できないため、null許容
 | Refresh Token消費 | `UPDATE ... WHERE token=? AND revoked=false`の更新件数が1件の呼び出しのみ後続発行を許可（0件はAUTH-003） |
 | ログイン／再発行／ログアウトの競合 | 3操作ともTokenを触る前に対象ユーザー行を`SELECT ... FOR UPDATE`で排他取得し、ユーザー単位で直列化する（`09_Security_Design` §3-5） |
 | Refresh Token重複 | 発行ごとに`jti`（UUID）を付与 |
-| 二重予約 | 部分UNIQUE INDEX `uq_reservations_active_schedule`（`06_ERD` §17）を追加し、制約違反をRESERVATION-001に変換 |
-| 状態遷移 | `UPDATE ... WHERE id=? AND status=<読み取り時点の状態>`の条件付き更新。0件はRESERVATION-008 |
+| 重複作成 | 部分UNIQUE INDEXなどのDB制約を追加し、制約違反を業務エラーに変換する |
+| 状態遷移 | `UPDATE ... WHERE id=? AND status=<読み取り時点の状態>`の条件付き更新。0件は競合エラー（ワクチン接種予定はVACCINATION-003） |
 
 ---
 
@@ -551,8 +374,7 @@ Repositoryをモックした単体テストは「同時実行」を一切検証�
 | --- | --- |
 | PATCHで項目が消える | 健康記録に`{"memo":"..."}`だけを送ると、体重・症状がNULLになる |
 | 削除した記録・ペットが復活する | PATCHが行を読んだ後に論理削除がcommitされると、PATCHの保存で`deleted_at`がNULLに戻り一覧に再表示される |
-| 停止した病院がACTIVEに戻る | 病院情報の更新が、同時に行われた停止を`status=ACTIVE`で上書きする（逆に停止が情報更新を古い値で上書きする） |
-| 削除した営業時間が作り直される | 物理削除後に古いエンティティを`save()`（merge）すると行が作り直され得る |
+| 状態列が戻る | 情報の更新が、同時に行われた状態変更を読み取り時点の値で上書きする |
 
 ---
 
@@ -573,10 +395,7 @@ Repositoryをモックした単体テストは「同時実行」を一切検証�
 | 共通 | 更新は**その操作が所有する列だけ**を`@Modifying`の条件付きUPDATEで書き、更新件数が0なら「存在しない」として扱う |
 | 健康記録 | 内容列だけを`WHERE id=? AND deleted_at IS NULL`で更新。未指定項目は既存値を維持（`HealthRecord.patch`）。読み取りは行ロック付き（下記「追記」） |
 | ペット | プロフィール列だけを`WHERE id=? AND deleted_at IS NULL`で更新 |
-| 病院 | 情報更新（name/address/phone）と停止（status）を別々のUPDATEに分離 |
-| 営業時間 | 時間列だけを`WHERE id=? AND hospital_id=?`で更新（mergeで行を作り直さない） |
-
-予約枠のBLOCKED/AVAILABLE切替は status 1列だけを変える操作で、他の列を書く操作や削除が無いため対象外とした。
+| 状態を持つ行 | 情報の更新と状態の変更を別々のUPDATEに分離 |
 
 ---
 
@@ -592,7 +411,7 @@ Repositoryをモックした単体テストは「同時実行」を一切検証�
 
 条件付きUPDATEが守るのは`WHERE`に書いた前提条件だけで、**読み取りから作った値で書く列**は守らない。部分更新を読み取りとのマージで行う場合は、読み取りを行ロック付き（`@Lock(PESSIMISTIC_WRITE)`、PostgreSQLでは`FOR NO KEY UPDATE`）にして読み取り〜書き込みを直列化する。指定された列だけをSQLで書く方法もあるが、空文字で消去する規則をSQLへ持ち込むことになるため、本プロジェクトは行ロックを選んだ。
 
-病院情報とペットの更新は必須項目を含む全体置換で、未指定項目を読み取り値から補わないため対象外。
+ペットの更新は必須項目を含む全体置換で、未指定項目を読み取り値から補わないため対象外。
 
 ---
 
@@ -602,14 +421,14 @@ Repositoryをモックした単体テストは「同時実行」を一切検証�
 
 | 事象 | 内容 |
 | --- | --- |
-| スモークテストの失敗 | 記録日の既定値（サーバーの当日）を`new Date().toISOString()`の日付と比較し、日本時間0時台に失敗した |
-| 画面の日付 | 健康記録フォームの初期日付と予約日付の下限が、日本時間0〜9時に前日になる |
+| スモークテストの失敗 | 記録日の既定値（サーバーの当日）をUTCの日付と比較し、日本時間0時台に失敗した |
+| 画面の日付 | 入力フォームの初期日付が、日本時間0〜9時に前日になる |
 
 ---
 
 ## **原因**
 
-`toISOString()`は常にUTCで表すため、UTC+9の0〜9時は前日の日付になる。また、Spring APIの日付はJVMの既定タイムゾーンに依存しており、`TZ`未設定（UTC）のコンテナで動かすとサーバーの「当日」もずれる状態だった（`ServerTime`はAsia/Seoulを定義していたが未使用）。
+UTCの日付（JavaScriptの`toISOString()`など）を「今日」として使うと、UTC+9の0〜9時は前日の日付になる。また、Spring APIの日付はJVMの既定タイムゾーンに依存しており、`TZ`未設定（UTC）のコンテナで動かすとサーバーの「当日」もずれる状態だった（`ServerTime`はAsia/Seoulを定義していたが未使用）。
 
 ---
 
@@ -618,7 +437,7 @@ Repositoryをモックした単体テストは「同時実行」を一切検証�
 | 対象 | 対応 |
 | --- | --- |
 | Spring API | `SpringApiApplication.main`でJVMの既定タイムゾーンを`ServerTime.ZONE_ID`（Asia/Tokyo）に固定 |
-| フロントエンド | 「今日」は`todayInJapan()`（`src/utils/date.ts`、`Intl.DateTimeFormat`でAsia/Tokyo）で計算 |
+| クライアント | 端末のタイムゾーンやUTCに任せず、「今日」をAsia/Tokyoで明示して計算する（`app/lib/core` の日付ユーティリティ） |
 | テスト | 期待値もAsia/Tokyoで計算し、リクエスト中に日付が変わる場合はどちらの日付も許容 |
 
 日本と韓国はどちらもUTC+9で夏時間がないため、既存データの時刻はずれない。
@@ -687,7 +506,7 @@ migrationを書いたら、`06_ERD`のNULL可否・型と1列ずつ突き合わ�
 
 ## **原因**
 
-型変換の失敗（`MethodArgumentTypeMismatchException`）とJSONの読み取り失敗（`HttpMessageNotReadableException`）は`@Valid`の検証より前に起きるため、`MethodArgumentNotValidException`のハンドラーを通らず、`GlobalExceptionHandler`の最後の`Exception`ハンドラーで500になっていた。予約・ワクチンなど既存のAPIも同じ。
+型変換の失敗（`MethodArgumentTypeMismatchException`）とJSONの読み取り失敗（`HttpMessageNotReadableException`）は`@Valid`の検証より前に起きるため、`MethodArgumentNotValidException`のハンドラーを通らず、`GlobalExceptionHandler`の最後の`Exception`ハンドラーで500になっていた。他の既存APIも同じ。
 
 ---
 
@@ -695,49 +514,27 @@ migrationを書いたら、`06_ERD`のNULL可否・型と1列ずつ突き合わ�
 
 `GlobalExceptionHandler`で2つの例外を受け、400（VALIDATION-001「入力内容を確認してください。」）で返す。
 
-必須のクエリパラメータが無い場合（`MissingServletRequestParameterException`、例: `GET /api/v1/admin/reservations`で`hospitalId`なし）も同じ理由で500になっていたため、2026-10-22に同じハンドラーへ追加した。
+必須のクエリパラメータが無い場合（`MissingServletRequestParameterException`、例: 必須の`@RequestParam`を付けずに呼ぶ）も同じ理由で500になっていたため、2026-10-22に同じハンドラーへ追加した。
+
+存在しないURL（`NoResourceFoundException`）・許可されていないHTTPメソッド・対応していないContent-Typeも、専用のハンドラーが無いと汎用ハンドラーで500になる。それぞれ404（COMMON-001）・405（COMMON-002）・415（COMMON-003）で返す。
 
 ---
 
-# **3-17. 病院管理者の紐付けが一般ユーザーに残る（2026-10-22 病院所属チェック実装時に発見）**
+## **教訓**
 
-## **症状**
-
-システム管理者Aが病院管理者を病院に紐付けるのと同時に、システム管理者Bが同じユーザーを一般ユーザーへ変更すると、権限は`ROLE_USER`なのに`hospital_admins`に紐付けが1件残ることがある。後で再び病院管理者にすると、外したはずの病院を管理できてしまう。
+最後の`Exception`ハンドラーは、利用者の要求の誤りまで500にしてしまう。フレームワークが投げる例外ごとに本来のステータスを返すハンドラーを用意する。
 
 ---
 
-## **原因**
+# **3-17. 病院管理者の紐付けが一般ユーザーに残る（廃止）**
 
-紐付けは「権限を読む → 紐付けを保存」、権限変更は「権限を更新 → 紐付けを一括削除」の順に動く。紐付け側が権限（まだ病院管理者）を読んだ直後に権限変更が確定し、一括削除（0件）が終わってから紐付けが保存されると、削除をすり抜ける。`hospital_admins`への挿入は`users`行のFKチェックだけでは権限更新と衝突しない。
-
----
-
-## **対応方法**
-
-紐付けの登録（`AssignHospitalAdminService`）で、ログインや停止と同じユーザー行の排他（`lockForSessionUpdate`、`SELECT ... FOR UPDATE`）を取ってから権限を読む。権限変更のUPDATEは同じ行のロックを待つため、どちらの順でも「紐付けの確定後に一括削除」か「権限変更の確定後に権限を読み直してHOSPITAL-006」のどちらかになる。PostgreSQLでpsqlに権限変更を持たせたまま紐付けを要求し、ロック待ちの後にHOSPITAL-006で紐付けが0件であることを受け入れスクリプト（HA-13）で確認した。
+病院機能の廃止（2026-12-23）により欠番。
 
 ---
 
-# **3-18. 営業時間の不正値で予約枠生成が終わらない・逆転した枠を作る恐れ（2026-10-22 予約枠自動生成の実装時に発見）**
+# **3-18. 予約枠生成の営業時間の不正値（廃止）**
 
-## **症状**
-
-営業時間API（`docs/07` §8-7・8-9）は`slotDurationMinutes`に0や負の値、`openTime`より前の`closeTime`、営業時間外の休憩を受け付けていた。これを元に予約枠を区切ると、0分単位では繰り返しが終わらず、開始 > 終了では逆転した枠を作り得る。また`LocalTime.plusMinutes`は24時を超えると0時に巻き戻るため、23:30開始の30分枠の終了が00:00になり、「終了 ≦ 営業終了」の判定が成立し続けてループが止まらない。
-
----
-
-## **原因**
-
-営業時間は予約枠自動生成の元データだが、Schedulerが未実装の間は値を使う処理が無く、入力検証も無かった。時刻の計算に`LocalTime`をそのまま使うと日付の境界を扱えない。
-
----
-
-## **対応方法**
-
-- 登録・更新時に`HospitalBusinessHours`で検証する（開始 < 終了、単位5〜240分、休憩は両方指定かつ営業時間内で開始 < 終了。違反はHOSPITAL-009）。
-- 生成は0時からのナノ秒（long）で計算し、`開始 + 単位 ≦ 区間の終了`の枠だけを作る。最初は分（秒を切り捨て）で計算していたため、`09:00:30`開始の営業時間で`09:00`開始の枠を作っていた（Codex REVIEW-001 R-02）。
-- 検証の追加前に保存された不正値: 単位0以下・開始 >= 終了では枠を作らない。休憩は両端を営業時間内に切り詰める。最初は片側だけを切り詰めていたため、営業時間後の休憩（例: 営業9〜18時、休憩19〜20時）で18〜19時の予約可能枠を作っていた（Codex REVIEW-001 R-01）。営業時間と重ならない休憩・片方だけの休憩は休憩なしとして扱う。いずれも`HospitalBusinessHoursTest`で確認する。
+病院機能の廃止（2026-12-23）により欠番。
 
 ---
 
@@ -914,8 +711,11 @@ Migration未実行。
 
 ## **対応方法**
 
+migration は Spring API の起動時に実行される（`spring.flyway.enabled: true`）。Spring API を起動し、起動ログと `flyway_schema_history` テーブルで適用結果を確認する。
+
 ```bash
-./gradlew flywayMigrate
+docker compose up -d spring-api
+docker compose logs spring-api
 ```
 
 ---
@@ -1092,7 +892,7 @@ passwordEncoder.encode()
 
 ## **対応方法**
 
-通知生成前に存在確認。
+通知生成前に、何に対して送信済みかを条件付きUPDATEで確保する（§3-14）。
 
 ---
 
@@ -1208,8 +1008,10 @@ Python: Select Interpreter
 
 # **12-1. Spring Boot Log**
 
+ログファイルは設定していないため、コンソール出力を確認する（`./gradlew bootRun` の端末、または Docker Compose のログ）。
+
 ```bash
-tail -f logs/application.log
+docker compose logs -f spring-api
 ```
 
 ---
@@ -1225,7 +1027,7 @@ docker logs container-name
 # **12-3. PostgreSQL Log**
 
 ```bash
-docker logs postgres
+docker compose logs postgres
 ```
 
 ---
@@ -1240,10 +1042,11 @@ docker logs postgres
 
 ---
 
-# **13-2. Frontend**
+# **13-2. Mobile App（Flutter）**
 
 ```bash
-npm run build
+flutter analyze
+flutter test
 ```
 
 ---
@@ -1288,7 +1091,7 @@ flowchart TB
 
 ## **Version整合性維持**
 
-Spring Boot / springdoc / Java Version整合性を維持する。
+Spring Boot / Java Version整合性を維持する。
 
 ---
 
@@ -1300,7 +1103,7 @@ Container内部ではlocalhostを利用しない。
 
 ## **Security設定確認**
 
-JWT / Role / CORS設定を優先確認する。
+JWT / Role設定を優先確認する。
 
 ---
 

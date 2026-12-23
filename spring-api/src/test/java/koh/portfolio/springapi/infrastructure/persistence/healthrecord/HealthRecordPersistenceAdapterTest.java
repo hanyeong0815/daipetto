@@ -5,7 +5,7 @@ import koh.portfolio.springapi.domain.healthrecord.port.HealthRecordRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -30,13 +30,17 @@ class HealthRecordPersistenceAdapterTest {
     private HealthRecordJpaRepository healthRecordJpaRepository;
 
     private HealthRecordEntity persist(LocalDateTime deletedAt) {
+        return persist(LocalDate.of(2026, 5, 20), deletedAt);
+    }
+
+    private HealthRecordEntity persist(LocalDate recordedDate, LocalDateTime deletedAt) {
         LocalDateTime now = LocalDateTime.now();
         return healthRecordJpaRepository.save(HealthRecordEntity.builder()
                 .petId(10L)
                 .weight(new BigDecimal("4.70"))
                 .symptom("cough")
                 .memo("original")
-                .recordedDate(LocalDate.of(2026, 5, 20))
+                .recordedDate(recordedDate)
                 .createdAt(now)
                 .updatedAt(now)
                 .deletedAt(deletedAt)
@@ -94,5 +98,19 @@ class HealthRecordPersistenceAdapterTest {
         assertThat(healthRecordRepository.findByIdForUpdate(active.getId()))
                 .hasValueSatisfying(h -> assertThat(h.getMemo()).isEqualTo("original"));
         assertThat(healthRecordRepository.findByIdForUpdate(deleted.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("一覧は記録日の降順、同じ日はIDの降順で返す")
+    void find_all_by_pet_id_orders_by_date_then_id_desc() {
+        // given
+        HealthRecordEntity first = persist(LocalDate.of(2026, 5, 20), null);
+        HealthRecordEntity second = persist(LocalDate.of(2026, 5, 20), null);
+        HealthRecordEntity older = persist(LocalDate.of(2026, 5, 19), null);
+
+        // when & then
+        assertThat(healthRecordRepository.findAllByPetId(10L))
+                .extracting(HealthRecord::getId)
+                .containsExactly(second.getId(), first.getId(), older.getId());
     }
 }

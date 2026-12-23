@@ -31,23 +31,10 @@ public class PetPersistenceAdapter implements PetRepository {
     }
 
     @Override
-    public Optional<Pet> findByIdIncludingDeleted(Long id) {
-        return petJpaRepository.findById(id)
-                .map(petMapper::toDomain);
-    }
-
-    @Override
     public List<Pet> findAllByUserId(Long userId) {
-        return petJpaRepository.findAllByUserIdAndDeletedAtIsNull(userId)
+        return petJpaRepository.findAllByUserIdAndDeletedAtIsNullOrderByIdAsc(userId)
                 .stream().map(petMapper::toDomain).toList();
     }
-
-    @Override
-    public Optional<Pet> findByUserIdAndName(Long userId, String name) {
-        return petJpaRepository.findByUserIdAndName(userId, name)
-                .map(petMapper::toDomain);
-    }
-
 
     @Override
     public void softDelete(Long id, LocalDateTime deletedAt) {

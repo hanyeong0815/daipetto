@@ -9,24 +9,13 @@
 hs_err_pid*
 replay_pid*
 
-# ===== Frontend / Node.js =====
+# ===== Node.js (scripts/) =====
 node_modules/
 dist/
-.vite/
 *.local
 
-# ===== Capacitor =====
-# Android ビルド生成物（native projectは管理対象）
-frontend/android/.gradle/
-frontend/android/app/build/
-frontend/android/build/
-frontend/android/local.properties
-# iOS ビルド生成物
-frontend/ios/App/Pods/
-frontend/ios/.build/
-# cap sync で生成されるwebアセット（ビルドのたびに上書きされる）
-frontend/android/app/src/main/assets/public/
-frontend/ios/App/App/public/
+# ===== Old web client (removed 2026-12-23; local leftovers only) =====
+/frontend/
 
 # ===== Python (analysis-api) =====
 __pycache__/
@@ -47,11 +36,15 @@ db.sqlite3
 # ===== Unit test package (local only, not committed; AGENTS.md §8) =====
 /test/
 
-# ===== Review-only interpreter for Codex (.ai-collab/SETUP.md §4) =====
+# ===== Local reports (not committed; CLAUDE.md) =====
+/docs/report/
+
+# ===== Local interpreters for analysis-api checks =====
 analysis-api/.review-python/
 analysis-api/.review-venv/
 
 # ===== Installer-managed agent tools (restore with .ai-collab/SETUP.md §2) =====
+/.codex/
 .claude/gsd-*
 .claude/settings.local.json
 .claude/.gsd-profile
@@ -68,9 +61,6 @@ analysis-api/.review-venv/
 .agents/skills/find-skills/
 .agents/skills/mcp-builder/
 .agents/skills/source-command-gsd-*/
-.codex/agents/gsd-*
-.codex/hooks/
-.codex/hooks.json
 
 # ===== Logs =====
 *.log

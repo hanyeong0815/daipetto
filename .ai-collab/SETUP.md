@@ -1,60 +1,52 @@
-# New machine setup
-
-Goal: the same agent behavior on any computer. Everything below is either committed or restorable with the listed commands. Claude Code's auto-memory (`~/.claude/projects/<checkout-path>/memory/`) is per machine and per path, so it is not a source of rules: durable rules live in `CLAUDE.md`, `AGENTS.md`, `.codex/` and this file.
+# Machine setup and verification environment
 
 ## 1. Tools
 
 | Tool | Version | Notes |
 |---|---|---|
-| Git + GitHub CLI | latest | `gh auth login`; without it Claude Code cannot open PRs and gives compare links instead |
-| JDK | Temurin 17 (latest 17.0.x) | Spring API |
-| Node.js | 24.22.1 (`nvm install 24.22.1`) | frontend; Docker uses `node:24.22.1-alpine` |
-| uv + Python | `uv python install 3.12` | analysis API (local 3.12.x; Docker `python:3.12.15-slim`) |
-| Docker Desktop | Compose v2 | `docker compose up -d postgres` |
-| Claude Code | latest | open the repository folder and trust it |
-| Codex CLI | latest, logged in | reviewer; driven through the Claude Code `codex` plugin |
+| Git + GitHub CLI | latest | `gh auth login`; without it, give the user compare links |
+| JDK | 17 | Spring API |
+| Flutter | version in docs/10 | app; Android SDK via Android Studio, iOS needs a Mac with Xcode |
+| uv + Python | 3.12 | analysis API |
+| Docker Desktop | Compose v2 | PostgreSQL |
+| Node.js | 24 | `npx skills`, `scripts/osv-scan.mjs` |
 
-## 2. Claude Code plugins, skills and tools
+## 2. Claude Code plugins, skills and agents
 
 | Item | How it is restored |
 |---|---|
-| Plugins (superpowers, context7, code-simplifier, ponytail, codex) | Declared in the committed `.claude/settings.json` (`extraKnownMarketplaces`, `enabledPlugins`). Accept the install prompt when the project is trusted, or `/plugin install <name>@<marketplace>` |
+| Plugins (superpowers, context7, code-simplifier, ponytail) | Declared in the committed `.claude/settings.json`; accept the prompt when trusting the project |
 | Project skills `docs-sync`, `spring-new-domain`, `spring-test` | Committed: entry points in `.claude/skills/`, bodies in `.agents/skills/` |
-| Agent definitions (`analysis-api-dev`, `docs-sync`, `frontend-dev`, `spring-api-dev`) | Committed: `.claude/agents/*.md`, `.codex/agents/*.toml` |
-| Third-party skills (agent-browser, design-taste-frontend, find-skills, mcp-builder) | `npx skills experimental_install` (restores from the committed `skills-lock.json`; files are git-ignored) |
-| GSD (Get Shit Done) 1.18.0, optional | `npx get-shit-done-cc@1.18.0`, local Claude Code install. It writes `.claude/gsd-*`, `.claude/commands/`, hooks and their registration in `.claude/settings.local.json` (all git-ignored) |
-| Codex MCP server (sequential-thinking) | Committed `.codex/config.toml` uses the Windows path `C:\Program Files\nodejs\npx.cmd`; change `command` on macOS/Linux |
-| Dev server for the browser pane | Committed `.claude/launch.json` (`frontend-dev`, port 5173) |
+| Agents | Committed: `.claude/agents/*.md` |
+| `find-skills` | `npx skills experimental_install` (from `skills-lock.json`, git-ignored) |
 
 ## 3. Environment files
 
-Copy each example and fill in local values (never commit them): `.env` (root, Docker Compose), `spring-api/.env`, `analysis-api/.env`, `frontend/.env.local` from the matching `.env.example`. `INTERNAL_API_KEY` must be the same in all three backend files. The Spring `local` profile reads `.env` from the working directory, so start Spring from `spring-api/`.
+Copy each `.env.example` to `.env` (root, `spring-api/`, `analysis-api/`) and fill in local values. `INTERNAL_API_KEY` must match in all three. The Spring `local` profile reads `.env` from its working directory, so start it from `spring-api/`. The app takes its API URL from `--dart-define=API_BASE_URL`.
 
-## 4. Review prerequisites (Codex sandbox)
+## 4. Verification rules
 
-Codex runs in a sandbox without network and cannot launch interpreters from the user profile. Prepare once per machine:
+These apply on every machine.
 
-```bash
-# Gradle cache for `--offline` reviews (online, from spring-api/)
-GRADLE_USER_HOME=.gradle/review-home ./gradlew test
+- The database `daipetto` and port 8080 belong to the user. Use scratch databases (`daipetto_<purpose>`) on the `daipetto-postgres` container and ports 18081–18084, and drop what you created afterwards.
+- Test accounts use fixture passwords on localhost only. Never write passwords or tokens into evidence.
+- Never read `.env` files; take key names from `.env.example`.
+- Before upgrading dependencies run `node scripts/osv-scan.mjs` (docs/09 §22). Avoid package versions published less than 3 days ago.
 
-# Workspace-local Python for pytest (from analysis-api/; both folders are git-ignored)
-UV_PYTHON_INSTALL_DIR="$PWD/.review-python" uv python install 3.12 --no-bin
-uv venv --python .review-python/cpython-3.12.*/python.exe .review-venv   # macOS/Linux: .review-python/cpython-3.12.*/bin/python3
-uv pip install --python .review-venv -r requirements-dev.txt
-```
+## 5. Notion
 
-Run a Codex task: `CODEX_MODEL=gpt-6.1-sol .ai-collab/scripts/run-codex.sh <prompt-file> <log-file> [max-wait-minutes]` (gpt-6.1-sol is the default; use a stronger model only for heavy reasoning). In prompts, point Codex to `GRADLE_USER_HOME=spring-api/.gradle/review-home --offline` and `analysis-api/.review-venv/Scripts/python.exe -m pytest`.
+- The 13 docs map 1:1 to the pages under "PetCare Platform"; the page ID is the hash in the file name.
+- `python scripts/notion_prep.py <out-dir>` converts the docs and warns about spans that will not render; fix those in `docs/` first.
+- Update only changed pages, with `update_content` for the changed parts. Replacing whole pages is expensive.
 
-## 5. Verification environment rules
+## 6. Working on the Mac (iOS)
 
-- Never use the database `daipetto` or port 8080: they are the user's own environment. Use scratch databases (`daipetto_<purpose>`) on the `daipetto-postgres` container, ports 18081–18084 for backends/analysis and 5174 for an extra Vite, and drop the scratch databases afterwards. A scratch backend serving a Vite on 5174 needs `--cors.allowed-origins=http://localhost:5174` (CORS allows only 5173 by default).
-- Test scripts seed accounts with a localhost-only fixture password (defined in the scripts); type it only into localhost apps and never write it or tokens into evidence or reports.
-- Never read `.env` files into a conversation; ask for key names via `.env.example`.
-- Before upgrading dependencies, run `node scripts/osv-scan.mjs` (docs/09 §22). Avoid npm versions published less than 3 days ago (`npm install --before=<date>`).
+The user builds and checks iOS on a MacBook; Windows stays the main machine.
 
-## 6. Notion
-
-- The 13 design docs map 1:1 to the pages under "PetCare Platform"; the page ID is the hash in each `docs/` file name. `docs/` is the source of truth (user decision 2026-10-25).
-- `python scripts/notion_prep.py <out-dir>` converts the docs: drops the title line, escapes tag-like text, turns cross-references into page mentions, and warns about bold spans CommonMark will not render (fix those in `docs/` first).
-- Update only the pages that changed, and prefer `update_content` for the changed parts over `replace_content` (replacing all 13 pages cost about 570k subagent tokens on 2026-10-25).
+- Pull the branch first. `.env` files, `.venv`, database contents, auto-memory and user-level skills (`aside-browser`) are not in Git: set up §1–§3 again. If `aside-browser` is missing, ask the user before using another browser.
+- Commands in the docs that use `.venv/Scripts/python` are `.venv/bin/python` here, and `python` is `python3`. `./gradlew` is the same.
+- Absolute paths (`E:/...`, `C:/...`) in `.ai-collab/tasks/` are records from the Windows machine. Do not use or fix them.
+- Start the backend on the Mac itself; the iOS simulator reaches it at `localhost` (`10.0.2.2` is for the Android emulator only). The default `http://localhost:8080` with database `daipetto` is the user's own run. An agent follows §4: scratch database, a port in 18081–18084, and `--dart-define=API_BASE_URL=http://localhost:<port>`. A physical iPhone needs `--dart-define=API_BASE_URL=http://<Mac LAN IP>:8080` in a debug build.
+- `app/integration_test/run.py` drives an Android emulator through adb and does not run on iOS. Check iOS by operating the app.
+- The first iOS build may change files under `app/ios/` (for example a new `Podfile` or project settings). Review that diff and commit what the build needs. If saving the login fails with a Keychain error, add the Keychain Sharing capability to Runner in Xcode and commit the `.entitlements` file. Keep the personal signing team (`DEVELOPMENT_TEAM`) out of the commit.
+- Do not edit the same branch on both machines at once: commit and push on one, then pull on the other.

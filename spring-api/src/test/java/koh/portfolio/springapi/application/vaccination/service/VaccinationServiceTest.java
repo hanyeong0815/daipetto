@@ -412,7 +412,6 @@ class VaccinationServiceTest {
         Notification notification = captor.getValue();
         assertThat(notification.getUserId()).isEqualTo(userId);
         assertThat(notification.getVaccinationId()).isEqualTo(vaccinationId);
-        assertThat(notification.getReservationId()).isNull();
         assertThat(notification.getNotificationType()).isEqualTo(NotificationType.VACCINATION);
         assertThat(notification.getMessage()).isEqualTo("Momoの混合ワクチン接種予定日（2026-10-10）が近づいています。");
         assertThat(notification.isRead()).isFalse();

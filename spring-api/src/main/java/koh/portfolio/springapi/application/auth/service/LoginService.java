@@ -20,6 +20,9 @@ import static koh.portfolio.springapi.common.exception.Preconditions.validate;
 @Service
 @RequiredArgsConstructor
 public class LoginService implements LoginUseCase {
+    // どのパスワードにも対応しない照合用のハッシュ。コストは PasswordEncoderConfig と同じ12にする
+    static final String DUMMY_PASSWORD_HASH = "$2a$12$abcdefghijklmnopqrstuuabcdefghijklmnopqrstuvwxyzABCDE";
+
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
@@ -28,17 +31,23 @@ public class LoginService implements LoginUseCase {
     @Override
     @Transactional
     public LoginResponse execute(LoginRequest request) {
-        User user = userRepository.findByEmail(request.email())
-                .orElseThrow(AuthErrorCode.AUTH_FAILED::defaultException);
+        User user = userRepository.findByEmail(request.email()).orElse(null);
 
-        validate(
-                !user.isSuspended(),
-                AuthErrorCode.SUSPENDED_ACCOUNT
+        // 存在しないメールアドレスでも同じコストの照合を行い、応答時間で有無が分からないようにする
+        boolean passwordMatched = passwordEncoder.matches(
+                request.password(),
+                user != null ? user.getPassword() : DUMMY_PASSWORD_HASH
         );
 
         validate(
-                passwordEncoder.matches(request.password(), user.getPassword()),
+                user != null && passwordMatched,
                 AuthErrorCode.AUTH_FAILED
+        );
+
+        // 停止中であることは、正しいパスワードを知っている本人にだけ伝える
+        validate(
+                !user.isSuspended(),
+                AuthErrorCode.SUSPENDED_ACCOUNT
         );
 
         String accessToken = jwtProvider.createAccessToken(

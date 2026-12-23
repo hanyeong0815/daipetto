@@ -1,23 +1,6 @@
 version: "3.9"
 
 services:
-  frontend:
-    container_name: daipetto-frontend
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    ports:
-      - "5173:5173"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-    environment:
-      VITE_API_BASE_URL: http://spring-api:8080
-    depends_on:
-      - spring-api
-    networks:
-      - daipetto-network
-
   spring-api:
     container_name: daipetto-spring-api
     build:

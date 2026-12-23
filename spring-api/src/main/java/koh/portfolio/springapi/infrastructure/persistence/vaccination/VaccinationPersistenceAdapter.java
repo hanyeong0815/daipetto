@@ -33,7 +33,7 @@ public class VaccinationPersistenceAdapter implements VaccinationRepository {
 
     @Override
     public List<Vaccination> findAllByPetId(Long petId) {
-        return vaccinationJpaRepository.findAllByPetIdAndDeletedAtIsNullOrderByScheduledDateAsc(petId)
+        return vaccinationJpaRepository.findAllByPetIdAndDeletedAtIsNullOrderByScheduledDateAscIdAsc(petId)
                 .stream().map(vaccinationMapper::toDomain).toList();
     }
 
