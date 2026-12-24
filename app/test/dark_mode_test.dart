@@ -183,7 +183,7 @@ void main() {
       ('/settings', find.text('利用規約')),
       ('/settings/withdrawal', find.text('退会')),
       ('/terms', find.text('第1条（適用）')),
-      ('/privacy', find.text('1. 取得する情報')),
+      ('/privacy', find.text('1. 利用目的と取得する情報')),
       ('/admin/users', find.text('ユーザー管理')),
       ('/pets/1', find.text('モモ')),
       ('/pets/1/health', find.text('症状: 咳')),

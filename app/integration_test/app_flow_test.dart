@@ -78,8 +78,9 @@ void main() {
       await app.enter('パスワード', password);
       await app.enter('パスワード確認', password);
       await app.enter('ニックネーム', nickname);
+      await app.text('16歳以上です（必須）');
       await app.text('利用規約への同意（必須）');
-      await app.text('プライバシーポリシーへの同意（必須）');
+      await app.text('プライバシーポリシーを確認しました（必須）');
       await app.text('会員登録を完了する');
     }
 

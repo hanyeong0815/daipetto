@@ -24,6 +24,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   final _nickname = TextEditingController();
+  bool _age = false;
   bool _terms = false;
   bool _privacy = false;
   LocalizedText? _error;
@@ -40,7 +41,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Future<void> _submit() async {
     if (_busy || !_formKey.currentState!.validate()) return;
-    if (!_terms || !_privacy) {
+    if (!_age || !_terms || !_privacy) {
       setState(() => _error = (l10n) => l10n.agreeRequired);
       return;
     }
@@ -110,6 +111,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ),
       const SizedBox(height: Spacing.md),
       CheckboxListTile(
+        title: Text(context.l10n.confirmAge),
+        value: _age,
+        controlAffinity: ListTileControlAffinity.leading,
+        onChanged: (value) => setState(() => _age = value ?? false),
+      ),
+      CheckboxListTile(
         title: Text(context.l10n.agreeTerms),
         value: _terms,
         controlAffinity: ListTileControlAffinity.leading,
@@ -117,7 +124,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ),
       _legalLink(context.l10n.readTerms, '/terms'),
       CheckboxListTile(
-        title: Text(context.l10n.agreePrivacy),
+        title: Text(context.l10n.confirmPrivacy),
         value: _privacy,
         controlAffinity: ListTileControlAffinity.leading,
         onChanged: (value) => setState(() => _privacy = value ?? false),

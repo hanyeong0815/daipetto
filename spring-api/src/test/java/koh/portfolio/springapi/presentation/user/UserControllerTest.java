@@ -190,6 +190,21 @@ class UserControllerTest {
     }
 
     @Test
+    @DisplayName("POST /api/v1/users - 回数超過は429でユースケースを呼ばない")
+    void register_rate_limited() throws Exception {
+        org.mockito.Mockito.doThrow(AuthErrorCode.TOO_MANY_REQUESTS.defaultException())
+                .when(authRateLimiter).checkRegister("127.0.0.1");
+
+        mockMvc.perform(post("/api/v1/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"test@example.com\",\"password\":\"password123\",\"nickname\":\"tester\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("AUTH-007"));
+
+        verifyNoInteractions(registerUserUseCase);
+    }
+
+    @Test
     @DisplayName("POST /api/v1/users/me/withdrawal - 回数超過は429でユースケースを呼ばない")
     void withdraw_rate_limited() throws Exception {
         org.mockito.Mockito.doThrow(AuthErrorCode.TOO_MANY_REQUESTS.defaultException())
