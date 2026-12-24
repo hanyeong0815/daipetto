@@ -115,12 +115,13 @@ class _WeightPainter extends CustomPainter {
     ];
     final line = Paint()
       ..color = color
-      ..strokeWidth = 2;
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
     for (var i = 1; i < offsets.length; i++) {
       canvas.drawLine(offsets[i - 1], offsets[i], line);
     }
     for (final o in offsets) {
-      canvas.drawCircle(o, 3, line);
+      canvas.drawCircle(o, 5, line);
     }
   }
 

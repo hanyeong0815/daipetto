@@ -166,7 +166,7 @@ void main() {
     expect(find.text('モモ：狂犬病'), findsOneWidget);
 
     failing = false;
-    await tester.tap(find.widgetWithText(TextButton, '再試行'));
+    await tester.tap(find.widgetWithText(TextButton, '再試行').first);
     await tester.pumpAndSettle();
 
     expect(find.text('一部のワクチン接種予定を読み込めませんでした。'), findsNothing);
@@ -225,7 +225,7 @@ void main() {
     }
 
     pending = null;
-    await tester.tap(find.widgetWithText(TextButton, '再試行'));
+    await tester.tap(find.widgetWithText(TextButton, '再試行').first);
     await tester.pumpAndSettle();
     expect(find.text('更新エラー'), findsNothing);
   });

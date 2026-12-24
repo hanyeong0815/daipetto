@@ -113,6 +113,7 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
     final current = _birthDate == null ? today : parseDate(_birthDate!);
     final picked = await showDatePicker(
       context: context,
+      builder: datePickerBuilder,
       firstDate: first,
       lastDate: today,
       currentDate: today,
@@ -227,6 +228,11 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
     );
   }
 
+  Widget _groupLabel(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: Spacing.xs),
+    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+  );
+
   Widget _form() {
     const gap = SizedBox(height: Spacing.md);
     final birthDate = _birthDate;
@@ -252,7 +258,7 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
                 },
               ),
               gap,
-              Text(l10n.petType),
+              _groupLabel(l10n.petType),
               Wrap(
                 spacing: Spacing.xs,
                 children: [
@@ -284,7 +290,10 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
                     child: InkWell(
                       onTap: _pickBirthDate,
                       child: InputDecorator(
-                        decoration: InputDecoration(labelText: l10n.birthDate),
+                        decoration: InputDecoration(
+                          labelText: l10n.birthDate,
+                          suffixIcon: const Icon(Icons.calendar_today_outlined),
+                        ),
                         child: Text(birthDate ?? l10n.unset),
                       ),
                     ),
@@ -298,7 +307,7 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
                 ],
               ),
               gap,
-              Text(l10n.gender),
+              _groupLabel(l10n.gender),
               Wrap(
                 spacing: Spacing.xs,
                 children: [

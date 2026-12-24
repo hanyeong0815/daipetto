@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,7 @@ void main() {
   // 指定しないと、それより前の Android では下端が黒く残る）
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  registerFontLicense();
   runApp(
     ProviderScope(
       // 失敗した Provider の自動再試行はしない（画面の再試行ボタンで行う）
@@ -40,3 +42,10 @@ void main() {
     ),
   );
 }
+
+/// 同梱フォントのライセンスを、ライセンス一覧（設定）に載せる。
+void registerFontLicense() => LicenseRegistry.addLicense(() async* {
+  yield LicenseEntryWithLineBreaks([
+    'LINE Seed',
+  ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+});

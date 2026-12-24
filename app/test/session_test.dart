@@ -439,7 +439,10 @@ void main() {
     final session = container.read(sessionProvider.notifier)
       ..logoutWait = const Duration(milliseconds: 30);
     final results = callThree(container);
-    await settle();
+    // 再発行が始まる前にログアウトすると、待たずに送るのが正しい動作になる
+    while (server.refreshCount < 2) {
+      await settle();
+    }
     await session.logout();
 
     await session.login('a@example.com', 'password');

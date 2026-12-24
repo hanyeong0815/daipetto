@@ -124,7 +124,12 @@ class _HealthRecordScreenState extends ConsumerState<HealthRecordScreen> {
           Row(
             children: [
               Expanded(
-                child: Text(record.recordedDate, style: text.titleMedium),
+                child: Text(
+                  record.recordedDate,
+                  style: text.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
               IconButton(
                 tooltip: l10n.editRecordOn(record.recordedDate),
@@ -142,7 +147,7 @@ class _HealthRecordScreenState extends ConsumerState<HealthRecordScreen> {
           if (record.weight != null)
             Text(
               l10n.weightColon('${formatWeight(record.weight!)} kg'),
-              style: text.bodyLarge,
+              style: text.titleLarge,
             ),
           if (record.symptom?.isNotEmpty ?? false)
             Text(l10n.symptomColon(record.symptom!)),

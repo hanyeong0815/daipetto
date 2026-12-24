@@ -8,6 +8,7 @@ import '../../core/date/jst.dart';
 import '../../core/session/session.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/date_stamp.dart';
 import '../../core/widgets/async_state_view.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/snack.dart';
@@ -221,26 +222,44 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(v.vaccineName, style: theme.textTheme.titleMedium),
-          Text(
-            v.status == VaccinationStatus.completed
-                ? l10n.completedOn(v.completedDate ?? '—')
-                : l10n.plannedDate(v.scheduledDate),
-          ),
-          if (days != null)
-            Text(
-              dueLabel(l10n, days),
-              style: TextStyle(
-                color: days < 0 ? theme.colorScheme.error : null,
-                fontWeight: FontWeight.bold,
+          Row(
+            children: [
+              DateStamp(
+                v.status == VaccinationStatus.completed
+                    ? v.completedDate ?? v.scheduledDate
+                    : v.scheduledDate,
+                overdue: days != null && days < 0,
               ),
-            ),
+              const SizedBox(width: Spacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(v.vaccineName, style: theme.textTheme.titleMedium),
+                    Text(
+                      v.status == VaccinationStatus.completed
+                          ? l10n.completedOn(v.completedDate ?? '—')
+                          : l10n.plannedDate(v.scheduledDate),
+                    ),
+                    if (days != null)
+                      Text(
+                        dueLabel(l10n, days),
+                        style: TextStyle(
+                          color: days < 0 ? theme.colorScheme.error : null,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Spacing.xs),
           Wrap(
-            alignment: WrapAlignment.end,
             spacing: Spacing.xs,
             children: [
               if (v.status == VaccinationStatus.scheduled) ...[
-                TextButton(
+                OutlinedButton(
                   onPressed: _busy ? null : () => _complete(v),
                   child: Text(
                     l10n.completeVaccination,
@@ -256,7 +275,7 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
                 ),
               ],
               if (v.status == VaccinationStatus.cancelled)
-                TextButton(
+                OutlinedButton(
                   onPressed: _busy ? null : () => _reschedule(v),
                   child: Text(
                     l10n.reschedule,

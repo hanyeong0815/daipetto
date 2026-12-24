@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/l10n.dart';
+import '../../core/widgets/pet_tag.dart';
 import '../../core/widgets/revalidate_on_locale_change.dart';
 
 /// ログイン・会員登録で共通の枠。キーボード表示中もスクロールできる。
@@ -32,15 +33,26 @@ class AuthScaffold extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'Daipetto',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineLarge?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.bold,
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: PetTag.icon(Icons.pets, size: 64),
+                        ),
+                        const SizedBox(height: Spacing.sm),
+                        // 文字を大きくしても、アプリ名の途中で折り返さない
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Daipetto',
+                            style: theme.textTheme.headlineLarge?.copyWith(
+                              color: theme.colorScheme.primary,
+                            ),
                           ),
                         ),
-                        Text(context.l10n.tagline, textAlign: TextAlign.center),
+                        Text(
+                          context.l10n.tagline,
+                          style: theme.textTheme.bodyLarge,
+                        ),
                         const SizedBox(height: Spacing.xl),
                         ...children,
                       ],
@@ -108,7 +120,7 @@ class _PasswordFieldState extends State<PasswordField> {
   );
 }
 
-/// フォーム上部のエラー表示。読み上げ対象。[isError] が false ならお知らせの色にする。
+/// フォームのエラー表示。読み上げ対象。[isError] が false ならお知らせの色にする。
 class FormErrorText extends StatelessWidget {
   const FormErrorText(this.message, {super.key, this.isError = true});
 
@@ -123,7 +135,10 @@ class FormErrorText extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: Spacing.md),
         padding: const EdgeInsets.all(Spacing.sm),
-        color: isError ? colors.errorContainer : colors.secondaryContainer,
+        decoration: BoxDecoration(
+          color: isError ? colors.errorContainer : colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(8),
+        ),
         child: Text(
           message,
           style: TextStyle(

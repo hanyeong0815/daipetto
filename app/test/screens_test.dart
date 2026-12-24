@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:daipetto/app.dart';
 import 'package:daipetto/core/api/api_exception.dart';
+import 'package:daipetto/core/theme/app_theme.dart';
 import 'package:daipetto/core/widgets/async_state_view.dart';
 import 'package:dio/dio.dart';
 import 'package:daipetto/core/l10n.dart';
@@ -40,6 +41,23 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
+
+/// 未確認として赤い枠になっている項目の数。
+int redPanels(WidgetTester tester) => tester
+    .widgetList<Container>(
+      find.ancestor(
+        of: find.byType(CheckboxListTile),
+        matching: find.byType(Container),
+      ),
+    )
+    .where(
+      (c) => switch (c.foregroundDecoration) {
+        BoxDecoration(:final Border border) =>
+          border.top.color == buildTheme().colorScheme.error,
+        _ => false,
+      },
+    )
+    .length;
 
 ResponseBody Function(RequestOptions) serverFor(String role) =>
     (request) => switch (request.path) {
@@ -127,11 +145,19 @@ void main() {
     final submit = find.widgetWithText(FilledButton, '会員登録を完了する');
     await tap(tester, submit);
     expect(find.text('パスワードが一致しません。'), findsOneWidget);
+    // 入力欄の誤りと同時に、未確認の項目も示す
+    expect(find.textContaining('チェックを入れてください'), findsOneWidget);
+    expect(redPanels(tester), 3);
+    await tap(tester, find.text('16歳以上です（必須）'));
+    expect(redPanels(tester), 2);
+    await tap(tester, find.text('16歳以上です（必須）'));
 
     await tester.enterText(field('パスワード確認'), 'password1');
     await tap(tester, submit);
     const required = '必須項目を確認して、チェックを入れてください。';
     expect(find.text(required), findsOneWidget);
+    // 下までスクロールした位置で見えるよう、登録ボタンのすぐ上に出す
+    expect(find.text(required).hitTestable(), findsOneWidget);
     expect(adapter.requests, isEmpty);
 
     // どれか1つでも外れていれば送信しない
@@ -296,6 +322,7 @@ void main() {
     );
     await tap(tester, find.byTooltip('アカウントメニュー'));
     await tap(tester, find.text('設定'));
+    await tester.scrollUntilVisible(find.text('退会'), 100);
     await tap(tester, find.text('退会'));
     return adapter;
   }

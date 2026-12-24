@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/pet_tag.dart';
 import '../../core/widgets/async_state_view.dart';
 import 'pet_api.dart';
 import 'pet_format.dart';
@@ -64,6 +65,8 @@ class _PetCard extends StatelessWidget {
       onTap: () => context.push('/pets/${pet.id}'),
       child: Row(
         children: [
+          PetTag(pet.name, size: 56),
+          const SizedBox(width: Spacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

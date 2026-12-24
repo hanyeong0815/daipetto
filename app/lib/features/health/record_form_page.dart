@@ -88,6 +88,7 @@ Future<DateTime?> pickDate(
   final end = last ?? DateTime.utc(today.year + 10, 12, 31);
   return showDatePicker(
     context: context,
+    builder: datePickerBuilder,
     initialDate: initial,
     currentDate: today,
     firstDate: initial.isBefore(first) ? initial : first,

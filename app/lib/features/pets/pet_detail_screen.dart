@@ -8,6 +8,7 @@ import '../../core/date/jst.dart';
 import '../../core/session/session.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/pet_tag.dart';
 import '../../core/widgets/async_state_view.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/snack.dart';
@@ -110,7 +111,46 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppCard(
+          Row(
+            children: [
+              PetTag(pet.name, size: 72),
+              const SizedBox(width: Spacing.md),
+              Expanded(
+                child: Text(
+                  [
+                    pet.type.label(l10n),
+                    ?pet.breed,
+                    ?age,
+                  ].join(l10n.listSeparator),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Spacing.xs),
+          for (final (icon, label, path) in [
+            (Icons.monitor_heart_outlined, l10n.healthRecords, 'health'),
+            (Icons.show_chart, l10n.analysis, 'analysis'),
+          ])
+            AppCard(
+              onTap: () => context.push('/pets/${widget.petId}/$path'),
+              child: Row(
+                children: [
+                  Icon(icon),
+                  const SizedBox(width: Spacing.sm),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+            ),
+          _UpcomingVaccinations(widget.petId),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Spacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -136,22 +176,6 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
               ],
             ),
           ),
-          for (final (icon, label, path) in [
-            (Icons.monitor_heart_outlined, l10n.healthRecords, 'health'),
-            (Icons.show_chart, l10n.analysis, 'analysis'),
-          ])
-            AppCard(
-              onTap: () => context.push('/pets/${widget.petId}/$path'),
-              child: Row(
-                children: [
-                  Icon(icon),
-                  const SizedBox(width: Spacing.sm),
-                  Expanded(child: Text(label)),
-                  const Icon(Icons.chevron_right),
-                ],
-              ),
-            ),
-          _UpcomingVaccinations(widget.petId),
           const SizedBox(height: Spacing.md),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
@@ -179,11 +203,20 @@ class _Field extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return MergeSemantics(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        // 文字を大きくすると横に並ばないので、折り返して縦に並べる
+        child: Wrap(
+          spacing: Spacing.md,
           children: [
-            Text(label, style: text.labelMedium),
+            SizedBox(
+              width: 132,
+              child: Text(
+                label,
+                style: text.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
             Text(value, style: text.bodyLarge),
           ],
         ),
@@ -247,7 +280,14 @@ class _UpcomingVaccinations extends ConsumerWidget {
               const Icon(Icons.chevron_right),
             ],
           ),
-          ...children,
+          Padding(
+            // 見出しの文字の左端にそろえる（アイコン24 + 間隔）
+            padding: const EdgeInsets.only(left: 24 + Spacing.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: children,
+            ),
+          ),
         ],
       ),
     );

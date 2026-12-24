@@ -10,7 +10,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/account_menu.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/async_state_view.dart';
-
+import '../../core/widgets/date_stamp.dart';
+import '../../core/widgets/pet_tag.dart';
 import '../health/health_record_api.dart';
 import '../notifications/notification_api.dart';
 import '../pets/pet_api.dart';
@@ -57,6 +58,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(context.l10n.navHome),
+      backgroundColor: Theme.of(context).colorScheme.primaryFixed,
+      foregroundColor: Theme.of(context).colorScheme.onPrimaryFixed,
       actions: const [AccountMenu()],
     ),
     body: SafeArea(
@@ -83,65 +86,69 @@ class _HomeBody extends ConsumerWidget {
     final l10n = context.l10n;
     final nickname = ref.watch(sessionProvider.select((s) => s.user?.nickname));
     Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: Spacing.md, bottom: Spacing.xs),
+      padding: const EdgeInsets.only(top: Spacing.lg),
       child: Semantics(
         header: true,
-        child: Text(text, style: theme.titleMedium),
+        child: Text(text, style: theme.titleLarge),
       ),
     );
 
+    final rows = [
+      if (pets.isEmpty) ...[
+        const SizedBox(height: Spacing.lg),
+        Text(l10n.appIntro),
+        const SizedBox(height: Spacing.md),
+        FilledButton.icon(
+          onPressed: () => context.push('/pets/new'),
+          icon: const Icon(Icons.add),
+          label: Text(l10n.registerPet),
+        ),
+      ] else ...[
+        heading(l10n.vaccinationSchedule),
+        ..._vaccinations(context, ref),
+        heading(l10n.healthSummaryHeading),
+        _HealthSummary(pets: pets),
+        heading(l10n.myPets),
+        for (final pet in pets)
+          AppCard(
+            onTap: () => context.push('/pets/${pet.id}'),
+            child: Row(
+              children: [
+                PetTag(pet.name),
+                const SizedBox(width: Spacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(pet.name, style: theme.titleMedium),
+                      Text(
+                        [
+                          pet.type.label(l10n),
+                          if (pet.weight != null)
+                            '${formatWeight(pet.weight!)} kg',
+                        ].join(l10n.listSeparator),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+      ],
+    ];
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(Spacing.md),
+      padding: EdgeInsets.zero,
       children: [
-        Text(
-          l10n.greeting(nickname ?? l10n.ownerFallback),
-          style: theme.headlineSmall,
-        ),
-        const SizedBox(height: Spacing.sm),
-        const _UnreadCard(),
-        if (pets.isEmpty) ...[
-          const SizedBox(height: Spacing.lg),
-          Text(l10n.appIntro),
-          const SizedBox(height: Spacing.md),
-          FilledButton.icon(
-            onPressed: () => context.push('/pets/new'),
-            icon: const Icon(Icons.add),
-            label: Text(l10n.registerPet),
+        _Header(greeting: l10n.greeting(nickname ?? l10n.ownerFallback)),
+        // まとめて包むと画面外の行まで作られるので、1行ずつ余白を付ける
+        for (final row in rows)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
+            child: row,
           ),
-        ] else ...[
-          heading(l10n.vaccinationSchedule),
-          ..._vaccinations(context, ref),
-          heading(l10n.healthSummaryHeading),
-          _HealthSummary(pets: pets),
-          heading(l10n.myPets),
-          for (final pet in pets)
-            AppCard(
-              onTap: () => context.push('/pets/${pet.id}'),
-              child: Row(
-                children: [
-                  const Icon(Icons.pets),
-                  const SizedBox(width: Spacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(pet.name, style: theme.titleMedium),
-                        Text(
-                          [
-                            pet.type.label(l10n),
-                            if (pet.weight != null)
-                              '${formatWeight(pet.weight!)} kg',
-                          ].join(l10n.listSeparator),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right),
-                ],
-              ),
-            ),
-        ],
+        const SizedBox(height: Spacing.lg),
       ],
     );
   }
@@ -199,21 +206,26 @@ class _HomeBody extends ConsumerWidget {
               final days = daysUntil(vaccination.scheduledDate);
               return Row(
                 children: [
-                  Icon(
-                    days < 0 ? Icons.warning_amber : Icons.vaccines,
-                    color: days < 0 ? error : null,
-                  ),
+                  DateStamp(vaccination.scheduledDate, overdue: days < 0),
                   const SizedBox(width: Spacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          dueLabel(l10n, days),
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: days < 0 ? error : null,
-                          ),
+                        Row(
+                          children: [
+                            if (days < 0) ...[
+                              Icon(Icons.warning_amber, size: 20, color: error),
+                              const SizedBox(width: 4),
+                            ],
+                            Flexible(
+                              child: Text(
+                                dueLabel(l10n, days),
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(color: days < 0 ? error : null),
+                              ),
+                            ),
+                          ],
                         ),
                         Text(
                           l10n.petVaccine(pet.name, vaccination.vaccineName),
@@ -278,19 +290,27 @@ class _HealthSummaryState extends ConsumerState<_HealthSummary> {
     final l10n = context.l10n;
     return AppCard(
       onTap: () => context.push('/pets/${pet.id}/health'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(pet.name, style: Theme.of(context).textTheme.titleSmall),
-          if (records != null) ..._summary(records),
-          if (failed) ...[
-            Text(l10n.healthLoadFailed(errorMessage(l10n, value.error!))),
-            TextButton(
-              onPressed: () => ref.invalidate(healthRecordsProvider(pet.id)),
-              child: Text(l10n.retry),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(pet.name, style: Theme.of(context).textTheme.titleMedium),
+                if (records != null) ..._summary(records),
+                if (failed) ...[
+                  Text(l10n.healthLoadFailed(errorMessage(l10n, value.error!))),
+                  TextButton(
+                    onPressed: () =>
+                        ref.invalidate(healthRecordsProvider(pet.id)),
+                    child: Text(l10n.retry),
+                  ),
+                ] else if (records == null)
+                  LinearProgressIndicator(semanticsLabel: l10n.loadingHealth),
+              ],
             ),
-          ] else if (records == null)
-            LinearProgressIndicator(semanticsLabel: l10n.loadingHealth),
+          ),
+          const Icon(Icons.chevron_right),
         ],
       ),
     );
@@ -334,6 +354,41 @@ class _HealthSummaryState extends ConsumerState<_HealthSummary> {
   }
 }
 
+/// AppBar から続く緑の帯。あいさつと未読の件数を置く。
+class _Header extends StatelessWidget {
+  const _Header({required this.greeting});
+
+  final String greeting;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.primaryFixed,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Spacing.md,
+              Spacing.xs,
+              Spacing.md,
+              Spacing.xs,
+            ),
+            child: Text(
+              greeting,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: theme.colorScheme.onPrimaryFixed,
+              ),
+            ),
+          ),
+          const _UnreadCard(),
+        ],
+      ),
+    );
+  }
+}
+
 class _UnreadCard extends ConsumerWidget {
   const _UnreadCard();
 
@@ -343,24 +398,33 @@ class _UnreadCard extends ConsumerWidget {
     final failed = value.hasError && !value.isLoading && !value.hasValue;
     final unread = value.value?.where((n) => !n.isRead).length;
     final l10n = context.l10n;
-    return AppCard(
+    final color = Theme.of(context).colorScheme.onPrimaryFixed;
+    return InkWell(
       onTap: failed
           ? () => ref.invalidate(notificationsProvider)
           : () => context.go('/notifications'),
-      child: Row(
-        children: [
-          const Icon(Icons.notifications_outlined),
-          const SizedBox(width: Spacing.md),
-          Expanded(
-            child: Text(
-              failed
-                  ? l10n.unreadLoadFailed(errorMessage(l10n, value.error!))
-                  : unread == null
-                  ? l10n.checkingNotifications
-                  : l10n.unreadCount(unread),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.md,
+          vertical: Spacing.sm,
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.notifications_outlined, color: color),
+            const SizedBox(width: Spacing.xs),
+            Expanded(
+              child: Text(
+                style: TextStyle(color: color),
+                failed
+                    ? l10n.unreadLoadFailed(errorMessage(l10n, value.error!))
+                    : unread == null
+                    ? l10n.checkingNotifications
+                    : l10n.unreadCount(unread),
+              ),
             ),
-          ),
-        ],
+            Icon(Icons.chevron_right, color: color),
+          ],
+        ),
       ),
     );
   }

@@ -80,7 +80,10 @@ FakeAdapter server(
   return write?.call() ?? ok();
 });
 
-Finder button(String label) => find.widgetWithText(TextButton, label);
+Finder button(String label) => find.ancestor(
+  of: find.text(label),
+  matching: find.bySubtype<ButtonStyleButton>(),
+);
 
 /// 画面を別の画面に差し替える（ログアウトなどで離れた状態）。
 Future<void> leave(WidgetTester tester) async {

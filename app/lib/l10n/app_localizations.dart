@@ -716,6 +716,12 @@ abstract class AppLocalizations {
   /// **'プライバシーポリシー'**
   String get privacy;
 
+  /// No description provided for @licenses.
+  ///
+  /// In ja, this message translates to:
+  /// **'ライセンス'**
+  String get licenses;
+
   /// No description provided for @account.
   ///
   /// In ja, this message translates to:

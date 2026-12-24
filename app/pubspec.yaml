@@ -28,5 +28,17 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
-
-
+  assets:
+    - assets/fonts/OFL.txt
+  # LINE Seed（SIL Open Font License 1.1）。日本語と韓国語を同じ字形の設計でそろえる
+  fonts:
+    - family: LINESeedJP
+      fonts:
+        - asset: assets/fonts/LINESeedJP-Regular.ttf
+        - asset: assets/fonts/LINESeedJP-Bold.ttf
+          weight: 700
+    - family: LINESeedKR
+      fonts:
+        - asset: assets/fonts/LINESeedKR-Regular.ttf
+        - asset: assets/fonts/LINESeedKR-Bold.ttf
+          weight: 700

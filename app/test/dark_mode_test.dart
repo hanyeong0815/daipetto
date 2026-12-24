@@ -6,6 +6,7 @@ import 'package:daipetto/core/theme/app_theme.dart';
 import 'package:daipetto/features/analysis/weight_chart.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,13 +33,15 @@ List<(String, Color, Color, double)> pairs(ColorScheme c) {
     ('カード内のテキストボタン', c.primary, card, text),
     ('エラー帯の再試行', c.primary, c.errorContainer, text),
     ('ダイアログ・日付選択のボタン', c.primary, c.surfaceContainerHigh, text),
-    ('塗りボタン・選択中の日付', c.onPrimary, c.primary, text),
+    ('塗りボタン・選択中の日付・チップ・タブのアイコン', c.onPrimary, c.primary, text),
     ('入力エラー・削除ボタン', c.error, c.surface, text),
     ('カードの期限超過・削除', c.error, card, text),
     ('エラー表示', c.onErrorContainer, c.errorContainer, text),
     ('お知らせ表示', c.onSurface, c.secondaryContainer, text),
-    ('選択中のチップ・タブのアイコン', c.onSecondaryContainer, c.secondaryContainer, text),
-    ('追加ボタン（FAB）', c.onPrimaryContainer, c.primaryContainer, text),
+    ('接種予定の日付', c.onSecondaryContainer, c.secondaryContainer, text),
+    ('ホームの見出しの帯', c.onPrimaryFixed, c.primaryFixed, text),
+    ('確認の枠（チェック済み）', c.primary, c.secondaryContainer, large),
+    ('追加ボタン（FAB）・名札', c.onPrimaryContainer, c.primaryContainer, text),
     ('ダイアログの見出し', c.onSurface, c.surfaceContainerHigh, text),
     ('ダイアログの本文・日付選択の年月', c.onSurfaceVariant, c.surfaceContainerHigh, text),
     ('メニュー・選択中のタブ名', c.onSurface, c.surfaceContainer, text),
@@ -116,6 +119,38 @@ void main() {
       for (final (name, fg, bg, limit) in pairs(scheme)) {
         expect(contrast(fg, bg), greaterThanOrEqualTo(limit), reason: name);
       }
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('選択中のチップは強調色で塗り、文字も切り替わる: $brightness', (tester) async {
+      final theme = buildTheme(brightness);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: Row(
+              children: [
+                for (final on in [true, false])
+                  ChoiceChip(
+                    label: Text('$on'),
+                    selected: on,
+                    onSelected: (_) {},
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      Color? textColor(String label) => tester
+          .renderObject<RenderParagraph>(find.text(label))
+          .text
+          .style
+          ?.color;
+      final colors = theme.colorScheme;
+      expect(theme.chipTheme.selectedColor, colors.primary);
+      expect(textColor('true'), colors.onPrimary);
+      expect(textColor('false'), colors.onSurface);
     });
   }
 

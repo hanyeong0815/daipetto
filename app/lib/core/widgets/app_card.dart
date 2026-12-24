@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// 共通のカード。[onTap] があればタップできる。
+/// 一覧の1行。下線で区切り、[onTap] があればタップできる。
 class AppCard extends StatelessWidget {
   const AppCard({super.key, required this.child, this.onTap});
 
@@ -10,13 +10,17 @@ class AppCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.symmetric(vertical: Spacing.xs),
-    color: Theme.of(context).colorScheme.surfaceContainerLowest,
-    clipBehavior: Clip.antiAlias,
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    shape: Border(
+      bottom: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
     child: InkWell(
       onTap: onTap,
-      child: Padding(padding: const EdgeInsets.all(Spacing.md), child: child),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Spacing.md),
+        child: child,
+      ),
     ),
   );
 }

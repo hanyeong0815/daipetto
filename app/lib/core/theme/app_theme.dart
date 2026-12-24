@@ -9,74 +9,183 @@ abstract final class Spacing {
   static const xl = 32.0;
 }
 
-const _primary = Color(0xFF006D37);
+/// 首輪の緑と、鈴の黄。黄は [ColorScheme.primaryContainer] で、名札と追加ボタンにだけ使う。
+const _primary = Color(0xFF00593B);
+const _bell = Color(0xFFFFC72C);
+const _onBell = Color(0xFF1F1A00);
 
 ThemeData buildTheme([Brightness brightness = Brightness.light]) {
   final colors = brightness == Brightness.light
       ? _lightColors()
       : _darkColors();
-  const buttonSize = Size(48, 48);
+  const buttonSize = Size(48, 52);
+  const buttonText = TextStyle(
+    fontFamily: _family,
+    fontFamilyFallback: _fallback,
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+  );
+  final fieldShape = BorderRadius.circular(8);
+  OutlineInputBorder border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: fieldShape,
+        borderSide: BorderSide(color: color, width: width),
+      );
   return ThemeData(
     colorScheme: colors,
+    fontFamily: _family,
+    fontFamilyFallback: _fallback,
+    textTheme: _textTheme,
     scaffoldBackgroundColor: colors.surface,
     materialTapTargetSize: MaterialTapTargetSize.padded,
-    inputDecorationTheme: const InputDecorationTheme(
-      border: OutlineInputBorder(),
+    appBarTheme: AppBarTheme(
+      centerTitle: false,
+      backgroundColor: colors.surface,
+      foregroundColor: colors.onSurface,
+      scrolledUnderElevation: 0,
+    ),
+    dividerTheme: DividerThemeData(color: colors.outlineVariant, space: 1),
+    inputDecorationTheme: InputDecorationTheme(
+      border: border(colors.outline),
+      enabledBorder: border(colors.outline),
+      focusedBorder: border(colors.primary, 2),
       errorMaxLines: 3,
+      helperMaxLines: 3,
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: buttonSize),
+      style: FilledButton.styleFrom(
+        minimumSize: buttonSize,
+        textStyle: buttonText,
+        shape: RoundedRectangleBorder(borderRadius: fieldShape),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        textStyle: buttonText.copyWith(fontSize: 15),
+        side: BorderSide(color: colors.outline),
+        shape: RoundedRectangleBorder(borderRadius: fieldShape),
+      ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(minimumSize: buttonSize),
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        textStyle: buttonText.copyWith(fontSize: 15),
+      ),
+    ),
+    // 選択中は塗りの強調色。灰色だと無効に見える
+    chipTheme: ChipThemeData(
+      backgroundColor: colors.surface,
+      selectedColor: colors.primary,
+      checkmarkColor: colors.onPrimary,
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => BorderSide(
+          color: states.contains(WidgetState.selected)
+              ? colors.primary
+              : colors.outline,
+        ),
+      ),
+      labelStyle: TextStyle(
+        fontFamily: _family,
+        fontFamilyFallback: _fallback,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? colors.onPrimary
+              : colors.onSurface,
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      shape: const StadiumBorder(),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: colors.surfaceContainer,
+      indicatorColor: colors.primary,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? colors.onPrimary
+              : colors.onSurfaceVariant,
+        ),
+      ),
     ),
     // 既定の年月の色（本文色の60%）は、明るい画面で 4.5:1 に届かない
     datePickerTheme: DatePickerThemeData(
       subHeaderForegroundColor: colors.onSurfaceVariant,
+      // 見出しの欄は高さが固定で、headlineLarge のままだと文字の拡大ではみ出す
+      headerHeadlineStyle: _textTheme.titleLarge?.copyWith(
+        fontFamily: _family,
+        fontFamilyFallback: _fallback,
+      ),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
   );
 }
 
-/// ダークは seed の結果を使う。カード（surfaceContainerLowest）だけは
-/// 背景より暗く沈むので、一段明るい色にする。
+/// 日付選択の `builder`。日のマスは幅が固定で、文字を大きくしすぎると2桁の日付が欠ける。
+Widget datePickerBuilder(BuildContext context, Widget? child) =>
+    MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!);
+
+const _family = 'LINESeedJP';
+const _fallback = ['LINESeedKR'];
+
+/// 見出しは太く大きく、補足は小さく。太さは同梱した2種類（400・700）だけを使う。
+const _textTheme = TextTheme(
+  headlineLarge: TextStyle(fontSize: 36, height: 1.2, fontWeight: _bold),
+  headlineSmall: TextStyle(fontSize: 26, height: 1.35, fontWeight: _bold),
+  titleLarge: TextStyle(fontSize: 21, height: 1.4, fontWeight: _bold),
+  titleMedium: TextStyle(fontSize: 17, height: 1.45, fontWeight: _bold),
+  titleSmall: TextStyle(fontSize: 15, height: 1.45, fontWeight: _bold),
+  bodyLarge: TextStyle(fontSize: 16, height: 1.55, letterSpacing: 0),
+  bodyMedium: TextStyle(fontSize: 15, height: 1.55, letterSpacing: 0),
+  bodySmall: TextStyle(fontSize: 13, height: 1.5, letterSpacing: 0),
+  labelLarge: TextStyle(fontSize: 15, fontWeight: _bold, letterSpacing: 0),
+  labelMedium: TextStyle(fontSize: 13, fontWeight: _bold, letterSpacing: 0),
+);
+const _bold = FontWeight.w700;
+
+/// ダークは seed の結果を使う。
 ColorScheme _darkColors() {
   final seed = ColorScheme.fromSeed(
-    seedColor: _primary,
+    seedColor: const Color(0xFF006D37),
     brightness: Brightness.dark,
   );
-  return seed.copyWith(surfaceContainerLowest: seed.surfaceContainer);
+  return seed.copyWith(
+    // ダークの primary は明るい緑なので、広い面にはライトと同じ濃い緑を使う
+    primaryFixed: _primary,
+    onPrimaryFixed: Colors.white,
+    primaryContainer: _bell,
+    onPrimaryContainer: _onBell,
+    surfaceContainerLowest: seed.surface,
+  );
 }
 
 ColorScheme _lightColors() =>
     ColorScheme.fromSeed(seedColor: _primary).copyWith(
       primary: _primary,
       onPrimary: Colors.white,
-      primaryContainer: const Color(0xFF27AE60),
-      onPrimaryContainer: const Color(0xFF00391A),
-      secondary: const Color(0xFF586062),
-      onSecondary: Colors.white,
-      secondaryContainer: const Color(0xFFDAE1E3),
-      onSecondaryContainer: const Color(0xFF5D6466),
-      tertiary: const Color(0xFFA7344C),
-      onTertiary: Colors.white,
-      tertiaryContainer: const Color(0xFFF26D83),
-      onTertiaryContainer: const Color(0xFF670021),
-      error: const Color(0xFFBA1A1A),
+      primaryFixed: _primary,
+      onPrimaryFixed: Colors.white,
+      primaryContainer: _bell,
+      onPrimaryContainer: _onBell,
+      secondaryContainer: const Color(0xFFDCEFE4),
+      onSecondaryContainer: const Color(0xFF003822),
+      error: const Color(0xFFB3261E),
       onError: Colors.white,
-      errorContainer: const Color(0xFFFFDAD6),
-      onErrorContainer: const Color(0xFF93000A),
-      surface: const Color(0xFFF4FBF1),
-      onSurface: const Color(0xFF171D17),
-      onSurfaceVariant: const Color(0xFF3D4A3F),
+      errorContainer: const Color(0xFFFFE1DD),
+      onErrorContainer: const Color(0xFF7A120C),
+      surface: Colors.white,
+      onSurface: const Color(0xFF14211B),
+      onSurfaceVariant: const Color(0xFF4A5A52),
       surfaceContainerLowest: Colors.white,
-      surfaceContainerLow: const Color(0xFFEFF6EC),
-      surfaceContainer: const Color(0xFFE9F0E6),
-      surfaceContainerHigh: const Color(0xFFE3EAE0),
-      surfaceContainerHighest: const Color(0xFFDDE5DB),
-      outline: const Color(0xFF6D7A6E),
-      outlineVariant: const Color(0xFFBCCABC),
-      inverseSurface: const Color(0xFF2B322C),
-      onInverseSurface: const Color(0xFFECF3E9),
-      inversePrimary: const Color(0xFF61DE8A),
+      surfaceContainerLow: const Color(0xFFF5F8F6),
+      surfaceContainer: const Color(0xFFEFF4F1),
+      surfaceContainerHigh: const Color(0xFFE8EFEB),
+      surfaceContainerHighest: const Color(0xFFDFE8E3),
+      outline: const Color(0xFF6F7F77),
+      outlineVariant: const Color(0xFFD3DDD7),
+      inverseSurface: const Color(0xFF14211B),
+      onInverseSurface: const Color(0xFFEFF4F1),
+      inversePrimary: const Color(0xFF7FD9AE),
     );

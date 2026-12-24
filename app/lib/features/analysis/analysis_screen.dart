@@ -88,7 +88,8 @@ class AnalysisScreen extends ConsumerWidget {
         if (trend.latest != null)
           Text(
             l10n.latestWeight(kg(trend.latest!)),
-            style: Theme.of(context).textTheme.headlineSmall,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: Theme.of(context).colorScheme.primary),
           ),
         if (change != null)
           Text(l10n.weightChange('${change > 0 ? '+' : ''}${kg(change)}')),
@@ -123,7 +124,12 @@ class AnalysisScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (score.score != null)
-          Text(l10n.scorePoints(score.score!), style: theme.headlineSmall),
+          Text(
+            l10n.scorePoints(score.score!),
+            style: theme.headlineSmall?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
         Row(
           children: [
             Icon(icon),
@@ -252,7 +258,7 @@ class _Section<T> extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
         ),
         const SizedBox(height: Spacing.sm),
         value.when(

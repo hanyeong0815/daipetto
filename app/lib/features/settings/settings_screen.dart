@@ -37,6 +37,14 @@ class SettingsScreen extends ConsumerWidget {
             const Divider(),
             link(l10n.terms, '/terms'),
             link(l10n.privacy, '/privacy'),
+            ListTile(
+              title: Text(l10n.licenses),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'Daipetto',
+              ),
+            ),
             const Divider(),
             link(l10n.withdrawal, '/settings/withdrawal'),
           ],
