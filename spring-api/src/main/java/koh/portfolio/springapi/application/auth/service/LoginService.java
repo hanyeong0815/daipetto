@@ -73,7 +73,8 @@ public class LoginService implements LoginUseCase {
         RefreshToken refreshToken = RefreshToken.issue(
                 user.getId(),
                 refreshTokenValue,
-                jwtProvider.getRefreshTokenExpiresAt()
+                jwtProvider.getRefreshTokenExpiresAt(),
+                null
         );
 
         refreshTokenRepository.save(refreshToken);

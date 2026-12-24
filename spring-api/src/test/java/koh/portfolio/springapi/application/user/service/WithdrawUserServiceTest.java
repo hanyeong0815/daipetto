@@ -100,7 +100,7 @@ class WithdrawUserServiceTest {
         Long completedId = vaccinations.save(
                 Vaccination.create(petId, "狂犬病", LocalDate.of(2026, 10, 1)).complete(LocalDate.of(2026, 10, 1))).getId();
         notifications.save(Notification.forVaccination(userId, scheduledId, "Momo"));
-        tokens.save(RefreshToken.issue(userId, "token-" + email, LocalDateTime.now().plusDays(1)));
+        tokens.save(RefreshToken.issue(userId, "token-" + email, LocalDateTime.now().plusDays(1), null));
         return new Data(userId, petId, deletedPetId, recordId, deletedRecordId, scheduledId, completedId);
     }
 

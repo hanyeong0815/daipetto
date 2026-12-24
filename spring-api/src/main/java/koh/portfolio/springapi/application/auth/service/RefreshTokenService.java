@@ -33,9 +33,12 @@ public class RefreshTokenService implements RefreshTokenUseCase {
         RefreshToken currentRefreshToken = refreshTokenRepository.findByToken(requestRefreshToken)
                 .orElseThrow(AuthErrorCode.INVALID_REFRESH_TOKEN::defaultException);
 
-        // refreshTokenの有効性確認
+        // refreshTokenの有効性確認。
+        // 失効済みでも、代わりに発行したTokenがまだ使われていなければ受け付ける。
+        // 応答の途中で通信が切れるかアプリが終了すると、端末には直前のTokenしか残らないため
         validate(
-                !currentRefreshToken.isRevoked(),
+                !currentRefreshToken.isRevoked()
+                        || refreshTokenRepository.existsUnusedReplacement(currentRefreshToken.getId()),
                 AuthErrorCode.INVALID_REFRESH_TOKEN
         );
 
@@ -64,10 +67,12 @@ public class RefreshTokenService implements RefreshTokenUseCase {
         userRepository.lockForSessionUpdate(userId);
 
         // 既存のrefreshToken無効化。
-        // 条件付きUPDATEが1件を更新できた呼び出しだけが後続を発行できる（rotationの単一消費）。
-        // 同時リフレッシュやログアウト後の再利用は0件となりAUTH-003で弾く
+        // 条件付きUPDATEが1件を更新できた呼び出しだけが後続を発行できる。
+        // 再送のときは、届かなかった後続Tokenを代わりに失効させ、有効なTokenを1本に保つ。
+        // 後続を使った後や、ログアウト・ログイン・停止の後はどちらも0件となりAUTH-003で弾く
         validate(
-                refreshTokenRepository.revokeByToken(requestRefreshToken) == 1,
+                refreshTokenRepository.revokeByToken(requestRefreshToken) == 1
+                        || refreshTokenRepository.revokeUnusedReplacement(currentRefreshToken.getId()) == 1,
                 AuthErrorCode.INVALID_REFRESH_TOKEN
         );
 
@@ -85,7 +90,8 @@ public class RefreshTokenService implements RefreshTokenUseCase {
         RefreshToken newRefreshToken = RefreshToken.issue(
                 user.getId(),
                 newRefreshTokenValue,
-                jwtProvider.getRefreshTokenExpiresAt()
+                jwtProvider.getRefreshTokenExpiresAt(),
+                currentRefreshToken.getId()
         );
 
         // DB保存

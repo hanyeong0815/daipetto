@@ -352,7 +352,7 @@ Service層のモックテストだけでは検出できないため、null許容
 
 | 対象 | 対応 |
 | --- | --- |
-| Refresh Token消費 | `UPDATE ... WHERE token=? AND revoked=false`の更新件数が1件の呼び出しのみ後続発行を許可（0件はAUTH-003） |
+| Refresh Token消費 | `UPDATE ... WHERE token=? AND revoked=false`の更新件数が1件の呼び出しのみ後続発行を許可（0件はAUTH-003）。2026-12-25から、後続Tokenが未使用の間は再送も許可する（`docs/09` §3-5） |
 | ログイン／再発行／ログアウトの競合 | 3操作ともTokenを触る前に対象ユーザー行を`SELECT ... FOR NO KEY UPDATE`で排他取得し、ユーザー単位で直列化する（`09_Security_Design` §3-5） |
 | Refresh Token重複 | 発行ごとに`jti`（UUID）を付与 |
 | 重複作成 | 部分UNIQUE INDEXなどのDB制約を追加し、制約違反を業務エラーに変換する |

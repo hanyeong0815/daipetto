@@ -14,7 +14,17 @@ flutter build apk --release --dart-define=API_BASE_URL=https://...
 ```
 
 - 接続先の指定が無い debug ビルドは、Android が `http://10.0.2.2:8080`（エミュレーター）、iOS が `http://localhost:8080`
-- release ビルドは `API_BASE_URL` の指定が必須（https のみ）。署名鍵は未設定で、Android は debug 鍵で署名する
+- release ビルドは `API_BASE_URL` の指定が必須（https のみ）
+- Android のリリース署名は `android/key.properties` を置くと使う。無ければ debug 鍵で署名する（動作確認用。ストアには出せない）。鍵とこのファイルはコミットしない
+
+  ```properties
+  storeFile=C:/path/to/upload-keystore.jks
+  storePassword=...
+  keyAlias=upload
+  keyPassword=...
+  ```
+
+- アプリアイコンは Fluent Emoji（MIT）の犬の顔に、首輪の緑 `#00593B` の背景を付けたもの
 - Android はエミュレーター（API 34）で確認済み、実機は未確認。iOS は未ビルド（Mac と Xcode が必要）
 - go_router は 17 系に固定する（18 系は material_ui パッケージが別途必要で、無いと画面遷移アニメーションが失われる）
 

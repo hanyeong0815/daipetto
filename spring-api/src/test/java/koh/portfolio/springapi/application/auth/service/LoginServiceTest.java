@@ -77,7 +77,8 @@ class LoginServiceTest {
         RefreshToken savedRefreshToken = RefreshToken.issue(
                 user.getId(),
                 refreshTokenValue,
-                refreshTokenExpiresAt
+                refreshTokenExpiresAt,
+                null
         );
 
         when(userRepository.findByEmail("test@example.com"))

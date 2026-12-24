@@ -228,7 +228,7 @@
   "plannedDate": "예정일 {date}",
   "loadingVaccinations": "백신 접종 예정 불러오는 중",
   "noVaccinations": "백신 접종 예정이 없습니다.",
-  "healthLoadFailed": "건강 기록을 불러오지 못했습니다. {error}",
+  "healthLoadFailed": "건강 기록을 불러오지 못했습니다.\n{error}",
   "loadingHealth": "건강 기록 불러오는 중",
   "noHealthSummary": "아직 건강 기록이 없습니다.",
   "noChange": "지난번과 변화 없음",

@@ -366,7 +366,8 @@ class SessionController extends Notifier<SessionState> {
     try {
       await _store.write(tokens.refresh);
     } catch (_) {
-      // 保存できなくてもこの起動中は使える。次回起動時はログインし直しになる
+      // 保存できなくてもこの起動中は使える。次回起動時は、このTokenでさらに再発行していなければ、
+      // 保存済みの直前のTokenで続けられる（docs/09 §3-5）
     }
   }
 
@@ -391,6 +392,12 @@ class SessionController extends Notifier<SessionState> {
     // 古いセッションの要求に、新しいユーザーのトークンを付けて送らない
     if (_isStale(options)) return handler.reject(_staleError(options));
     final token = _accessToken;
+    // ログアウトの途中で、残っている画面の購読が取り直そうとしても送らない。
+    // Token なしで呼べるのは会員登録だけ（世代0は起動直後で、認証が要る画面はまだ無い）。
+    // エラーを返すと、消えていく画面に一瞬表示されるので、応答しないままにする
+    if (token == null && _generation > 0 && options.path != '/api/v1/users') {
+      return;
+    }
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
       options.extra[_tokenKey] = token;

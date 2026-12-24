@@ -122,7 +122,7 @@ go_router は 17 系に固定する。18 系は別パッケージの material_ui
 | Gradle | 9.3.1 |
 | Java（コンパイル対象） | 17 |
 
-Android SDK は Android Studio で導入する。平文HTTPは debug ビルドだけ許可する（`app/android/app/src/debug/AndroidManifest.xml`）。リリースの署名鍵は未設定で、現在は debug 鍵で署名する。
+Android SDK は Android Studio で導入する。平文HTTPは debug ビルドだけ許可する（`app/android/app/src/debug/AndroidManifest.xml`）。リリースの署名は `app/android/key.properties`（コミットしない）の鍵を使い、無ければ debug 鍵で署名する。鍵はまだ作っていない（`app/README.md`）。
 
 ---
 
@@ -223,7 +223,7 @@ spring-api/
 │   │                    # security (jwt / handler), scheduler, client/analysis（分析APIの呼び出し）
 │   └── presentation/{X}/ # Controller
 ├── src/main/resources/
-│   ├── db/migration/    # Flyway V1〜V18（§10-2）
+│   ├── db/migration/    # Flyway V1〜V19（§10-2）
 │   └── application*.yml # local / docker プロファイル
 └── build.gradle
 ```
@@ -504,9 +504,10 @@ V14__make_pet_gender_nullable.sql
 V16__remove_hospital_features.sql
 V17__hash_refresh_tokens.sql
 V18__erase_deleted_text.sql
+V19__add_refresh_token_replacement.sql
 ```
 
-新規は V19 以降。採番前に全ブランチの番号衝突を確認する。
+新規は V20 以降。採番前に全ブランチの番号衝突を確認する。
 
 ---
 

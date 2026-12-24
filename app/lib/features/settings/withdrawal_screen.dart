@@ -5,6 +5,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/session/session.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/bullet_text.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../auth/auth_form.dart';
 import '../auth/validators.dart';
@@ -97,21 +98,7 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
                       AppCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            heading(title),
-                            // 箇条書きは、折り返した行を記号の後ろにそろえる
-                            for (final line in body.split('\n'))
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(line.substring(0, 1)),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(line.substring(1).trim()),
-                                  ),
-                                ],
-                              ),
-                          ],
+                          children: [heading(title), BulletText(body)],
                         ),
                       ),
                     const SizedBox(height: Spacing.sm),

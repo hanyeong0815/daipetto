@@ -55,7 +55,8 @@ class RefreshTokenMapperTest {
                 "refresh-token",
                 expiresAt,
                 false,
-                now
+                now,
+                null
         );
 
         // when

@@ -50,7 +50,7 @@ presentation/{X}/ controllers
 6. Role checks via `@PreAuthorize("hasAuthority('ROLE_...')")`; SecurityConfig only guarantees `authenticated()`.
 7. Owner checks use `Preconditions.validate` (see `UpdatePetService`).
 8. State transitions are Domain methods that return a new instance (see `Vaccination.complete()`). Domain Lombok: `@Getter` and constructors only.
-9. Auth: access token 30 min, refresh token 14 days, rotated on every use, one active refresh token per user, stored in PostgreSQL as a SHA-256 hash only. Login, refresh, logout and suspension take the user row lock (`UserRepository.lockForSessionUpdate`) before touching tokens (docs/12 §3-11). Withdrawal, pet creation and deletion, health record creation, vaccination creation and reschedule, and the reminder job take the same lock; take it before pet, record or vaccination rows, and in ascending ID order when locking several users. Withdrawal anonymizes and keeps data (`users.deleted_at`, docs/06 §6). `JwtAuthenticationFilter` loads the user on every request, so suspension and role changes apply at once (docs/09 §3-5).
+9. Auth: access token 30 min, refresh token 14 days, rotated on every use (the previous token is accepted again only while its replacement is unused, docs/09 §3-5), one active refresh token per user, stored in PostgreSQL as a SHA-256 hash only. Login, refresh, logout and suspension take the user row lock (`UserRepository.lockForSessionUpdate`) before touching tokens (docs/12 §3-11). Withdrawal, pet creation and deletion, health record creation, vaccination creation and reschedule, and the reminder job take the same lock; take it before pet, record or vaccination rows, and in ascending ID order when locking several users. Withdrawal anonymizes and keeps data (`users.deleted_at`, docs/06 §6). `JwtAuthenticationFilter` loads the user on every request, so suspension and role changes apply at once (docs/09 §3-5).
 
 ## 4. API
 
@@ -131,7 +131,7 @@ Vaccination transitions are enforced in the Domain model; allowed transitions ar
 
 ## 10. Status
 
-- In progress: hospital features removed, Flutter app replaces the React web app (`.ai-collab/tasks/2026-12-23-app-refocus/`, user decision 2026-12-23).
+- Hospital features and the React web app are gone; the Flutter app is the only client (user decision 2026-12-23, `.ai-collab/tasks/2026-12-23-app-refocus/`). Only the iOS check on the user's MacBook is open.
 - **Practice gap (do not implement unless asked):** analysis `symptoms/summary`, both the FastAPI endpoint and the Spring relay (docs/07 §7-3).
 - Open work: TODO.md. History: `.ai-collab/tasks/`.
 

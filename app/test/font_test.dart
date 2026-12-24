@@ -15,45 +15,52 @@ import 'support.dart';
 void main() {
   // テストの既定フォントは字幅が違うので、同梱フォントで測る
   setUpAll(() async {
-    final loader = FontLoader('LINESeedJP');
-    for (final weight in ['Regular', 'Bold']) {
-      loader.addFont(
-        File('assets/fonts/LINESeedJP-$weight.ttf')
-            .readAsBytes()
-            .then(ByteData.sublistView),
-      );
+    for (final family in ['LINESeedJP', 'LINESeedKR']) {
+      final loader = FontLoader(family);
+      for (final weight in ['Regular', 'Bold']) {
+        loader.addFont(
+          File('assets/fonts/$family-$weight.ttf')
+              .readAsBytes()
+              .then(ByteData.sublistView),
+        );
+      }
+      await loader.load();
     }
-    await loader.load();
   });
 
-  testWidgets('文字サイズ2倍でも、日付選択の2桁の日付が欠けない', (tester) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
-    await tester.pumpWidget(
-      MaterialApp(theme: buildTheme(), home: const Scaffold()),
-    );
-    showDatePicker(
-      context: tester.element(find.byType(Scaffold)),
-      builder: datePickerBuilder,
-      initialDate: DateTime(2026, 12, 24),
-      // 今日のマスは枠の分だけ狭いので、幅の広い日を今日にして測る
-      currentDate: DateTime(2026, 12, 25),
-      firstDate: DateTime(2026),
-      lastDate: DateTime(2027),
-    );
-    await tester.pumpAndSettle();
-    for (var day = 10; day <= 31; day++) {
-      final text = tester.renderObject<RenderParagraph>(find.text('$day'));
-      expect(
-        text.getMaxIntrinsicWidth(double.infinity),
-        lessThanOrEqualTo(text.constraints.maxWidth),
-        reason: '$day',
+  for (final korean in [false, true]) {
+    testWidgets('文字サイズ2倍でも、日付選択の2桁の日付が欠けない（韓国語: $korean）', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light, korean),
+          home: const Scaffold(),
+        ),
       );
-    }
-  });
+      showDatePicker(
+        context: tester.element(find.byType(Scaffold)),
+        builder: datePickerBuilder,
+        initialDate: DateTime(2026, 12, 24),
+        // 今日のマスは枠の分だけ狭いので、幅の広い日を今日にして測る
+        currentDate: DateTime(2026, 12, 25),
+        firstDate: DateTime(2026),
+        lastDate: DateTime(2027),
+      );
+      await tester.pumpAndSettle();
+      for (var day = 10; day <= 31; day++) {
+        final text = tester.renderObject<RenderParagraph>(find.text('$day'));
+        expect(
+          text.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(text.constraints.maxWidth),
+          reason: '$day',
+        );
+      }
+    });
+  }
 
   testWidgets('設定のライセンス一覧に同梱フォントと絵が載る', (tester) async {
     app.registerAssetLicenses();
