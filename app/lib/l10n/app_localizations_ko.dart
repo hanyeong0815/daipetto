@@ -782,7 +782,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String healthLoadFailed(Object error) {
-    return '건강 기록을 불러오지 못했습니다. $error';
+    return '건강 기록을 불러오지 못했습니다.\n$error';
   }
 
   @override

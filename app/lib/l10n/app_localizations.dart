@@ -1477,7 +1477,7 @@ abstract class AppLocalizations {
   /// No description provided for @healthLoadFailed.
   ///
   /// In ja, this message translates to:
-  /// **'健康記録を読み込めませんでした。{error}'**
+  /// **'健康記録を読み込めませんでした。\n{error}'**
   String healthLoadFailed(Object error);
 
   /// No description provided for @loadingHealth.
