@@ -250,6 +250,7 @@ class _Entries extends ConsumerWidget {
       if (value.hasError && !value.isLoading) ...[
         Text(l10n.healthLoadFailed(errorMessage(l10n, value.error!))),
         TextButton(
+          style: inlineButtonStyle,
           onPressed: () => ref.invalidate(healthRecordsProvider(petId)),
           child: Text(l10n.retry),
         ),
@@ -313,6 +314,7 @@ class _UpcomingVaccinations extends ConsumerWidget {
           error: (_, _) => [
             Text(l10n.vaccinationsFetchFailed),
             TextButton(
+              style: inlineButtonStyle,
               onPressed: () => ref.invalidate(vaccinationsProvider(petId)),
               child: Text(l10n.retry),
             ),

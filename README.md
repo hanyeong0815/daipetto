@@ -4,6 +4,10 @@
 Flutter（Android / iOS）+ Spring Boot（業務API）+ FastAPI（分析API）のポートフォリオプロジェクトで、
 設計書（`docs/`、日本語13文書）と実装の整合を保ちながら開発しています。
 
+| ホーム | ペット詳細 | 分析 | ワクチン接種予定（ダークモード） |
+|---|---|---|---|
+| <img src="docs/images/app-home.png" width="200" alt="ホーム画面。接種予定とペットごとの体重"> | <img src="docs/images/app-detail.png" width="200" alt="ペット詳細画面"> | <img src="docs/images/app-analysis.png" width="200" alt="分析画面。健康スコアと体重の推移"> | <img src="docs/images/app-dark.png" width="200" alt="ダークモードのワクチン接種予定画面"> |
+
 ---
 
 ## 主な機能
@@ -206,7 +210,7 @@ node scripts/osv-scan.mjs                                # 依存ライブラリ
 
 - Android はエミュレーター（API 34）で主要操作を確認済みです。実機では未確認です
 - iOS はまだビルドしていません（Mac が必要）
-- リリース署名は未設定です
+- リリース署名は設定済みですが、署名鍵はまだ作っていません（それまでは debug 鍵で署名します。`app/README.md`）
 - 症状統計APIは練習用にあえて未実装です
 - 画像アップロード・ソーシャルログイン（方針未決定）、プッシュ通知、デプロイは未着手です
 

@@ -1,7 +1,7 @@
 # Task: visual redesign
 
 - Task ID: 2026-12-24-visual-redesign
-- Status: round 2 IN_REVIEW, PR #30 (round 1 was rejected by the user after trying it)
+- Status: CLOSED. Round 2 was tried and merged by the user (PR #30, 2026-12-24); round 1 was rejected after trying it
 - User request (2026-12-24): the terms and privacy buttons on sign-up are hard to see; selected type and gender chips are gray and look disabled; fonts and design look generic and nothing stands out
 - Branch: `feat/app/visual-redesign` from `feat/spring/erase-on-delete`
 

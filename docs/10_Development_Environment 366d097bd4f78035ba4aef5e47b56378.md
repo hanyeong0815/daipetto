@@ -122,7 +122,7 @@ go_router は 17 系に固定する。18 系は別パッケージの material_ui
 | Gradle | 9.3.1 |
 | Java（コンパイル対象） | 17 |
 
-Android SDK は Android Studio で導入する。平文HTTPは debug ビルドだけ許可する（`app/android/app/src/debug/AndroidManifest.xml`）。リリースの署名鍵は未設定で、現在は debug 鍵で署名する。
+Android SDK は Android Studio で導入する。平文HTTPは debug ビルドだけ許可する（`app/android/app/src/debug/AndroidManifest.xml`）。リリースの署名は `app/android/key.properties`（コミットしない）の鍵を使い、無ければ debug 鍵で署名する。鍵はまだ作っていない（`app/README.md`）。
 
 ---
 

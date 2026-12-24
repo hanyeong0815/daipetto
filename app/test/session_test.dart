@@ -359,6 +359,22 @@ void main() {
     expect(server.adapter.count('/a'), 0);
   });
 
+  test('ログアウト後は Token なしの要求を送らないが、会員登録はできる', () async {
+    final server = Server();
+    final (container, _) = await signedIn(server);
+    await container.read(sessionProvider.notifier).logout();
+    await settle();
+
+    final client = container.read(apiClientProvider);
+    var answered = false;
+    unawaited(client.get('/a', (d) => d).whenComplete(() => answered = true));
+    await settle();
+    expect(server.adapter.count('/a'), 0);
+    expect(answered, isFalse);
+    await client.post('/api/v1/users', (_) {});
+    expect(server.adapter.count('/api/v1/users'), 1);
+  });
+
   test('Access Token が期限切れのログアウトは1回だけ再発行して失効させ、保存しない', () async {
     final server = Server();
     final (container, store) = await signedIn(server);

@@ -782,7 +782,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String healthLoadFailed(Object error) {
-    return '健康記録を読み込めませんでした。$error';
+    return '健康記録を読み込めませんでした。\n$error';
   }
 
   @override
