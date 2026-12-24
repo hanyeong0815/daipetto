@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/session/session.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/l10n.dart';
 
 /// 設定。アカウントの情報、規約、退会。
 class SettingsScreen extends ConsumerWidget {
@@ -12,31 +13,32 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(sessionProvider.select((s) => s.user));
+    final l10n = context.l10n;
     Widget link(String label, String path) => ListTile(
       title: Text(label),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => context.push(path),
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('設定')),
+      appBar: AppBar(title: Text(l10n.settings)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
           children: [
-            const _Heading('アカウント'),
+            _Heading(l10n.account),
             ListTile(
-              title: const Text('メールアドレス'),
+              title: Text(l10n.email),
               subtitle: Text(user?.email ?? ''),
             ),
             ListTile(
-              title: const Text('ニックネーム'),
+              title: Text(l10n.nickname),
               subtitle: Text(user?.nickname ?? ''),
             ),
             const Divider(),
-            link('利用規約', '/terms'),
-            link('プライバシーポリシー', '/privacy'),
+            link(l10n.terms, '/terms'),
+            link(l10n.privacy, '/privacy'),
             const Divider(),
-            link('退会', '/settings/withdrawal'),
+            link(l10n.withdrawal, '/settings/withdrawal'),
           ],
         ),
       ),

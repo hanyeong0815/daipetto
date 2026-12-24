@@ -15,6 +15,7 @@ import '../notifications/notification_api.dart';
 import '../vaccinations/vaccination_api.dart';
 import 'pet_api.dart';
 import 'pet_format.dart';
+import '../../core/l10n.dart';
 
 class PetDetailScreen extends ConsumerStatefulWidget {
   const PetDetailScreen({super.key, required this.petId});
@@ -32,23 +33,23 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
   Future<void> _delete(Pet pet) async {
     final confirmed = await showConfirmDialog(
       context,
-      title: '${pet.name}を削除しますか？',
-      message: '削除したペットは元に戻せません。',
-      okLabel: '削除する',
+      title: context.l10n.deletePetTitle(pet.name),
+      message: context.l10n.deletePetMessage,
+      okLabel: context.l10n.deleteConfirmOk,
     );
     if (!confirmed || !mounted || _deleting) return;
     setState(() => _deleting = true);
     try {
       await ref.read(apiClientProvider).deletePet(widget.petId);
-      if (mounted) _backToList('ペットを削除しました。');
+      if (mounted) _backToList(context.l10n.petDeleted);
     } catch (e) {
       if (!mounted) return;
       final error = ApiException.from(e);
       if (error.status == 404 || error.status == 409) {
-        _backToList(error.message);
+        _backToList(error.message(context.l10n));
       } else {
         setState(() => _deleting = false);
-        showSnack(context, error.message);
+        showSnack(context, error.message(context.l10n));
       }
     }
   }
@@ -72,11 +73,11 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
       canPop: !_deleting,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(pet?.name ?? 'ペット詳細'),
+          title: Text(pet?.name ?? context.l10n.petDetail),
           actions: [
             if (pet != null)
               IconButton(
-                tooltip: 'ペット情報を編集',
+                tooltip: context.l10n.editPet,
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: _deleting
                     ? null
@@ -99,8 +100,9 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
   }
 
   Widget _content(Pet pet) {
+    final l10n = context.l10n;
     final birthDate = pet.birthDate;
-    final age = birthDate == null ? null : ageLabel(birthDate);
+    final age = birthDate == null ? null : ageLabel(l10n, birthDate);
     final weight = pet.weight;
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -113,26 +115,30 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final (label, value) in [
-                  ('名前', pet.name),
-                  ('種類', pet.type.label),
-                  ('品種', pet.breed),
-                  ('生年月日', birthDate),
-                  ('年齢', age),
+                  (l10n.name, pet.name),
+                  (l10n.petType, pet.type.label(l10n)),
+                  (l10n.breed, pet.breed),
+                  (l10n.birthDate, birthDate),
+                  (l10n.age, age),
                   (
-                    '性別',
-                    pet.gender?.label ?? (pet.rawGender == null ? null : '未設定'),
+                    l10n.gender,
+                    pet.gender?.label(l10n) ??
+                        (pet.rawGender == null ? null : l10n.unset),
                   ),
-                  ('体重', weight == null ? null : '${formatWeight(weight)} kg'),
-                  ('不妊手術', pet.neutered ? '済み' : '未実施'),
-                  ('マイクロチップ番号', pet.microchipNumber),
+                  (
+                    l10n.weight,
+                    weight == null ? null : '${formatWeight(weight)} kg',
+                  ),
+                  (l10n.neutering, pet.neutered ? l10n.done : l10n.notDone),
+                  (l10n.microchip, pet.microchipNumber),
                 ])
-                  _Field(label, value ?? '未登録'),
+                  _Field(label, value ?? l10n.notRegistered),
               ],
             ),
           ),
-          for (final (icon, label, path) in const [
-            (Icons.monitor_heart_outlined, '健康記録', 'health'),
-            (Icons.show_chart, '分析', 'analysis'),
+          for (final (icon, label, path) in [
+            (Icons.monitor_heart_outlined, l10n.healthRecords, 'health'),
+            (Icons.show_chart, l10n.analysis, 'analysis'),
           ])
             AppCard(
               onTap: () => context.push('/pets/${widget.petId}/$path'),
@@ -154,7 +160,7 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
             ),
             onPressed: _deleting ? null : () => _delete(pet),
             icon: const Icon(Icons.delete_outline),
-            label: Text(_deleting ? '削除中…' : 'このペットを削除'),
+            label: Text(_deleting ? l10n.deleting : l10n.deletePet),
           ),
         ],
       ),
@@ -194,15 +200,16 @@ class _UpcomingVaccinations extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final children = ref
         .watch(vaccinationsProvider(petId))
         .when<List<Widget>>(
-          loading: () => const [Text('読み込み中…')],
+          loading: () => [Text(l10n.loadingText)],
           error: (_, _) => [
-            const Text('ワクチン接種予定を取得できませんでした。'),
+            Text(l10n.vaccinationsFetchFailed),
             TextButton(
               onPressed: () => ref.invalidate(vaccinationsProvider(petId)),
-              child: const Text('再試行'),
+              child: Text(l10n.retry),
             ),
           ],
           data: (all) {
@@ -210,11 +217,14 @@ class _UpcomingVaccinations extends ConsumerWidget {
                 .where((v) => v.status == VaccinationStatus.scheduled)
                 .take(3);
             return [
-              if (upcoming.isEmpty) const Text('予定はありません。'),
+              if (upcoming.isEmpty) Text(l10n.noUpcoming),
               for (final v in upcoming)
                 Text(
-                  '${v.vaccineName}: ${v.scheduledDate}'
-                  '（${dueLabel(daysUntil(v.scheduledDate))}）',
+                  l10n.upcomingLine(
+                    v.vaccineName,
+                    v.scheduledDate,
+                    dueLabel(l10n, daysUntil(v.scheduledDate)),
+                  ),
                 ),
             ];
           },
@@ -230,7 +240,7 @@ class _UpcomingVaccinations extends ConsumerWidget {
               const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text(
-                  'ワクチン接種予定',
+                  l10n.vaccinationSchedule,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),

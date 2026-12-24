@@ -20,7 +20,8 @@ The app calls Spring only. Spring authenticates, checks ownership and relays ana
 | Target | Language |
 |---|---|
 | Replies to the user | Korean |
-| `docs/`, TODO.md, README, code comments (keep minimal), UI text, API error messages, `@DisplayName` | Japanese |
+| `docs/`, TODO.md, README, code comments (keep minimal), API error messages, `@DisplayName` | Japanese |
+| App UI text | Japanese (default) and Korean; every new text goes into both `app/lib/l10n/app_ja.arb` and `app_ko.arb` |
 | Code identifiers, test method names, commit messages, AGENTS.md, CLAUDE.md, `.ai-collab/` | English |
 
 ## 3. Spring architecture (fixed)

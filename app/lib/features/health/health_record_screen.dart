@@ -13,6 +13,7 @@ import '../analysis/analysis_api.dart';
 import '../pets/pet_format.dart';
 import 'health_record_api.dart';
 import 'record_form_page.dart';
+import '../../core/l10n.dart';
 
 /// 健康記録の変更後に取り直すもの。
 /// 画面を離れた後に書き込みが終わっても反映できるように、[ProviderContainer] で行う。
@@ -44,18 +45,18 @@ class _HealthRecordScreenState extends ConsumerState<HealthRecordScreen> {
   Future<void> _delete(HealthRecord record) async {
     final confirmed = await showConfirmDialog(
       context,
-      title: 'この記録を削除しますか？',
-      message: '${record.recordedDate} の記録を削除します。',
-      okLabel: '削除する',
+      title: context.l10n.deleteRecordTitle,
+      message: context.l10n.deleteRecordMessage(record.recordedDate),
+      okLabel: context.l10n.deleteConfirmOk,
     );
     if (!confirmed || !mounted || _busy) return;
     setState(() => _busy = true);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
       await ref.read(apiClientProvider).deleteHealthRecord(record.id);
-      if (mounted) showSnack(context, '記録を削除しました。');
+      if (mounted) showSnack(context, context.l10n.recordDeleted);
     } catch (e) {
-      if (mounted) showSnack(context, errorMessage(e));
+      if (mounted) showSnack(context, errorMessage(context.l10n, e));
     }
     _invalidate(container, widget.petId);
     if (!mounted) return;
@@ -83,18 +84,18 @@ class _HealthRecordScreenState extends ConsumerState<HealthRecordScreen> {
     Future<Object?> Function() onRefresh,
   ) {
     return Scaffold(
-      appBar: AppBar(title: const Text('健康記録')),
+      appBar: AppBar(title: Text(context.l10n.healthRecords)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openForm,
         icon: const Icon(Icons.add),
-        label: const Text('記録を追加'),
+        label: Text(context.l10n.addRecord),
       ),
       body: SafeArea(
         child: AsyncStateView(
           value: value,
           onRefresh: onRefresh,
           isEmpty: (records) => records.isEmpty,
-          emptyMessage: '健康記録はまだありません。\n「記録を追加」から登録できます。',
+          emptyMessage: context.l10n.noHealthRecords,
           builder: (records) => ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
             // 下の余白は追加ボタンに隠れないため
@@ -114,6 +115,7 @@ class _HealthRecordScreenState extends ConsumerState<HealthRecordScreen> {
 
   Widget _tile(HealthRecord record) {
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     return AppCard(
       key: ValueKey(record.id),
       child: Column(
@@ -125,12 +127,12 @@ class _HealthRecordScreenState extends ConsumerState<HealthRecordScreen> {
                 child: Text(record.recordedDate, style: text.titleMedium),
               ),
               IconButton(
-                tooltip: '${record.recordedDate}の記録を編集',
+                tooltip: l10n.editRecordOn(record.recordedDate),
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: _busy ? null : () => _openForm(record),
               ),
               IconButton(
-                tooltip: '${record.recordedDate}の記録を削除',
+                tooltip: l10n.deleteRecordOn(record.recordedDate),
                 icon: const Icon(Icons.delete_outline),
                 color: Theme.of(context).colorScheme.error,
                 onPressed: _busy ? null : () => _delete(record),
@@ -139,12 +141,13 @@ class _HealthRecordScreenState extends ConsumerState<HealthRecordScreen> {
           ),
           if (record.weight != null)
             Text(
-              '体重: ${formatWeight(record.weight!)} kg',
+              l10n.weightColon('${formatWeight(record.weight!)} kg'),
               style: text.bodyLarge,
             ),
           if (record.symptom?.isNotEmpty ?? false)
-            Text('症状: ${record.symptom}'),
-          if (record.memo?.isNotEmpty ?? false) Text('メモ: ${record.memo}'),
+            Text(l10n.symptomColon(record.symptom!)),
+          if (record.memo?.isNotEmpty ?? false)
+            Text(l10n.memoColon(record.memo!)),
         ],
       ),
     );
@@ -179,7 +182,7 @@ class _HealthRecordFormState extends ConsumerState<_HealthRecordForm> {
   late final _memo = TextEditingController(text: widget.record?.memo);
   late final List<String> _initialTexts;
   bool _busy = false;
-  String? _error;
+  LocalizedText? _error;
 
   List<String> get _texts => [_weight.text, _symptom.text, _memo.text];
 
@@ -204,13 +207,9 @@ class _HealthRecordFormState extends ConsumerState<_HealthRecordForm> {
   String? _validateWeight(String? value) {
     final input = (value ?? '').trim();
     if (input.isEmpty) {
-      return widget.record?.weight == null
-          ? null
-          : '保存済みの体重は削除できません。値を入力してください。';
+      return widget.record?.weight == null ? null : context.l10n.weightKeep;
     }
-    return parseWeight(input) != null
-        ? null
-        : '体重は0〜999.99（小数は2桁まで）の数値で入力してください。';
+    return parseWeight(input) != null ? null : context.l10n.weightRange;
   }
 
   Future<void> _pickDate() async {
@@ -230,7 +229,7 @@ class _HealthRecordFormState extends ConsumerState<_HealthRecordForm> {
         symptom.isEmpty &&
         memo.isEmpty &&
         record?.weight == null) {
-      setState(() => _error = '体重・症状・メモのいずれかを入力してください。');
+      setState(() => _error = (l10n) => l10n.recordNeedsValue);
       return;
     }
     setState(() {
@@ -254,7 +253,7 @@ class _HealthRecordFormState extends ConsumerState<_HealthRecordForm> {
       }
       _invalidate(container, widget.petId);
       if (!mounted) return;
-      showSnack(context, '記録を保存しました。');
+      showSnack(context, context.l10n.recordSaved);
       Navigator.pop(context);
     } catch (e) {
       final error = ApiException.from(e);
@@ -269,23 +268,29 @@ class _HealthRecordFormState extends ConsumerState<_HealthRecordForm> {
 
   @override
   Widget build(BuildContext context) => RecordFormPage(
-    title: widget.record == null ? '記録を追加' : '記録を編集',
+    title: widget.record == null
+        ? context.l10n.addRecord
+        : context.l10n.editRecord,
     formKey: _formKey,
     dirty: _dirty,
     busy: _busy,
-    error: _error,
-    submitLabel: '保存',
+    error: _error?.call(context.l10n),
+    submitLabel: context.l10n.save,
     onSubmit: _save,
     onChanged: () => setState(() {}),
     children: [
-      DateTile(label: '日付', date: _date, onTap: _busy ? null : _pickDate),
+      DateTile(
+        label: context.l10n.date,
+        date: _date,
+        onTap: _busy ? null : _pickDate,
+      ),
       const SizedBox(height: Spacing.sm),
       TextFormField(
         controller: _weight,
         validator: _validateWeight,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: const InputDecoration(
-          labelText: '体重（任意）',
+        decoration: InputDecoration(
+          labelText: context.l10n.weightOptional,
           suffixText: 'kg',
         ),
       ),
@@ -293,17 +298,17 @@ class _HealthRecordFormState extends ConsumerState<_HealthRecordForm> {
       TextFormField(
         controller: _symptom,
         validator: (v) =>
-            (v ?? '').trim().length > 255 ? '症状は255文字以内で入力してください。' : null,
-        decoration: const InputDecoration(labelText: '症状（任意）'),
+            (v ?? '').trim().length > 255 ? context.l10n.symptomTooLong : null,
+        decoration: InputDecoration(labelText: context.l10n.symptomOptional),
       ),
       const SizedBox(height: Spacing.md),
       TextFormField(
         controller: _memo,
         validator: (v) =>
-            (v ?? '').trim().length > 1000 ? 'メモは1000文字以内で入力してください。' : null,
+            (v ?? '').trim().length > 1000 ? context.l10n.memoTooLong : null,
         minLines: 3,
         maxLines: 8,
-        decoration: const InputDecoration(labelText: 'メモ（任意）'),
+        decoration: InputDecoration(labelText: context.l10n.memoOptional),
       ),
     ],
   );

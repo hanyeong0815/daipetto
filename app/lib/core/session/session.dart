@@ -8,6 +8,7 @@ import '../api/api_exception.dart';
 import '../config/app_config.dart';
 import 'token_store.dart';
 import 'user_profile.dart';
+import '../l10n.dart';
 
 enum SessionStatus {
   /// 起動時の復元中、またはログアウト処理中。
@@ -19,8 +20,11 @@ enum SessionStatus {
   offline,
 }
 
+/// サーバーの応答によらない、ログイン画面に出す知らせ。
+enum SessionNotice { expired, withdrawn }
+
 class SessionState {
-  const SessionState(this.status, this.generation, {this.user, this.message});
+  const SessionState(this.status, this.generation, {this.user, this.cause});
 
   final SessionStatus status;
 
@@ -28,8 +32,16 @@ class SessionState {
   final int generation;
   final UserProfile? user;
 
-  /// ログイン画面や再試行画面に出す説明。
-  final String? message;
+  /// ログイン画面や再試行画面に出す説明の元（[SessionNotice] か [ApiException]）。
+  /// 文言は持たず、表示の時点の言語で [message] から作る。
+  final Object? cause;
+
+  String? message(AppLocalizations l10n) => switch (cause) {
+    SessionNotice.expired => l10n.sessionExpired,
+    SessionNotice.withdrawn => l10n.withdrawalDone,
+    final ApiException error => error.message(l10n),
+    _ => null,
+  };
 }
 
 final apiBaseUrlProvider = Provider<String>((ref) => resolveApiBaseUrl());
@@ -62,8 +74,6 @@ class _StaleSession implements Exception {
 }
 
 class SessionController extends Notifier<SessionState> {
-  static const _expiredMessage = 'ログインの有効期限が切れました。もう一度ログインしてください。';
-  static const withdrawnMessage = '退会が完了しました。ご利用ありがとうございました。';
   static const _tokenKey = 'sessionToken';
   static const _retriedKey = 'retried';
 
@@ -163,7 +173,7 @@ class SessionController extends Notifier<SessionState> {
       generation,
     ).post('/api/v1/users/me/withdrawal', (_) {}, body: {'password': password});
     if (generation != _generation) return;
-    await _expire(withdrawnMessage);
+    await _expire(SessionNotice.withdrawn);
   }
 
   /// サーバー側の失効。セッションの状態や保存先には触れない。失敗は無視する。
@@ -257,7 +267,7 @@ class SessionController extends Notifier<SessionState> {
         state = SessionState(
           SessionStatus.offline,
           generation,
-          message: errorMessage(e),
+          cause: ApiException.from(e),
         );
       }
       return;
@@ -279,7 +289,7 @@ class SessionController extends Notifier<SessionState> {
       state = SessionState(
         SessionStatus.offline,
         generation,
-        message: errorMessage(e),
+        cause: ApiException.from(e),
       );
     }
   }
@@ -307,7 +317,7 @@ class SessionController extends Notifier<SessionState> {
       if (generation != _generation) throw const _StaleSession();
       // サーバーが拒否した場合だけログアウトする。通信断や 5xx ではトークンを残す
       if (_isRejection(e)) {
-        await _expire(e.code == 'AUTH-002' ? e.message : _expiredMessage);
+        await _expire(e.code == 'AUTH-002' ? e : SessionNotice.expired);
       }
       rethrow;
     } finally {
@@ -327,10 +337,10 @@ class SessionController extends Notifier<SessionState> {
         _parseTokens,
       );
 
-  Future<void> _expire(String message) async {
+  Future<void> _expire(Object cause) async {
     final generation = _newGeneration();
     _clearTokens();
-    state = SessionState(SessionStatus.signedOut, generation, message: message);
+    state = SessionState(SessionStatus.signedOut, generation, cause: cause);
     await _deleteStoredToken();
   }
 
@@ -374,7 +384,7 @@ class SessionController extends Notifier<SessionState> {
   DioException _staleError(RequestOptions options) => DioException(
     requestOptions: options,
     type: DioExceptionType.cancel,
-    error: const ApiException('ログイン状態が変わりました。'),
+    error: const ApiException.local(ApiFailure.sessionChanged),
   );
 
   void _onRequest(RequestOptions options, RequestInterceptorHandler handler) {

@@ -4,6 +4,7 @@ import 'package:daipetto/core/router/app_shell.dart';
 import 'package:daipetto/features/notifications/notification_api.dart';
 import 'package:daipetto/features/notifications/notifications_screen.dart';
 import 'package:dio/dio.dart';
+import 'package:daipetto/core/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +34,11 @@ Future<void> pump(
     ProviderScope(
       retry: (_, _) => null,
       overrides: fakeOverrides(adapter, MemoryTokenStore()),
-      child: const MaterialApp(home: NotificationsScreen()),
+      child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: NotificationsScreen(),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -226,7 +231,11 @@ void main() {
       ProviderScope(
         retry: (_, _) => null,
         overrides: fakeOverrides(adapter, MemoryTokenStore()),
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
       ),
     );
     await tester.pumpAndSettle();

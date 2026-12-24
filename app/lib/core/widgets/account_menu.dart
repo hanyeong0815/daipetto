@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../session/session.dart';
 import 'confirm_dialog.dart';
+import '../l10n.dart';
 
 /// AppBar の actions に置くアカウントメニュー（ユーザー管理・設定・ログアウト）。
 class AccountMenu extends ConsumerWidget {
@@ -15,7 +16,7 @@ class AccountMenu extends ConsumerWidget {
       sessionProvider.select((s) => s.user?.isSystemAdmin ?? false),
     );
     return PopupMenuButton<String>(
-      tooltip: 'アカウントメニュー',
+      tooltip: context.l10n.accountMenu,
       icon: const Icon(Icons.account_circle_outlined),
       onSelected: (value) async {
         if (value == 'users') {
@@ -29,16 +30,20 @@ class AccountMenu extends ConsumerWidget {
         final session = ref.read(sessionProvider.notifier);
         if (await showConfirmDialog(
           context,
-          title: 'ログアウトしますか？',
-          okLabel: 'ログアウト',
+          title: context.l10n.logoutTitle,
+          okLabel: context.l10n.logout,
         )) {
           await session.logout();
         }
       },
       itemBuilder: (context) => [
-        if (isAdmin) const PopupMenuItem(value: 'users', child: Text('ユーザー管理')),
-        const PopupMenuItem(value: 'settings', child: Text('設定')),
-        const PopupMenuItem(value: 'logout', child: Text('ログアウト')),
+        if (isAdmin)
+          PopupMenuItem(
+            value: 'users',
+            child: Text(context.l10n.userManagement),
+          ),
+        PopupMenuItem(value: 'settings', child: Text(context.l10n.settings)),
+        PopupMenuItem(value: 'logout', child: Text(context.l10n.logout)),
       ],
     );
   }

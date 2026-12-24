@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/session/session.dart';
+import '../../core/l10n.dart';
 
 class WeightPoint {
   const WeightPoint(this.date, this.weight);
@@ -43,15 +44,21 @@ class WeightTrend {
 }
 
 enum HealthGrade {
-  good('GOOD', '良好'),
-  caution('CAUTION', '注意'),
-  warning('WARNING', '要確認'),
-  noData('NO_DATA', 'データ不足');
+  good('GOOD'),
+  caution('CAUTION'),
+  warning('WARNING'),
+  noData('NO_DATA');
 
-  const HealthGrade(this.value, this.label);
+  const HealthGrade(this.value);
 
   final String value;
-  final String label;
+
+  String label(AppLocalizations l10n) => switch (this) {
+    good => l10n.gradeGood,
+    caution => l10n.gradeCaution,
+    warning => l10n.gradeWarning,
+    noData => l10n.gradeNoData,
+  };
 
   static HealthGrade fromValue(String? value) =>
       values.firstWhere((g) => g.value == value, orElse: () => noData);

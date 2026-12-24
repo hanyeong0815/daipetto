@@ -7,15 +7,16 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/async_state_view.dart';
 import 'pet_api.dart';
 import 'pet_format.dart';
+import '../../core/l10n.dart';
 
 class PetListScreen extends ConsumerWidget {
   const PetListScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('マイペット')),
+    appBar: AppBar(title: Text(context.l10n.myPets)),
     floatingActionButton: FloatingActionButton(
-      tooltip: 'ペット登録',
+      tooltip: context.l10n.petNewTitle,
       onPressed: () => context.push('/pets/new'),
       child: const Icon(Icons.add),
     ),
@@ -34,11 +35,11 @@ class PetListScreen extends ConsumerWidget {
           ),
           children: [
             if (pets.isEmpty) ...[
-              const Text('ペットが登録されていません。', textAlign: TextAlign.center),
+              Text(context.l10n.noPets, textAlign: TextAlign.center),
               const SizedBox(height: Spacing.md),
               FilledButton(
                 onPressed: () => context.push('/pets/new'),
-                child: const Text('ペットを登録する'),
+                child: Text(context.l10n.registerPet),
               ),
             ],
             for (final pet in pets) _PetCard(pet),
@@ -58,6 +59,7 @@ class _PetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final weight = pet.weight;
+    final l10n = context.l10n;
     return AppCard(
       onTap: () => context.push('/pets/${pet.id}'),
       child: Row(
@@ -68,11 +70,18 @@ class _PetCard extends StatelessWidget {
               children: [
                 Text(pet.name, style: text.titleMedium),
                 Text(
-                  [pet.type.label, pet.breed ?? '品種未登録'].join(' ・ '),
+                  [
+                    pet.type.label(l10n),
+                    pet.breed ?? l10n.breedUnregistered,
+                  ].join(' ${l10n.listSeparator} '),
                   style: text.bodyMedium,
                 ),
                 Text(
-                  '体重: ${weight == null ? '未登録' : '${formatWeight(weight)} kg'}',
+                  l10n.weightColon(
+                    weight == null
+                        ? l10n.notRegistered
+                        : '${formatWeight(weight)} kg',
+                  ),
                   style: text.bodyMedium,
                 ),
               ],

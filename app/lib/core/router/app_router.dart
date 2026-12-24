@@ -19,6 +19,7 @@ import '../../features/settings/withdrawal_screen.dart';
 import '../../features/vaccinations/vaccination_screen.dart';
 import '../session/session.dart';
 import 'app_shell.dart';
+import '../l10n.dart';
 
 // 詳細画面はタブの外（下部ナビの上）に開く。戻れるように `context.push` で遷移する
 final routerProvider = Provider<GoRouter>((ref) {
@@ -65,7 +66,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       body: Center(
         child: FilledButton(
           onPressed: () => context.go('/home'),
-          child: const Text('ホームへ戻る'),
+          child: Text(context.l10n.backToHome),
         ),
       ),
     ),

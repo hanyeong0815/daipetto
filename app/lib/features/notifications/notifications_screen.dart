@@ -11,6 +11,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/async_state_view.dart';
 import '../../core/widgets/snack.dart';
 import 'notification_api.dart';
+import '../../core/l10n.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -81,7 +82,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (!mounted) return;
     setState(() => _markingAll = false);
     if (failed > 0) {
-      showSnack(context, '$failed件を既読にできませんでした。${errorMessage(error!)}');
+      showSnack(
+        context,
+        context.l10n.markAllFailed(failed, errorMessage(context.l10n, error!)),
+      );
     }
     ref.invalidate(notificationsProvider);
   }
@@ -96,7 +100,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     } catch (e) {
       _sent.remove(id);
       if (!mounted) return;
-      showSnack(context, errorMessage(e));
+      showSnack(context, errorMessage(context.l10n, e));
       if (const [403, 404].contains(ApiException.from(e).status)) {
         ref.invalidate(notificationsProvider);
       }
@@ -114,7 +118,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       value: value,
       onRefresh: () => ref.refresh(notificationsProvider.future),
       isEmpty: (list) => list.isEmpty,
-      emptyMessage: '通知はありません。ワクチン接種の予定日が近づくと、ここに届きます。',
+      emptyMessage: context.l10n.noNotifications,
       builder: (list) => ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(Spacing.md),
@@ -123,6 +127,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           final n = list[index];
           final unread = !n.isRead && !_read.contains(n.id);
           final theme = Theme.of(context);
+          final text = localizedNotification(context.l10n, n);
           return AppCard(
             onTap: unread ? () => _markRead(n.id) : null,
             child: Column(
@@ -137,16 +142,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         color: theme.colorScheme.primary,
                       ),
                       const SizedBox(width: Spacing.xs),
-                      Text('未読', style: theme.textTheme.labelLarge),
+                      Text(
+                        context.l10n.unread,
+                        style: theme.textTheme.labelLarge,
+                      ),
                     ],
                   ),
                 Text(
-                  n.title,
+                  text.title,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: unread ? FontWeight.bold : FontWeight.normal,
                   ),
                 ),
-                Text(n.message),
+                Text(text.message),
                 const SizedBox(height: Spacing.xs),
                 Text(
                   formatDateTimeJst(n.createdAt),
@@ -160,11 +168,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     );
     return Scaffold(
       appBar: AppBar(
-        title: const Text('通知'),
+        title: Text(context.l10n.notifications),
         actions: [
           if (unreadIds.isNotEmpty)
             IconButton(
-              tooltip: 'すべて既読にする',
+              tooltip: context.l10n.markAllRead,
               icon: const Icon(Icons.done_all),
               onPressed: _markingAll ? null : () => _markAll(unreadIds),
             ),

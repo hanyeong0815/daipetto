@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/session/session.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/l10n.dart';
 
 /// 起動時の復元中と、通信できないときの再試行画面。
 class SplashScreen extends ConsumerWidget {
@@ -16,21 +17,24 @@ class SplashScreen extends ConsumerWidget {
       body: SafeArea(
         child: Center(
           child: state.status != SessionStatus.offline
-              ? const CircularProgressIndicator(semanticsLabel: '読み込み中')
+              ? CircularProgressIndicator(semanticsLabel: context.l10n.loading)
               : SingleChildScrollView(
                   padding: const EdgeInsets.all(Spacing.lg),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(state.message ?? '', textAlign: TextAlign.center),
+                      Text(
+                        state.message(context.l10n) ?? '',
+                        textAlign: TextAlign.center,
+                      ),
                       const SizedBox(height: Spacing.md),
                       FilledButton(
                         onPressed: session.retry,
-                        child: const Text('再試行'),
+                        child: Text(context.l10n.retry),
                       ),
                       TextButton(
                         onPressed: session.logout,
-                        child: const Text('ログアウト'),
+                        child: Text(context.l10n.logout),
                       ),
                     ],
                   ),

@@ -4,6 +4,7 @@ import 'package:daipetto/app.dart';
 import 'package:daipetto/core/api/api_exception.dart';
 import 'package:daipetto/core/widgets/async_state_view.dart';
 import 'package:dio/dio.dart';
+import 'package:daipetto/core/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -188,6 +189,8 @@ void main() {
       ProviderScope(
         retry: (_, _) => null,
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: Consumer(
               builder: (context, ref, _) {
@@ -230,6 +233,8 @@ void main() {
     for (final status in [403, 404]) {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: AsyncStateView(
             value: AsyncError<String>(
               ApiException('表示できません。', status: status),

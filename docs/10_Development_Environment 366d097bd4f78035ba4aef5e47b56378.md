@@ -99,7 +99,8 @@ flowchart TB
 | go_router | 17.5.0（`^17.0.0`） | ルーティング |
 | dio | 5.11.1 | HTTP通信（JWT自動付与・再発行） |
 | flutter_secure_storage | 11.2.0 | Refresh Token の保存 |
-| flutter_localizations | SDK同梱 | 日本語のUI部品 |
+| flutter_localizations | SDK同梱 | 日本語・韓国語のUI部品 |
+| intl | 0.20.3 | 翻訳ファイル（`app/lib/l10n/`）から生成したコードが使用 |
 | flutter_lints | 6.0.0 | 静的解析 |
 
 バージョンは `app/pubspec.lock` の値。

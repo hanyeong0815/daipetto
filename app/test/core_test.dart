@@ -9,6 +9,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support.dart' show ja;
+
 void main() {
   group('JST', () {
     test('15:00 UTC で日本の日付が変わる', () {
@@ -136,6 +138,7 @@ void main() {
     final request = RequestOptions(path: '/a');
     expect(
       errorMessage(
+        ja,
         DioException.receiveTimeout(
           timeout: const Duration(seconds: 10),
           requestOptions: request,
@@ -145,6 +148,7 @@ void main() {
     );
     expect(
       errorMessage(
+        ja,
         DioException.connectionError(requestOptions: request, reason: 'x'),
       ),
       contains('接続できません'),
@@ -166,25 +170,25 @@ void main() {
     );
     expect(error.code, isNull);
     expect(error.status, 403);
-    expect(error.message, isNotEmpty);
+    expect(error.message(ja), isNotEmpty);
   });
 
   test('登録の入力条件はサーバーと同じ', () {
-    expect(validateEmail('a@b'), isNull);
-    expect(validateEmail('ab'), isNotNull);
-    expect(validateEmail('${'a' * 249}@x.com'), isNull);
-    expect(validateEmail('${'a' * 250}@x.com'), isNotNull);
-    expect(validateNewPassword('abcde12'), isNotNull);
-    expect(validateNewPassword('abcdef12'), isNull);
-    expect(validateNewPassword('abcdefgh'), isNotNull);
-    expect(validateNewPassword('12345678'), isNotNull);
-    expect(validateNewPassword('a1' * 36), isNull);
-    expect(validateNewPassword('${'a1' * 36}a'), isNotNull);
-    expect(validateNewPassword('${'あ' * 23}a12'), isNull);
-    expect(validateNewPassword('${'あ' * 24}a1'), isNotNull);
-    expect(validateLoginPassword('x'), isNull);
-    expect(validateNickname('  '), isNotNull);
-    expect(validateNickname('a' * 50), isNull);
-    expect(validateNickname('a' * 51), isNotNull);
+    expect(validateEmail(ja, 'a@b'), isNull);
+    expect(validateEmail(ja, 'ab'), isNotNull);
+    expect(validateEmail(ja, '${'a' * 249}@x.com'), isNull);
+    expect(validateEmail(ja, '${'a' * 250}@x.com'), isNotNull);
+    expect(validateNewPassword(ja, 'abcde12'), isNotNull);
+    expect(validateNewPassword(ja, 'abcdef12'), isNull);
+    expect(validateNewPassword(ja, 'abcdefgh'), isNotNull);
+    expect(validateNewPassword(ja, '12345678'), isNotNull);
+    expect(validateNewPassword(ja, 'a1' * 36), isNull);
+    expect(validateNewPassword(ja, '${'a1' * 36}a'), isNotNull);
+    expect(validateNewPassword(ja, '${'あ' * 23}a12'), isNull);
+    expect(validateNewPassword(ja, '${'あ' * 24}a1'), isNotNull);
+    expect(validateLoginPassword(ja, 'x'), isNull);
+    expect(validateNickname(ja, '  '), isNotNull);
+    expect(validateNickname(ja, 'a' * 50), isNull);
+    expect(validateNickname(ja, 'a' * 51), isNotNull);
   });
 }

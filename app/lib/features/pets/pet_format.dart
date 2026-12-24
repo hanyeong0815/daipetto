@@ -1,4 +1,5 @@
 import '../../core/date/jst.dart';
+import '../../core/l10n.dart';
 
 /// 全角の数字と小数点を半角にする。
 String toHalfWidth(String value) => value
@@ -23,7 +24,7 @@ String formatWeight(double weight) {
 }
 
 /// 日本時間の今日時点の年齢。未来の日付は null。
-String? ageLabel(String birthDate, {DateTime? now}) {
+String? ageLabel(AppLocalizations l10n, String birthDate, {DateTime? now}) {
   final birth = parseDate(birthDate);
   final today = todayJst(now: now);
   final months =
@@ -32,7 +33,8 @@ String? ageLabel(String birthDate, {DateTime? now}) {
       birth.month -
       (today.day < birth.day ? 1 : 0);
   if (months < 0) return null;
-  if (months < 12) return '$monthsか月';
+  if (months < 12) return l10n.ageMonths(months);
+  final years = months ~/ 12;
   final rest = months % 12;
-  return '${months ~/ 12}歳${rest == 0 ? '' : '$restか月'}';
+  return rest == 0 ? l10n.ageYears(years) : l10n.ageYearsMonths(years, rest);
 }

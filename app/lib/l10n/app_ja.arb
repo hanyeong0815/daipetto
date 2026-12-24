@@ -1,0 +1,628 @@
+{
+  "@@locale": "ja",
+  "retry": "再試行",
+  "retrying": "再試行しています…",
+  "loading": "読み込み中",
+  "loadingText": "読み込み中…",
+  "loadingSection": "{title}を読み込み中",
+  "@loadingSection": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "noData": "データがありません。",
+  "cancel": "キャンセル",
+  "close": "閉じる",
+  "sending": "送信中",
+  "sendingText": "送信中…",
+  "processing": "処理中",
+  "save": "保存",
+  "delete": "削除",
+  "deleteConfirmOk": "削除する",
+  "discardTitle": "入力内容を破棄しますか？",
+  "discardOk": "破棄する",
+  "listSeparator": "・",
+  "unset": "未設定",
+  "notRegistered": "未登録",
+  "backToHome": "ホームへ戻る",
+  "prev": "前へ",
+  "next": "次へ",
+  "navHome": "ホーム",
+  "navPets": "ペット",
+  "notifications": "通知",
+  "accountMenu": "アカウントメニュー",
+  "userManagement": "ユーザー管理",
+  "settings": "設定",
+  "logout": "ログアウト",
+  "logoutTitle": "ログアウトしますか？",
+  "sessionExpired": "ログインの有効期限が切れました。もう一度ログインしてください。",
+  "withdrawalDone": "退会が完了しました。ご利用ありがとうございました。",
+  "errorSessionChanged": "ログイン状態が変わりました。",
+  "errorTimeout": "通信がタイムアウトしました。時間をおいて再度お試しください。",
+  "errorConnection": "サーバーに接続できません。通信環境を確認してください。",
+  "errorUnreadable": "サーバーの応答を読み取れませんでした。",
+  "errorUnknown": "エラーが発生しました。時間をおいて再度お試しください。",
+  "serverAuth001": "認証に失敗しました。",
+  "serverAuth002": "利用停止中のアカウントです。",
+  "serverAuth003": "無効なRefresh Tokenです。",
+  "serverAuth004": "期限切れのRefresh Tokenです。",
+  "serverAuth005": "アクセス権限がありません。",
+  "serverAuth006": "サポートされていないTokenです。",
+  "serverAuth007": "試行回数が多すぎます。1分ほど待ってから再度お試しください。",
+  "serverAuth999": "認証関連エラーです。",
+  "serverUser001": "既に登録済みのメールアドレスです。",
+  "checkInput": "入力内容を確認してください。",
+  "serverUser003": "存在しないユーザーです。",
+  "serverUser005": "自分自身のアカウントの状態・権限は変更できません。",
+  "serverUser006": "パスワードが正しくありません。",
+  "serverUser007": "システム管理者は退会できません。権限を変更してから退会してください。",
+  "serverUser999": "ユーザー関連エラーです。",
+  "serverPet001": "存在しないペットです。",
+  "serverPet002": "飼い主が異なります。",
+  "serverPet999": "ペット関連エラーです。",
+  "serverHealth001": "存在しない健康記録です。",
+  "serverNotOwnedPet": "存在しないペット、または他のユーザーのペットです。",
+  "serverHealth999": "健康記録関連エラーです。",
+  "serverNotification001": "存在しない通知です。",
+  "serverNotification002": "通知の受信者本人ではありません。",
+  "serverNotification999": "通知関連エラーです。",
+  "serverVaccination001": "存在しないワクチン接種予定です。",
+  "serverVaccination003": "現在の状態では変更できません。",
+  "serverVaccination999": "ワクチン接種関連エラーです。",
+  "serverAnalysis002": "期間の指定が不正です。",
+  "serverAnalysis003": "分析サービスを利用できません。時間をおいて再度お試しください。",
+  "serverAnalysis999": "分析関連エラーです。",
+  "serverCommon001": "存在しないURLです。",
+  "serverCommon002": "許可されていないHTTPメソッドです。",
+  "serverCommon003": "対応していないContent-Typeです。",
+  "serverServer001": "サーバーでエラーが発生しました。時間をおいて再度お試しください。",
+  "emailRequired": "メールアドレスを入力してください。",
+  "emailFormat": "メールアドレス形式で入力してください。",
+  "emailTooLong": "メールアドレスは255文字以内で入力してください。",
+  "passwordRequired": "パスワードを入力してください。",
+  "passwordLength": "パスワードは8文字以上100文字以内で入力してください。",
+  "passwordLettersDigits": "パスワードは英字と数字の両方を含めてください。",
+  "passwordTooLong": "パスワードは72バイト以内で入力してください。",
+  "passwordMismatch": "パスワードが一致しません。",
+  "nicknameRequired": "ニックネームを入力してください。",
+  "nicknameTooLong": "ニックネームは50文字以内で入力してください。",
+  "tagline": "大事なペットをもっと大切に。",
+  "email": "メールアドレス",
+  "password": "パスワード",
+  "passwordConfirm": "パスワード確認",
+  "passwordHelper": "英字と数字を含む8文字以上",
+  "showPassword": "パスワードを表示",
+  "hidePassword": "パスワードを隠す",
+  "nickname": "ニックネーム",
+  "login": "ログイン",
+  "loginFailed": "メールアドレスまたはパスワードが正しくありません。",
+  "toRegister": "アカウントをお持ちでない方は会員登録",
+  "agreeRequired": "必須項目に同意してください。",
+  "registered": "会員登録が完了しました。ログインしてください。",
+  "agreeTerms": "利用規約への同意（必須）",
+  "readTerms": "利用規約を読む",
+  "agreePrivacy": "プライバシーポリシーへの同意（必須）",
+  "readPrivacy": "プライバシーポリシーを読む",
+  "registerSubmit": "会員登録を完了する",
+  "backToLogin": "ログインに戻る",
+  "terms": "利用規約",
+  "privacy": "プライバシーポリシー",
+  "account": "アカウント",
+  "withdrawal": "退会",
+  "withdrawalUnknown": "通信できず、退会できたか確認できませんでした。時間をおいてアプリを開き直し、ログインできるか確認してください。",
+  "withdrawalConfirmTitle": "退会しますか？",
+  "withdrawalIrreversible": "退会は取り消せません。",
+  "withdrawalOk": "退会する",
+  "withdrawalErasedHeading": "消える情報",
+  "withdrawalErased": "・メールアドレス、ニックネーム、パスワード\n・ペットの名前、マイクロチップ番号\n・健康記録の症状とメモ\n・通知",
+  "withdrawalKeptHeading": "あなたと結び付かない形で残る情報",
+  "withdrawalKept": "・ペットの種類、品種、生年月日、性別、体重、不妊・去勢手術の有無\n・健康記録の日付と体重\n・ワクチン接種の記録",
+  "withdrawalAdmin": "システム管理者は退会できません。先に、ほかの管理者に権限を一般ユーザーへ変更してもらってください。変更後は、もう一度ログインしてください。",
+  "roleUser": "一般ユーザー",
+  "roleAdmin": "システム管理者",
+  "statusSuspended": "停止中",
+  "statusActive": "利用中",
+  "adminTarget": "対象：{nickname}（{email}）",
+  "@adminTarget": {
+    "placeholders": {
+      "nickname": {},
+      "email": {}
+    }
+  },
+  "filter": "絞り込み",
+  "filterRole": "権限",
+  "filterStatus": "状態",
+  "allRoles": "すべての権限",
+  "allStatuses": "すべての状態",
+  "adminSearch": "メール・ニックネーム",
+  "clearRoleFilter": "権限の絞り込みを解除",
+  "clearStatusFilter": "状態の絞り込みを解除",
+  "noUsers": "該当するユーザーはいません。",
+  "userCount": "該当 {count}名",
+  "@userCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "selfName": "{nickname}（自分）",
+  "@selfName": {
+    "placeholders": {
+      "nickname": {}
+    }
+  },
+  "roleAndStatus": "{role}・{status}",
+  "@roleAndStatus": {
+    "placeholders": {
+      "role": {},
+      "status": {}
+    }
+  },
+  "registeredOn": "登録日 {date}",
+  "@registeredOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "userActions": "{nickname}の操作",
+  "@userActions": {
+    "placeholders": {
+      "nickname": {}
+    }
+  },
+  "activateTitle": "停止を解除しますか？",
+  "suspendTitle": "アカウントを停止しますか？",
+  "activateOk": "停止解除",
+  "suspendOk": "停止する",
+  "activated": "停止を解除しました。",
+  "suspended": "アカウントを停止しました。",
+  "activateMenu": "停止を解除",
+  "suspendMenu": "アカウントを停止",
+  "changeRoleTitle": "権限を「{role}」に変更しますか？",
+  "@changeRoleTitle": {
+    "placeholders": {
+      "role": {}
+    }
+  },
+  "changeRoleOk": "変更する",
+  "roleChanged": "権限を変更しました。",
+  "changeRoleMenu": "{role}に変更",
+  "@changeRoleMenu": {
+    "placeholders": {
+      "role": {}
+    }
+  },
+  "markAllFailed": "{count}件を既読にできませんでした。{error}",
+  "@markAllFailed": {
+    "placeholders": {
+      "count": {},
+      "error": {}
+    }
+  },
+  "noNotifications": "通知はありません。ワクチン接種の予定日が近づくと、ここに届きます。",
+  "unread": "未読",
+  "markAllRead": "すべて既読にする",
+  "reminderTitle": "ワクチン接種予定",
+  "reminderMessage": "{pet}の{vaccine}接種予定日（{date}）が近づいています。",
+  "@reminderMessage": {
+    "placeholders": {
+      "pet": {},
+      "vaccine": {},
+      "date": {}
+    }
+  },
+  "analysis": "分析",
+  "analysisDisclaimer": "記録をもとにした参考値です。医学的な診断ではありません。気になる症状は獣医師に相談してください。",
+  "weightTrend": "体重の推移",
+  "healthScore": "健康スコア",
+  "vaccinationSchedule": "ワクチン接種予定",
+  "noWeightData": "体重の記録がまだありません。",
+  "addHealthRecord": "健康記録を追加する",
+  "latestWeight": "最新 {weight}",
+  "@latestWeight": {
+    "placeholders": {
+      "weight": {}
+    }
+  },
+  "weightChange": "最初の記録からの変化 {change}",
+  "@weightChange": {
+    "placeholders": {
+      "change": {}
+    }
+  },
+  "rateUnavailable": "変化率は計算できません",
+  "changeRate": "変化率 {rate}%",
+  "@changeRate": {
+    "placeholders": {
+      "rate": {}
+    }
+  },
+  "recordList": "記録の一覧（{count}件）",
+  "@recordList": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "dateAndWeight": "{date}　{weight}",
+  "@dateAndWeight": {
+    "placeholders": {
+      "date": {},
+      "weight": {}
+    }
+  },
+  "gradeGood": "良好",
+  "gradeCaution": "注意",
+  "gradeWarning": "要確認",
+  "gradeNoData": "データ不足",
+  "scorePoints": "{score} / 100点",
+  "@scorePoints": {
+    "placeholders": {
+      "score": {}
+    }
+  },
+  "gradeLine": "評価：{grade}",
+  "@gradeLine": {
+    "placeholders": {
+      "grade": {}
+    }
+  },
+  "periodLine": "対象期間 {from} 〜 {to}",
+  "@periodLine": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "noScore": "直近30日の健康記録がないため、スコアを計算できません。",
+  "factorWeight": "体重の変化",
+  "factorWeightResult": "期間内の最初と最後の体重の差は {value}% です。",
+  "@factorWeightResult": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "factorWeightSkipped": "期間内の体重の記録が2日分未満などのため、評価していません。",
+  "factorWeightRule": "5%以上の増減で15点、10%以上で30点を引きます。",
+  "factorSymptom": "症状の頻度",
+  "factorSymptomResult": "症状を記録した日は {value}日です。",
+  "@factorSymptomResult": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "factorSymptomSkipped": "期間内の健康記録がないため、評価していません。",
+  "factorSymptomRule": "1日につき10点（最大40点）を引きます。",
+  "factorOther": "その他の項目",
+  "factorSkipped": "評価していません。",
+  "noPenalty": "減点なし",
+  "penalty": "減点 {points}点",
+  "@penalty": {
+    "placeholders": {
+      "points": {}
+    }
+  },
+  "noVaccinationHistory": "ワクチン接種予定や接種の履歴がまだありません。",
+  "addVaccinationSchedule": "ワクチン接種予定を登録する",
+  "scheduledOn": "予定（登録済み） {date}",
+  "@scheduledOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "recommendedOn": "推奨（前回の接種の1年後） {date}",
+  "@recommendedOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "overdueLine": "期限超過：{due}",
+  "@overdueLine": {
+    "placeholders": {
+      "due": {}
+    }
+  },
+  "lastCompleted": "前回の接種日 {date}",
+  "@lastCompleted": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "chartLabel": "体重の推移グラフ。{count}件、{firstDate}から{lastDate}まで。最初は{first}、最新は{latest}、最小{min}、最大{max}。",
+  "@chartLabel": {
+    "placeholders": {
+      "count": {},
+      "firstDate": {},
+      "lastDate": {},
+      "first": {},
+      "latest": {},
+      "min": {},
+      "max": {}
+    }
+  },
+  "daysOverdue": "{days}日超過",
+  "@daysOverdue": {
+    "placeholders": {
+      "days": {}
+    }
+  },
+  "today": "今日",
+  "daysLeft": "あと{days}日",
+  "@daysLeft": {
+    "placeholders": {
+      "days": {}
+    }
+  },
+  "healthRecords": "健康記録",
+  "addRecord": "記録を追加",
+  "editRecord": "記録を編集",
+  "deleteRecordTitle": "この記録を削除しますか？",
+  "deleteRecordMessage": "{date} の記録を削除します。",
+  "@deleteRecordMessage": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "recordDeleted": "記録を削除しました。",
+  "noHealthRecords": "健康記録はまだありません。\n「記録を追加」から登録できます。",
+  "editRecordOn": "{date}の記録を編集",
+  "@editRecordOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "deleteRecordOn": "{date}の記録を削除",
+  "@deleteRecordOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "weightColon": "体重: {weight}",
+  "@weightColon": {
+    "placeholders": {
+      "weight": {}
+    }
+  },
+  "symptomColon": "症状: {symptom}",
+  "@symptomColon": {
+    "placeholders": {
+      "symptom": {}
+    }
+  },
+  "memoColon": "メモ: {memo}",
+  "@memoColon": {
+    "placeholders": {
+      "memo": {}
+    }
+  },
+  "weightKeep": "保存済みの体重は削除できません。値を入力してください。",
+  "weightRange": "体重は0〜999.99（小数は2桁まで）の数値で入力してください。",
+  "recordNeedsValue": "体重・症状・メモのいずれかを入力してください。",
+  "recordSaved": "記録を保存しました。",
+  "date": "日付",
+  "weightOptional": "体重（任意）",
+  "symptomOptional": "症状（任意）",
+  "memoOptional": "メモ（任意）",
+  "symptomTooLong": "症状は255文字以内で入力してください。",
+  "memoTooLong": "メモは1000文字以内で入力してください。",
+  "pickDate": "日付を選ぶ",
+  "greeting": "こんにちは、{name}さん！",
+  "@greeting": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "ownerFallback": "飼い主",
+  "appIntro": "Daipettoは、ペットの健康記録とワクチン接種の予定をまとめて管理するアプリです。",
+  "registerPet": "ペットを登録する",
+  "healthSummaryHeading": "健康の記録",
+  "myPets": "マイペット",
+  "vaccinationsPartialFailure": "一部のワクチン接種予定を読み込めませんでした。",
+  "petVaccine": "{pet}：{vaccine}",
+  "@petVaccine": {
+    "placeholders": {
+      "pet": {},
+      "vaccine": {}
+    }
+  },
+  "plannedDate": "予定日 {date}",
+  "@plannedDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "loadingVaccinations": "ワクチン接種予定を読み込み中",
+  "noVaccinations": "ワクチン接種予定はありません。",
+  "showMorePets": "残り{count}匹の記録を表示",
+  "@showMorePets": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "healthLoadFailed": "健康記録を読み込めませんでした。{error}",
+  "@healthLoadFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "loadingHealth": "健康記録を読み込み中",
+  "noHealthSummary": "健康記録はまだありません。",
+  "noChange": "前回から変化なし",
+  "weightDiff": "前回より {diff}",
+  "@weightDiff": {
+    "placeholders": {
+      "diff": {}
+    }
+  },
+  "noWeightRecord": "体重の記録はまだありません。",
+  "weightOn": "体重 {weight}（{date}）",
+  "@weightOn": {
+    "placeholders": {
+      "weight": {},
+      "date": {}
+    }
+  },
+  "symptomOn": "症状 {symptom}（{date}）",
+  "@symptomOn": {
+    "placeholders": {
+      "symptom": {},
+      "date": {}
+    }
+  },
+  "unreadLoadFailed": "通知を読み込めませんでした。{error}（タップで再試行）",
+  "@unreadLoadFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "checkingNotifications": "通知を確認中…",
+  "unreadCount": "未読の通知 {count}件",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "typeDog": "犬",
+  "typeCat": "猫",
+  "typeRabbit": "うさぎ",
+  "typeHamster": "ハムスター",
+  "typeBird": "鳥",
+  "typeOther": "その他",
+  "male": "オス",
+  "female": "メス",
+  "petDetail": "ペット詳細",
+  "editPet": "ペット情報を編集",
+  "deletePetTitle": "{name}を削除しますか？",
+  "@deletePetTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "deletePetMessage": "削除したペットは元に戻せません。",
+  "petDeleted": "ペットを削除しました。",
+  "name": "名前",
+  "petType": "種類",
+  "breed": "品種",
+  "birthDate": "生年月日",
+  "age": "年齢",
+  "gender": "性別",
+  "weight": "体重",
+  "neutering": "不妊手術",
+  "done": "済み",
+  "notDone": "未実施",
+  "microchip": "マイクロチップ番号",
+  "deleting": "削除中…",
+  "deletePet": "このペットを削除",
+  "vaccinationsFetchFailed": "ワクチン接種予定を取得できませんでした。",
+  "noUpcoming": "予定はありません。",
+  "upcomingLine": "{vaccine}: {date}（{due}）",
+  "@upcomingLine": {
+    "placeholders": {
+      "vaccine": {},
+      "date": {},
+      "due": {}
+    }
+  },
+  "unsupportedValue": "登録済みの値はこのアプリで未対応です。選び直さなければそのまま保存します。",
+  "petRegistered": "ペットを登録しました。",
+  "saved": "保存しました。",
+  "petNewTitle": "ペット登録",
+  "petEditTitle": "ペット編集",
+  "nameRequiredLabel": "名前（必須）",
+  "nameRequired": "名前を入力してください。",
+  "nameTooLong": "名前は50文字以内で入力してください。",
+  "breedTooLong": "品種は100文字以内で入力してください。",
+  "clearBirthDate": "生年月日をクリア",
+  "petWeightInvalid": "体重は整数3桁・小数2桁までの0以上の数値で入力してください。",
+  "neutered": "不妊手術済み",
+  "microchipTooLong": "マイクロチップ番号は15文字以内で入力してください。",
+  "register": "登録する",
+  "saveAction": "保存する",
+  "ageMonths": "{months}か月",
+  "@ageMonths": {
+    "placeholders": {
+      "months": {}
+    }
+  },
+  "ageYears": "{years}歳",
+  "@ageYears": {
+    "placeholders": {
+      "years": {}
+    }
+  },
+  "ageYearsMonths": "{years}歳{months}か月",
+  "@ageYearsMonths": {
+    "placeholders": {
+      "years": {},
+      "months": {}
+    }
+  },
+  "noPets": "ペットが登録されていません。",
+  "breedUnregistered": "品種未登録",
+  "statusScheduled": "予定",
+  "statusCompleted": "完了",
+  "statusCancelled": "中止",
+  "completedPickerHelp": "接種日を選択",
+  "completeVaccination": "接種完了",
+  "completedDone": "接種完了を登録しました。",
+  "reschedulePickerHelp": "新しい接種予定日を選択",
+  "reschedule": "再登録",
+  "rescheduled": "予定を再登録しました。",
+  "cancelScheduleTitle": "予定を中止しますか？",
+  "cancelScheduleMessage": "「{name}」の予定を中止します。",
+  "@cancelScheduleMessage": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "cancelScheduleOk": "中止する",
+  "scheduleCancelled": "予定を中止しました。",
+  "deleteScheduleTitle": "予定を削除しますか？",
+  "deleteScheduleMessage": "「{name}」を削除します。",
+  "@deleteScheduleMessage": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "scheduleDeleted": "予定を削除しました。",
+  "addSchedule": "予定を追加",
+  "noSchedules": "ワクチン接種予定はまだありません。\n「予定を追加」から登録できます。",
+  "reminderInfo": "接種予定日が7日以内になると、朝9時に一度だけ通知でお知らせします。",
+  "completedOn": "接種日 {date}",
+  "@completedOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "completeSemantics": "{name}の接種完了",
+  "@completeSemantics": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "cancelAction": "中止",
+  "cancelSemantics": "{name}を中止",
+  "@cancelSemantics": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "rescheduleSemantics": "{name}を再登録",
+  "@rescheduleSemantics": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "deleteSemantics": "{name}を削除",
+  "@deleteSemantics": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "addScheduleTitle": "ワクチン接種予定を追加",
+  "registerAction": "登録",
+  "scheduleRegistered": "予定を登録しました。",
+  "vaccineName": "ワクチン名",
+  "vaccineNameHint": "例: 混合ワクチン、狂犬病",
+  "vaccineNameRequired": "ワクチン名を入力してください。",
+  "vaccineNameTooLong": "ワクチン名は100文字以内で入力してください。",
+  "scheduleDate": "接種予定日"
+}

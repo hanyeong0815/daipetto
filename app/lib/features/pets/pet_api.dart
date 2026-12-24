@@ -2,32 +2,45 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/session/session.dart';
+import '../../core/l10n.dart';
 
 enum PetType {
-  dog('DOG', '犬'),
-  cat('CAT', '猫'),
-  rabbit('RABBIT', 'うさぎ'),
-  hamster('HAMSTER', 'ハムスター'),
-  bird('BIRD', '鳥'),
-  other('OTHER', 'その他');
+  dog('DOG'),
+  cat('CAT'),
+  rabbit('RABBIT'),
+  hamster('HAMSTER'),
+  bird('BIRD'),
+  other('OTHER');
 
-  const PetType(this.value, this.label);
+  const PetType(this.value);
 
   final String value;
-  final String label;
+
+  String label(AppLocalizations l10n) => switch (this) {
+    dog => l10n.typeDog,
+    cat => l10n.typeCat,
+    rabbit => l10n.typeRabbit,
+    hamster => l10n.typeHamster,
+    bird => l10n.typeBird,
+    other => l10n.typeOther,
+  };
 
   static PetType fromValue(String? value) =>
       values.firstWhere((t) => t.value == value, orElse: () => other);
 }
 
 enum PetGender {
-  male('MALE', 'オス'),
-  female('FEMALE', 'メス');
+  male('MALE'),
+  female('FEMALE');
 
-  const PetGender(this.value, this.label);
+  const PetGender(this.value);
 
   final String value;
-  final String label;
+
+  String label(AppLocalizations l10n) => switch (this) {
+    male => l10n.male,
+    female => l10n.female,
+  };
 
   static PetGender? fromValue(String? value) =>
       values.where((g) => g.value == value).firstOrNull;

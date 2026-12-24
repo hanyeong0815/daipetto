@@ -8,6 +8,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
+import 'dart:ui';
+
+import 'package:daipetto/core/l10n.dart';
+
+/// 日本語の文言（既定の言語）。
+final ja = lookupAppLocalizations(const Locale('ja'));
+
 typedef FakeHandler = FutureOr<ResponseBody> Function(RequestOptions request);
 
 class FakeAdapter implements HttpClientAdapter {
