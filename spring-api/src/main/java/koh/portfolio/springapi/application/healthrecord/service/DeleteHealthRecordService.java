@@ -31,6 +31,10 @@ public class DeleteHealthRecordService implements DeleteHealthRecordUseCase {
                 HealthRecordErrorCode.NOT_PET_OWNER
         );
 
-        healthRecordRepository.softDelete(healthRecordId, LocalDateTime.now());
+        // 読み取り後に別リクエストが削除していた場合は0件となり、存在しない記録として扱う
+        Preconditions.validate(
+                healthRecordRepository.softDelete(healthRecordId, LocalDateTime.now()),
+                HealthRecordErrorCode.HEALTH_RECORD_NOT_FOUND
+        );
     }
 }

@@ -344,14 +344,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get withdrawalErased =>
-      '· 이메일 주소, 닉네임, 비밀번호\n· 반려동물의 이름, 마이크로칩 번호\n· 건강 기록의 증상과 메모\n· 알림';
+      '· 이메일 주소, 닉네임, 비밀번호\n· 반려동물의 이름, 품종, 마이크로칩 번호\n· 건강 기록의 증상과 메모\n· 백신 이름\n· 알림';
 
   @override
   String get withdrawalKeptHeading => '본인과 연결되지 않는 형태로 남는 정보';
 
   @override
   String get withdrawalKept =>
-      '· 반려동물의 종류, 품종(입력한 그대로), 생년월일, 성별, 체중, 중성화 수술 여부\n· 건강 기록의 날짜와 체중\n· 백신 접종 기록(백신 이름은 입력한 그대로)\n· 계정의 가입일, 탈퇴일, 이용 상태, 권한';
+      '· 반려동물의 종류, 생년월일, 성별, 체중, 중성화 수술 여부\n· 건강 기록의 날짜와 체중\n· 백신 접종 날짜와 상태\n· 계정의 가입일, 탈퇴일, 이용 상태, 권한';
 
   @override
   String get withdrawalAdmin =>
@@ -676,7 +676,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String deleteRecordMessage(Object date) {
-    return '$date 기록을 삭제합니다.';
+    return '$date 기록을 삭제합니다. 되돌릴 수 없습니다.';
   }
 
   @override
@@ -868,7 +868,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get deletePetMessage => '삭제한 반려동물은 되돌릴 수 없습니다.';
+  String get deletePetMessage =>
+      '이 반려동물의 기록과 접종 예정도 삭제하고 알림을 지웁니다. 되돌릴 수 없습니다.';
 
   @override
   String get petDeleted => '반려동물을 삭제했습니다.';
@@ -1036,7 +1037,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String deleteScheduleMessage(Object name) {
-    return '‘$name’ 접종 예정을 삭제합니다.';
+    return '‘$name’ 접종 예정과 알림을 삭제합니다. 되돌릴 수 없습니다.';
   }
 
   @override

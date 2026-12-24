@@ -19,8 +19,14 @@ public interface VaccinationRepository {
     boolean reschedule(Long id, LocalDate scheduledDate, LocalDateTime updatedAt);
     boolean cancel(Long id, LocalDateTime updatedAt);
 
-    // 論理削除されていない行だけを削除する。同時に削除済みなら false
+    // 論理削除されていない行だけを削除し、ワクチン名を消す。同時に削除済みなら false
     boolean softDelete(Long id, LocalDateTime deletedAt);
+
+    // ペット削除：削除済みを含む全予定が対象。削除日時は最初のものを残す
+    void softDeleteAllByPetId(Long petId, LocalDateTime deletedAt);
+
+    // 退会：削除済みを含むユーザーの全予定のワクチン名を消す
+    void eraseVaccineNamesByUserId(Long userId, LocalDateTime updatedAt);
 
     // 接種予定日が from〜to の SCHEDULED のうち、その予定日でまだ通知していないもの
     List<VaccinationReminderTarget> findReminderTargets(LocalDate from, LocalDate to);

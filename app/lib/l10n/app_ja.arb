@@ -115,9 +115,9 @@
   "withdrawalIrreversible": "退会は取り消せません。",
   "withdrawalOk": "退会する",
   "withdrawalErasedHeading": "消える情報",
-  "withdrawalErased": "・メールアドレス、ニックネーム、パスワード\n・ペットの名前、マイクロチップ番号\n・健康記録の症状とメモ\n・通知",
+  "withdrawalErased": "・メールアドレス、ニックネーム、パスワード\n・ペットの名前、品種、マイクロチップ番号\n・健康記録の症状とメモ\n・ワクチン名\n・通知",
   "withdrawalKeptHeading": "あなたと結び付かない形で残る情報",
-  "withdrawalKept": "・ペットの種類、品種（入力した文字のまま）、生年月日、性別、体重、不妊・去勢手術の有無\n・健康記録の日付と体重\n・ワクチン接種の記録（ワクチン名は入力した文字のまま）\n・アカウントの登録日、退会日、利用状態、権限",
+  "withdrawalKept": "・ペットの種類、生年月日、性別、体重、不妊・去勢手術の有無\n・健康記録の日付と体重\n・ワクチン接種の日付と状態\n・アカウントの登録日、退会日、利用状態、権限",
   "withdrawalAdmin": "システム管理者は退会できません。先に、ほかの管理者に権限を一般ユーザーへ変更してもらってください。変更後は、もう一度ログインしてください。",
   "roleUser": "一般ユーザー",
   "roleAdmin": "システム管理者",
@@ -356,7 +356,7 @@
   "addRecord": "記録を追加",
   "editRecord": "記録を編集",
   "deleteRecordTitle": "この記録を削除しますか？",
-  "deleteRecordMessage": "{date} の記録を削除します。",
+  "deleteRecordMessage": "{date} の記録を削除します。元に戻せません。",
   "@deleteRecordMessage": {
     "placeholders": {
       "date": {}
@@ -497,7 +497,7 @@
       "name": {}
     }
   },
-  "deletePetMessage": "削除したペットは元に戻せません。",
+  "deletePetMessage": "このペットの記録と接種の予定も削除し、通知を消します。元に戻せません。",
   "petDeleted": "ペットを削除しました。",
   "name": "名前",
   "petType": "種類",
@@ -577,7 +577,7 @@
   "cancelScheduleOk": "中止する",
   "scheduleCancelled": "予定を中止しました。",
   "deleteScheduleTitle": "予定を削除しますか？",
-  "deleteScheduleMessage": "「{name}」を削除します。",
+  "deleteScheduleMessage": "「{name}」とその通知を削除します。元に戻せません。",
   "@deleteScheduleMessage": {
     "placeholders": {
       "name": {}

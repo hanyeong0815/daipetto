@@ -38,7 +38,7 @@ public class PetPersistenceAdapter implements PetRepository {
 
     @Override
     public void softDelete(Long id, LocalDateTime deletedAt) {
-        petJpaRepository.softDeleteById(id, deletedAt);
+        petJpaRepository.softDeleteById(id, Pet.ERASED_NAME, deletedAt);
     }
 
     @Override

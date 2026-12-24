@@ -51,6 +51,7 @@ public class WithdrawUserService implements WithdrawUserUseCase {
         LocalDateTime now = LocalDateTime.now();
 
         vaccinationRepository.cancelAllScheduledByUserId(userId, now);
+        vaccinationRepository.eraseVaccineNamesByUserId(userId, now);
         healthRecordRepository.eraseFreeTextByUserId(userId, now);
         petRepository.anonymizeAllByUserId(userId, WITHDRAWN_PET_NAME, now);
         notificationRepository.deleteAllByUserId(userId);

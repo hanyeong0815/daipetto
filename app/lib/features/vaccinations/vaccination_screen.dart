@@ -13,6 +13,7 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/snack.dart';
 import '../analysis/analysis_api.dart';
 import '../health/record_form_page.dart';
+import '../notifications/notification_api.dart';
 import 'vaccination_api.dart';
 import '../../core/l10n.dart';
 
@@ -21,6 +22,8 @@ import '../../core/l10n.dart';
 void _invalidate(ProviderContainer container, int petId) {
   container.invalidate(vaccinationsProvider(petId));
   container.invalidate(nextVaccinationsProvider(petId));
+  // 予定を削除すると、その予定の通知もサーバーから消える
+  container.invalidate(notificationsProvider);
 }
 
 class VaccinationScreen extends ConsumerStatefulWidget {

@@ -15,7 +15,10 @@ public interface HealthRecordRepository {
     Optional<HealthRecord> findByIdForUpdate(Long id);
 
     List<HealthRecord> findAllByPetId(Long petId);
-    void softDelete(Long id, LocalDateTime deletedAt);
+    // 論理削除と同時に自由記述（症状・メモ）を消す。同時に削除済みなら false
+    boolean softDelete(Long id, LocalDateTime deletedAt);
+    // ペット削除：削除済みを含む全記録が対象。削除日時は最初のものを残す
+    void softDeleteAllByPetId(Long petId, LocalDateTime deletedAt);
 
     // 内容列だけを、論理削除されていない行に限って更新する。更新できたかを返す。
     // エンティティ全体を保存すると、読み取り後にcommitされた論理削除を deleted_at=NULL で上書きしてしまう

@@ -18,9 +18,14 @@ public interface PetJpaRepository extends JpaRepository<PetEntity, Long> {
 
     List<PetEntity> findAllByUserIdAndDeletedAtIsNullOrderByIdAsc(Long userId);
 
-    @Modifying
-    @Query("UPDATE PetEntity SET deletedAt = ?2 WHERE id = ?1")
-    void softDeleteById(Long id, LocalDateTime deletedAt);
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update PetEntity set name = :name, breed = null, microchipNumber = null, deletedAt = :deletedAt "
+            + "where id = :id and deletedAt is null")
+    void softDeleteById(
+            @Param("id") Long id,
+            @Param("name") String name,
+            @Param("deletedAt") LocalDateTime deletedAt
+    );
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update PetEntity set name = :name, petType = :petType, birthDate = :birthDate, gender = :gender, "
@@ -40,7 +45,7 @@ public interface PetJpaRepository extends JpaRepository<PetEntity, Long> {
     );
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update PetEntity set name = :name, microchipNumber = null, deletedAt = coalesce(deletedAt, :deletedAt), "
+    @Query("update PetEntity set name = :name, breed = null, microchipNumber = null, deletedAt = coalesce(deletedAt, :deletedAt), "
             + "updatedAt = :deletedAt where userId = :userId")
     void anonymizeAllByUserId(
             @Param("userId") Long userId,

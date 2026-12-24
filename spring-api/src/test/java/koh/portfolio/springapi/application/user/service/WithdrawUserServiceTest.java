@@ -143,7 +143,7 @@ class WithdrawUserServiceTest {
             assertThat(pet.getName()).isEqualTo("退会済み");
             assertThat(pet.getMicrochipNumber()).isNull();
             assertThat(pet.getDeletedAt()).isNotNull();
-            assertThat(pet.getBreed()).isEqualTo("Fold");
+            assertThat(pet.getBreed()).isNull();
         }
         // 削除済みペットの削除日時は変えない
         assertThat(reload(PetEntity.class, own.deletedPetId()).getDeletedAt())
@@ -157,13 +157,17 @@ class WithdrawUserServiceTest {
         }
 
         assertThat(reload(VaccinationEntity.class, own.scheduledId()).getStatus()).isEqualTo(VaccinationStatus.CANCELLED);
-        assertThat(reload(VaccinationEntity.class, own.scheduledId()).getVaccineName()).isEqualTo("混合ワクチン");
+        for (Long id : new Long[]{own.scheduledId(), own.completedId()}) {
+            assertThat(reload(VaccinationEntity.class, id).getVaccineName()).isEqualTo("削除済み");
+        }
         assertThat(reload(VaccinationEntity.class, own.completedId()).getStatus()).isEqualTo(VaccinationStatus.COMPLETED);
         assertThat(notifications.findAllByUserId(own.userId())).isEmpty();
         assertThat(tokens.findByToken("token-own@example.com")).isEmpty();
 
         assertThat(reload(UserEntity.class, other.userId()).getEmail()).isEqualTo("other@example.com");
         assertThat(reload(PetEntity.class, other.petId()).getName()).isEqualTo("Momo");
+        assertThat(reload(PetEntity.class, other.petId()).getBreed()).isEqualTo("Fold");
+        assertThat(reload(VaccinationEntity.class, other.scheduledId()).getVaccineName()).isEqualTo("混合ワクチン");
         assertThat(reload(HealthRecordEntity.class, other.recordId()).getMemo()).isEqualTo("memo");
         assertThat(reload(VaccinationEntity.class, other.scheduledId()).getStatus()).isEqualTo(VaccinationStatus.SCHEDULED);
         assertThat(notifications.findAllByUserId(other.userId())).hasSize(1);

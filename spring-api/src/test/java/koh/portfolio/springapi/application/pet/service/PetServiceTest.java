@@ -11,6 +11,9 @@ import koh.portfolio.springapi.domain.pet.model.Pet;
 import koh.portfolio.springapi.domain.pet.model.PetGender;
 import koh.portfolio.springapi.domain.pet.model.PetType;
 import koh.portfolio.springapi.domain.pet.port.PetRepository;
+import koh.portfolio.springapi.domain.healthrecord.port.HealthRecordRepository;
+import koh.portfolio.springapi.domain.notification.port.NotificationRepository;
+import koh.portfolio.springapi.domain.vaccination.port.VaccinationRepository;
 import koh.portfolio.springapi.domain.user.model.UserStatus;
 import koh.portfolio.springapi.domain.user.port.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +42,9 @@ class PetServiceTest {
     private GetPetDetailService getPetDetailService;
     private UpdatePetService updatePetService;
     private DeletePetService deletePetService;
+    private HealthRecordRepository healthRecordRepository;
+    private VaccinationRepository vaccinationRepository;
+    private NotificationRepository notificationRepository;
 
     @BeforeEach
     void setUp() {
@@ -48,7 +54,11 @@ class PetServiceTest {
         petService = new PetService(petRepository, userRepository);
         getPetDetailService = new GetPetDetailService(petRepository);
         updatePetService = new UpdatePetService(petRepository);
-        deletePetService = new DeletePetService(petRepository);
+        healthRecordRepository = mock(HealthRecordRepository.class);
+        vaccinationRepository = mock(VaccinationRepository.class);
+        notificationRepository = mock(NotificationRepository.class);
+        deletePetService = new DeletePetService(petRepository, userRepository, healthRecordRepository,
+                vaccinationRepository, notificationRepository);
     }
 
     // ------------------------------------------------------------------ create
@@ -390,7 +400,14 @@ class PetServiceTest {
         deletePetService.execute(userId, petId);
 
         // then
-        verify(petRepository).softDelete(eq(petId), any(LocalDateTime.class));
+        var order = inOrder(userRepository, petRepository, vaccinationRepository,
+                healthRecordRepository, notificationRepository);
+        order.verify(userRepository).lockForSessionUpdate(userId);
+        order.verify(petRepository).findById(petId);
+        order.verify(vaccinationRepository).softDeleteAllByPetId(eq(petId), any(LocalDateTime.class));
+        order.verify(healthRecordRepository).softDeleteAllByPetId(eq(petId), any(LocalDateTime.class));
+        order.verify(petRepository).softDelete(eq(petId), any(LocalDateTime.class));
+        order.verify(notificationRepository).deleteAllByPetId(petId);
     }
 
     @Test

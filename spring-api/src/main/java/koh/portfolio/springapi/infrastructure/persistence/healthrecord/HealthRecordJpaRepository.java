@@ -22,9 +22,15 @@ public interface HealthRecordJpaRepository extends JpaRepository<HealthRecordEnt
 
     List<HealthRecordEntity> findAllByPetIdAndDeletedAtIsNullOrderByRecordedDateDescIdDesc(Long petId);
 
-    @Modifying
-    @Query("UPDATE HealthRecordEntity SET deletedAt = ?2 WHERE id = ?1")
-    void softDeleteById(Long id, LocalDateTime deletedAt);
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update HealthRecordEntity set symptom = null, memo = null, deletedAt = :deletedAt "
+            + "where id = :id and deletedAt is null")
+    int softDeleteById(@Param("id") Long id, @Param("deletedAt") LocalDateTime deletedAt);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update HealthRecordEntity set symptom = null, memo = null, deletedAt = coalesce(deletedAt, :deletedAt) "
+            + "where petId = :petId")
+    void softDeleteAllByPetId(@Param("petId") Long petId, @Param("deletedAt") LocalDateTime deletedAt);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update HealthRecordEntity set weight = :weight, symptom = :symptom, memo = :memo, "

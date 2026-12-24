@@ -15,4 +15,6 @@ public interface NotificationRepository {
     boolean markAsRead(Long notificationId, LocalDateTime readAt);
 
     void deleteAllByUserId(Long userId);
+    void deleteAllByVaccinationId(Long vaccinationId);
+    void deleteAllByPetId(Long petId);
 }

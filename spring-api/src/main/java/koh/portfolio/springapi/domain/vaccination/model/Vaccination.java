@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 @Getter
 @AllArgsConstructor
 public class Vaccination {
+    public static final String ERASED_VACCINE_NAME = "削除済み";
+
     private Long id;
     private Long petId;
     private String vaccineName;

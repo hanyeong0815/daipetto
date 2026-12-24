@@ -344,14 +344,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get withdrawalErased =>
-      '・メールアドレス、ニックネーム、パスワード\n・ペットの名前、マイクロチップ番号\n・健康記録の症状とメモ\n・通知';
+      '・メールアドレス、ニックネーム、パスワード\n・ペットの名前、品種、マイクロチップ番号\n・健康記録の症状とメモ\n・ワクチン名\n・通知';
 
   @override
   String get withdrawalKeptHeading => 'あなたと結び付かない形で残る情報';
 
   @override
   String get withdrawalKept =>
-      '・ペットの種類、品種（入力した文字のまま）、生年月日、性別、体重、不妊・去勢手術の有無\n・健康記録の日付と体重\n・ワクチン接種の記録（ワクチン名は入力した文字のまま）\n・アカウントの登録日、退会日、利用状態、権限';
+      '・ペットの種類、生年月日、性別、体重、不妊・去勢手術の有無\n・健康記録の日付と体重\n・ワクチン接種の日付と状態\n・アカウントの登録日、退会日、利用状態、権限';
 
   @override
   String get withdrawalAdmin =>
@@ -676,7 +676,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String deleteRecordMessage(Object date) {
-    return '$date の記録を削除します。';
+    return '$date の記録を削除します。元に戻せません。';
   }
 
   @override
@@ -868,7 +868,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get deletePetMessage => '削除したペットは元に戻せません。';
+  String get deletePetMessage => 'このペットの記録と接種の予定も削除し、通知を消します。元に戻せません。';
 
   @override
   String get petDeleted => 'ペットを削除しました。';
@@ -1035,7 +1035,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String deleteScheduleMessage(Object name) {
-    return '「$name」を削除します。';
+    return '「$name」とその通知を削除します。元に戻せません。';
   }
 
   @override

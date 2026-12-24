@@ -193,14 +193,16 @@ flowchart TB
 | --- | --- | --- |
 | PET-T001 | ペット登録 | 登録成功 |
 | PET-T002 | ペット名未入力 | Validation Error |
-| PET-T003 | 他ユーザーのペット詳細取得 | 403 |
+| PET-T003 | 他ユーザーのペット詳細取得 | 401（PET-002） |
 | PET-T004 | ペット更新 | 更新成功 |
-| PET-T005 | ペット削除 | deleted_at設定 |
+| PET-T005 | ペット削除 | `06_ERD` §6の値になる（記録・接種予定・通知を含む）。ほかのペットは変わらない。同時に2回削除すると後の要求はPET-001 |
+| PET-T009 | ペット削除と、更新・記録の登録と更新・予定の登録と削除・リマインダーの同時実行 | 消した文章と通知が残らない。デッドロックしない |
+| PET-T010 | `V18`の適用 | 削除済みの行だけ文章が消え、有効な行は変わらない |
 | PET-T006 | 名前51文字・品種101文字・負の体重・桁数超過の体重 | Validation Error（VALIDATION-001） |
 | PET-T007 | 性別を省略した登録 | 登録成功（性別は任意項目、V14でNULL許可） |
 | PET-T008 | 品種・不妊手術・マイクロチップを含む更新 | 全項目が置き換わり、論理削除済みのペットは更新されない（PET-001） |
 
-> PET-T006・T007は`PetControllerTest`、PET-T008は`PetServiceTest`（モック）と`PetPersistenceAdapterTest`（H2で条件付きUPDATEの列を確認）で検証する。
+> PET-T006・T007は`PetControllerTest`、PET-T008は`PetServiceTest`（モック）と`PetPersistenceAdapterTest`（H2で条件付きUPDATEの列を確認）、PET-T005・T010は`EraseOnDeleteTest`（H2）で検証する。T005の同時削除とT009、FlywayによるT010はPostgreSQLで確認する。
 
 ### **共通（日時形式）**
 
@@ -218,7 +220,7 @@ flowchart TB
 | HEALTH-T002 | 他ユーザーのペットに記録登録 | 403 |
 | HEALTH-T003 | 体重に負数入力 | Validation Error |
 | HEALTH-T004 | 健康記録一覧取得 | 登録済データ取得 |
-| HEALTH-T005 | 健康記録削除 | deleted_at設定 |
+| HEALTH-T005 | 健康記録削除 | deleted_at設定、症状とメモはNULL。同時削除で負けた側はHEALTH-001 |
 | HEALTH-T006 | 一部項目のみのPATCH（例: memoのみ）・空のPATCH | 未指定項目は既存値を維持 |
 | HEALTH-T007 | symptom / memo に空文字を指定したPATCH | 該当項目のみNULLに消去 |
 | HEALTH-T008 | 論理削除のcommit後に書き込まれるPATCH | HEALTH-001、記録は削除状態のまま |
@@ -234,7 +236,7 @@ flowchart TB
 | VAC-T002 | 他ユーザーのペットへの操作 | VACCINATION-002 |
 | VAC-T003 | SCHEDULED→COMPLETED / CANCELLED、CANCELLED→SCHEDULED | 遷移元の状態だけを条件付きUPDATEで更新 |
 | VAC-T004 | 許可されない遷移・同時実行で負けた遷移 | VACCINATION-003 |
-| VAC-T005 | 論理削除 | deleted_at設定、一覧・リマインダー対象外。同時削除で負けた側はVACCINATION-001 |
+| VAC-T005 | 論理削除 | deleted_at設定、ワクチン名と通知を消す、一覧・リマインダー対象外。同時削除で負けた側はVACCINATION-001 |
 
 > VAC-T001〜T005は`VaccinationServiceTest`（モック）・`VaccinationControllerTest`・`VaccinationPersistenceAdapterTest`（H2で条件付きUPDATEを実行）で確認する。
 

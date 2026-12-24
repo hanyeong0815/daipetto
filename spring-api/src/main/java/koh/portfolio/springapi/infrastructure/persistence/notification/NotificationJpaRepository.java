@@ -18,4 +18,13 @@ public interface NotificationJpaRepository extends JpaRepository<NotificationEnt
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from NotificationEntity where userId = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from NotificationEntity where vaccinationId = :vaccinationId")
+    void deleteAllByVaccinationId(@Param("vaccinationId") Long vaccinationId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from NotificationEntity where vaccinationId in "
+            + "(select v.id from VaccinationEntity v where v.petId = :petId)")
+    void deleteAllByPetId(@Param("petId") Long petId);
 }

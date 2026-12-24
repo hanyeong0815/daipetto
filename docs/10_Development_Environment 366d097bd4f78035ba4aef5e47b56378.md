@@ -223,7 +223,7 @@ spring-api/
 │   │                    # security (jwt / handler), scheduler, client/analysis（分析APIの呼び出し）
 │   └── presentation/{X}/ # Controller
 ├── src/main/resources/
-│   ├── db/migration/    # Flyway V1〜V17（§10-2）
+│   ├── db/migration/    # Flyway V1〜V18（§10-2）
 │   └── application*.yml # local / docker プロファイル
 └── build.gradle
 ```
@@ -503,9 +503,10 @@ V13__alter_pets_add_columns.sql
 V14__make_pet_gender_nullable.sql
 V16__remove_hospital_features.sql
 V17__hash_refresh_tokens.sql
+V18__erase_deleted_text.sql
 ```
 
-新規は V18 以降。採番前に全ブランチの番号衝突を確認する。
+新規は V19 以降。採番前に全ブランチの番号衝突を確認する。
 
 ---
 

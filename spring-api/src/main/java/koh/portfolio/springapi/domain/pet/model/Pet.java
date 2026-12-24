@@ -10,6 +10,8 @@ import java.time.LocalDateTime;
 @Getter
 @AllArgsConstructor
 public class Pet {
+    public static final String ERASED_NAME = "削除済み";
+
     private Long id;
     private Long userId;
     private String name;

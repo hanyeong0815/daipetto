@@ -41,8 +41,13 @@ public class HealthRecordPersistenceAdapter implements HealthRecordRepository {
     }
 
     @Override
-    public void softDelete(Long id, LocalDateTime deletedAt) {
-        healthRecordJpaRepository.softDeleteById(id, deletedAt);
+    public boolean softDelete(Long id, LocalDateTime deletedAt) {
+        return healthRecordJpaRepository.softDeleteById(id, deletedAt) == 1;
+    }
+
+    @Override
+    public void softDeleteAllByPetId(Long petId, LocalDateTime deletedAt) {
+        healthRecordJpaRepository.softDeleteAllByPetId(petId, deletedAt);
     }
 
     @Override

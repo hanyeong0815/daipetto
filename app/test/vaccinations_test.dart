@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:daipetto/core/date/jst.dart';
 import 'package:daipetto/core/theme/app_theme.dart';
 import 'package:daipetto/features/analysis/analysis_api.dart';
+import 'package:daipetto/features/notifications/notification_api.dart';
 import 'package:daipetto/features/vaccinations/vaccination_api.dart';
 import 'package:daipetto/features/vaccinations/vaccination_screen.dart';
 import 'package:dio/dio.dart';
@@ -222,6 +223,20 @@ void main() {
     await tap(tester, find.widgetWithText(FilledButton, '削除する'));
     expect(writes.last.method, 'DELETE');
     expect(writes.last.path, '/api/v1/vaccinations/5');
+  });
+
+  testWidgets('削除したら通知を取り直す', (tester) async {
+    final adapter = server([item(1, '混合', day(3))]);
+    await pump(tester, adapter);
+    ProviderScope.containerOf(tester.element(find.byType(VaccinationScreen)))
+        .listen(notificationsProvider, (_, _) {});
+    await tester.pumpAndSettle();
+    final before = adapter.count('/api/v1/notifications');
+    expect(before, 1);
+
+    await tap(tester, button('削除'));
+    await tap(tester, find.widgetWithText(FilledButton, '削除する'));
+    expect(adapter.count('/api/v1/notifications'), before + 1);
   });
 
   final writeActions = <String, Future<void> Function(WidgetTester)>{
