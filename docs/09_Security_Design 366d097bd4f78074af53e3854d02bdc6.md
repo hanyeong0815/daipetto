@@ -245,7 +245,7 @@ Role Based Authorizationを採用する。
 | DB | Spring と同じDBを読み取りのみで参照する（接続時に `default_transaction_read_only=on` を指定し、DB側でも書き込みを禁止。テーブルは作らない） |
 | CORS | 分析APIはブラウザから呼ばれないため CORS を設定しない |
 | エラー応答 | 存在しないURL・想定外の例外も共通エラー形式で返し、トレースバックはサーバー（uvicorn）のログにだけ出す。API文書（`/docs`・`/openapi.json`）は公開しない |
-| 公開範囲 | 本番では分析APIのポートを外部に公開しない（ローカルの Docker Compose は開発用に 8000 を公開） |
+| 公開範囲 | 本番では分析APIのポートを外部に公開しない（ローカルの Docker Compose では、起動した PC からだけ 8000 に接続できる） |
 
 ---
 
@@ -578,7 +578,7 @@ flowchart TB
 | ENV直書き | 禁止 |
 | Secret管理 | .env利用 |
 
-`docker-compose.yml` はローカル開発専用で、現在は PostgreSQL の 5432 と分析APIの 8000 をホストに公開している。デプロイ時は内部サービスのポートを公開しない。
+`docker-compose.yml` はローカル開発専用で、現在は PostgreSQL の 5432 と分析APIの 8000 は、起動した PC からだけ接続できる（`127.0.0.1` と `[::1]`）。デプロイ時は内部サービスのポートを公開しない。
 
 ---
 
