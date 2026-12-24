@@ -263,25 +263,29 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
                 children: [
                   PetFace(type, size: 60),
                   const SizedBox(height: 4),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_type == type) ...[
-                        Icon(
-                          Icons.check_circle,
-                          size: 16,
-                          color: Theme.of(context).colorScheme.onPrimary,
+                  // 縮めた名前でも高さは変えず、枠の高さをそろえる
+                  SizedBox(
+                    height: MediaQuery.textScalerOf(context).scale(22),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_type == type) ...[
+                          Icon(
+                            Icons.check_circle,
+                            size: 16,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        // 長い名前は途中で折らずに縮める
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(type.label(context.l10n)),
+                          ),
                         ),
-                        const SizedBox(width: 4),
                       ],
-                      // 長い名前は途中で折らずに縮める
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(type.label(context.l10n)),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),

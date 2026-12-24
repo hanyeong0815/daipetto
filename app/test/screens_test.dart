@@ -113,15 +113,14 @@ void main() {
     await tap(tester, find.text('ペット').last);
     expect(adapter.count('/api/v1/notifications'), 1);
 
+    // ログアウトの途中で画面が取り直そうとしても、Token なしの要求は送らない
     await tap(tester, find.text('ホーム').last);
     await tap(tester, find.byTooltip('アカウントメニュー'));
     await tap(tester, find.text('ログアウト'));
     await tap(tester, find.widgetWithText(FilledButton, 'ログアウト'));
-    // ログアウト中の取り直しはホームの購読によるもので、ペット一覧と同じ回数
-    expect(
-      adapter.count('/api/v1/notifications'),
-      adapter.count('/api/v1/pets'),
-    );
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(adapter.count('/api/v1/notifications'), 1);
+    expect(adapter.count('/api/v1/pets'), 1);
   });
 
   testWidgets('システム管理者はユーザー管理を開いて戻れる', (tester) async {

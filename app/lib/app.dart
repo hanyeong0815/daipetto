@@ -34,7 +34,10 @@ class DaipettoApp extends ConsumerWidget {
           systemNavigationBarDividerColor: Colors.transparent,
           systemNavigationBarIconBrightness: icons,
         ),
-        child: child!,
+        // 言語はここで決まるので、韓国語の書体もここで当てる
+        child: context.l10n.localeName == 'ko'
+            ? Theme(data: buildTheme(brightness, true), child: child!)
+            : child!,
       );
     },
   );

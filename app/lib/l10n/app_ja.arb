@@ -427,7 +427,7 @@
   },
   "loadingVaccinations": "ワクチン接種予定を読み込み中",
   "noVaccinations": "ワクチン接種予定はありません。",
-  "healthLoadFailed": "健康記録を読み込めませんでした。{error}",
+  "healthLoadFailed": "健康記録を読み込めませんでした。\n{error}",
   "@healthLoadFailed": {
     "placeholders": {
       "error": {}

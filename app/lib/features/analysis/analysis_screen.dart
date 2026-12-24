@@ -64,6 +64,7 @@ class AnalysisScreen extends ConsumerWidget {
         children: [
           Text(l10n.noWeightData),
           TextButton(
+            style: inlineButtonStyle,
             onPressed: () => context.push('/pets/$petId/health'),
             child: Text(l10n.addHealthRecord),
           ),
@@ -261,7 +262,11 @@ class AnalysisScreen extends ConsumerWidget {
       return Column(
         children: [
           Text(l10n.noVaccinationHistory),
-          TextButton(onPressed: open, child: Text(l10n.addVaccinationSchedule)),
+          TextButton(
+            style: inlineButtonStyle,
+            onPressed: open,
+            child: Text(l10n.addVaccinationSchedule),
+          ),
         ],
       );
     }
