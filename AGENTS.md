@@ -131,7 +131,7 @@ Vaccination transitions are enforced in the Domain model; allowed transitions ar
 
 ## 10. Status
 
-- In progress: hospital features removed, Flutter app replaces the React web app (`.ai-collab/tasks/2026-12-23-app-refocus/`, user decision 2026-12-23).
+- Hospital features and the React web app are gone; the Flutter app is the only client (user decision 2026-12-23, `.ai-collab/tasks/2026-12-23-app-refocus/`). Only the iOS check on the user's MacBook is open.
 - **Practice gap (do not implement unless asked):** analysis `symptoms/summary`, both the FastAPI endpoint and the Spring relay (docs/07 §7-3).
 - Open work: TODO.md. History: `.ai-collab/tasks/`.
 
