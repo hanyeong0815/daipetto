@@ -63,7 +63,8 @@ class VaccinationServiceTest {
         completeVaccinationService = new CompleteVaccinationService(vaccinationRepository, petRepository);
         rescheduleVaccinationService = new RescheduleVaccinationService(vaccinationRepository, petRepository, userRepository);
         cancelVaccinationService = new CancelVaccinationService(vaccinationRepository, petRepository);
-        deleteVaccinationService = new DeleteVaccinationService(vaccinationRepository, petRepository);
+        deleteVaccinationService = new DeleteVaccinationService(
+                vaccinationRepository, petRepository, notificationRepository);
         sendVaccinationRemindersService = new SendVaccinationRemindersService(
                 vaccinationRepository, notificationRepository, userRepository);
     }
@@ -366,7 +367,9 @@ class VaccinationServiceTest {
         deleteVaccinationService.execute(userId, vaccinationId);
 
         // then
-        verify(vaccinationRepository).softDelete(eq(vaccinationId), any(LocalDateTime.class));
+        var order = inOrder(vaccinationRepository, notificationRepository);
+        order.verify(vaccinationRepository).softDelete(eq(vaccinationId), any(LocalDateTime.class));
+        order.verify(notificationRepository).deleteAllByVaccinationId(vaccinationId);
     }
 
     @Test

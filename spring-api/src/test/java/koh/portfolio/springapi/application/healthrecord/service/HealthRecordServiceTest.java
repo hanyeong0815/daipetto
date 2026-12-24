@@ -313,11 +313,25 @@ class HealthRecordServiceTest {
         when(healthRecordRepository.findById(healthRecordId)).thenReturn(Optional.of(healthRecord()));
         when(petRepository.findById(petId)).thenReturn(Optional.of(pet(userId)));
 
-        // when
-        deleteHealthRecordService.execute(userId, healthRecordId);
+        when(healthRecordRepository.softDelete(eq(healthRecordId), any(LocalDateTime.class))).thenReturn(true);
 
-        // then
-        verify(healthRecordRepository).softDelete(eq(healthRecordId), any(LocalDateTime.class));
+        // when & then
+        deleteHealthRecordService.execute(userId, healthRecordId);
+    }
+
+    @Test
+    @DisplayName("読み取り後に別の要求が削除していた場合、HEALTH-001例外が発生する")
+    void delete_health_record_fail_when_already_deleted() {
+        // given
+        when(healthRecordRepository.findById(healthRecordId)).thenReturn(Optional.of(healthRecord()));
+        when(petRepository.findById(petId)).thenReturn(Optional.of(pet(userId)));
+        when(healthRecordRepository.softDelete(eq(healthRecordId), any(LocalDateTime.class))).thenReturn(false);
+
+        // when & then
+        assertThatThrownBy(() -> deleteHealthRecordService.execute(userId, healthRecordId))
+                .isInstanceOf(CustomException.class)
+                .satisfies(e -> assertThat(((CustomException) e).getErrorCode().code())
+                        .isEqualTo(HealthRecordErrorCode.HEALTH_RECORD_NOT_FOUND.code()));
     }
 
     @Test

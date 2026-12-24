@@ -43,4 +43,14 @@ public class NotificationPersistenceAdapter implements NotificationRepository {
     public void deleteAllByUserId(Long userId) {
         notificationJpaRepository.deleteAllByUserId(userId);
     }
+
+    @Override
+    public void deleteAllByVaccinationId(Long vaccinationId) {
+        notificationJpaRepository.deleteAllByVaccinationId(vaccinationId);
+    }
+
+    @Override
+    public void deleteAllByPetId(Long petId) {
+        notificationJpaRepository.deleteAllByPetId(petId);
+    }
 }

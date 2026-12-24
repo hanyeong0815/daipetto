@@ -259,7 +259,7 @@ stateDiagram-v2
 
 「7日以内」は当日〜7日後（両端含む、JST）とする。実装: `VaccinationReminderScheduler`（`@Scheduled(cron = "0 0 9 * * *", zone = "Asia/Tokyo")`）→ `SendVaccinationRemindersService`。
 
-退会と直列化するため、抽出した対象のユーザー行をID昇順に排他取得してから送信済みにする。退会が先に確定した予定はCANCELLEDのため、通知を作らない。健康記録の登録（`HealthRecordService`）と接種予定の登録（`VaccinationService`）・再登録（`RescheduleVaccinationService`）も、ペット・接種予定を読む前に同じユーザー行を排他取得する。
+退会と直列化するため、抽出した対象のユーザー行をID昇順に排他取得してから送信済みにする。退会が先に確定した予定はCANCELLEDのため、通知を作らない。健康記録の登録（`HealthRecordService`）と接種予定の登録（`VaccinationService`）・再登録（`RescheduleVaccinationService`）、ペットの削除（`DeletePetService`）も、ペット・接種予定を読む前に同じユーザー行を排他取得する。
 
 ---
 
@@ -333,7 +333,7 @@ flowchart TB
 
 ## **履歴保持**
 
-COMPLETED・CANCELLED状態の接種予定は履歴として保持する。削除は論理削除（`deleted_at`）とする。
+COMPLETED・CANCELLED状態の接種予定は履歴として保持する。削除は論理削除（`deleted_at`）とし、ワクチン名を消す（`06_ERD` §6）。
 
 ---
 

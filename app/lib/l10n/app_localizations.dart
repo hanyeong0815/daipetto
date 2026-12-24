@@ -761,7 +761,7 @@ abstract class AppLocalizations {
   /// No description provided for @withdrawalErased.
   ///
   /// In ja, this message translates to:
-  /// **'・メールアドレス、ニックネーム、パスワード\n・ペットの名前、マイクロチップ番号\n・健康記録の症状とメモ\n・通知'**
+  /// **'・メールアドレス、ニックネーム、パスワード\n・ペットの名前、品種、マイクロチップ番号\n・健康記録の症状とメモ\n・ワクチン名\n・通知'**
   String get withdrawalErased;
 
   /// No description provided for @withdrawalKeptHeading.
@@ -773,7 +773,7 @@ abstract class AppLocalizations {
   /// No description provided for @withdrawalKept.
   ///
   /// In ja, this message translates to:
-  /// **'・ペットの種類、品種（入力した文字のまま）、生年月日、性別、体重、不妊・去勢手術の有無\n・健康記録の日付と体重\n・ワクチン接種の記録（ワクチン名は入力した文字のまま）\n・アカウントの登録日、退会日、利用状態、権限'**
+  /// **'・ペットの種類、生年月日、性別、体重、不妊・去勢手術の有無\n・健康記録の日付と体重\n・ワクチン接種の日付と状態\n・アカウントの登録日、退会日、利用状態、権限'**
   String get withdrawalKept;
 
   /// No description provided for @withdrawalAdmin.
@@ -1297,7 +1297,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteRecordMessage.
   ///
   /// In ja, this message translates to:
-  /// **'{date} の記録を削除します。'**
+  /// **'{date} の記録を削除します。元に戻せません。'**
   String deleteRecordMessage(Object date);
 
   /// No description provided for @recordDeleted.
@@ -1615,7 +1615,7 @@ abstract class AppLocalizations {
   /// No description provided for @deletePetMessage.
   ///
   /// In ja, this message translates to:
-  /// **'削除したペットは元に戻せません。'**
+  /// **'このペットの記録と接種の予定も削除し、通知を消します。元に戻せません。'**
   String get deletePetMessage;
 
   /// No description provided for @petDeleted.
@@ -1927,7 +1927,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteScheduleMessage.
   ///
   /// In ja, this message translates to:
-  /// **'「{name}」を削除します。'**
+  /// **'「{name}」とその通知を削除します。元に戻せません。'**
   String deleteScheduleMessage(Object name);
 
   /// No description provided for @scheduleDeleted.

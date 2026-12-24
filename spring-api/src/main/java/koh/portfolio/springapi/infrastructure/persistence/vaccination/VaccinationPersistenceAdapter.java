@@ -62,7 +62,17 @@ public class VaccinationPersistenceAdapter implements VaccinationRepository {
 
     @Override
     public boolean softDelete(Long id, LocalDateTime deletedAt) {
-        return vaccinationJpaRepository.softDelete(id, deletedAt) == 1;
+        return vaccinationJpaRepository.softDelete(id, Vaccination.ERASED_VACCINE_NAME, deletedAt) == 1;
+    }
+
+    @Override
+    public void softDeleteAllByPetId(Long petId, LocalDateTime deletedAt) {
+        vaccinationJpaRepository.softDeleteAllByPetId(petId, Vaccination.ERASED_VACCINE_NAME, deletedAt);
+    }
+
+    @Override
+    public void eraseVaccineNamesByUserId(Long userId, LocalDateTime updatedAt) {
+        vaccinationJpaRepository.eraseVaccineNamesByUserId(userId, Vaccination.ERASED_VACCINE_NAME, updatedAt);
     }
 
     @Override

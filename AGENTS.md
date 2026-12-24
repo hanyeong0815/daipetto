@@ -50,7 +50,7 @@ presentation/{X}/ controllers
 6. Role checks via `@PreAuthorize("hasAuthority('ROLE_...')")`; SecurityConfig only guarantees `authenticated()`.
 7. Owner checks use `Preconditions.validate` (see `UpdatePetService`).
 8. State transitions are Domain methods that return a new instance (see `Vaccination.complete()`). Domain Lombok: `@Getter` and constructors only.
-9. Auth: access token 30 min, refresh token 14 days, rotated on every use, one active refresh token per user, stored in PostgreSQL as a SHA-256 hash only. Login, refresh, logout and suspension take the user row lock (`UserRepository.lockForSessionUpdate`) before touching tokens (docs/12 §3-11). Withdrawal, pet creation, health record creation, vaccination creation and reschedule, and the reminder job take the same lock; take it before pet, record or vaccination rows, and in ascending ID order when locking several users. Withdrawal anonymizes and keeps data (`users.deleted_at`, docs/06 §6). `JwtAuthenticationFilter` loads the user on every request, so suspension and role changes apply at once (docs/09 §3-5).
+9. Auth: access token 30 min, refresh token 14 days, rotated on every use, one active refresh token per user, stored in PostgreSQL as a SHA-256 hash only. Login, refresh, logout and suspension take the user row lock (`UserRepository.lockForSessionUpdate`) before touching tokens (docs/12 §3-11). Withdrawal, pet creation and deletion, health record creation, vaccination creation and reschedule, and the reminder job take the same lock; take it before pet, record or vaccination rows, and in ascending ID order when locking several users. Withdrawal anonymizes and keeps data (`users.deleted_at`, docs/06 §6). `JwtAuthenticationFilter` loads the user on every request, so suspension and role changes apply at once (docs/09 §3-5).
 
 ## 4. API
 
@@ -107,7 +107,7 @@ Vaccination transitions are enforced in the Domain model; allowed transitions ar
 
 ## 7. DB / Flyway
 
-- Schema changes only via Flyway. Never edit an applied migration. Logical delete (`deleted_at`) is the default.
+- Schema changes only via Flyway. Never edit an applied migration. Logical delete (`deleted_at`) is the default, and it erases user-entered text in the same transaction (docs/06 §6).
 - Next number: one above the highest in `spring-api/src/main/resources/db/migration/`; check every branch for collisions first.
 - V4–V8 and V15 created the former hospital features; V16 drops them.
 

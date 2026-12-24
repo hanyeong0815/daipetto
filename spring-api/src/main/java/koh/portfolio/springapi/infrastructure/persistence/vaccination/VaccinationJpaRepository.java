@@ -60,8 +60,31 @@ public interface VaccinationJpaRepository extends JpaRepository<VaccinationEntit
     );
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update VaccinationEntity set deletedAt = :deletedAt where id = :id and deletedAt is null")
-    int softDelete(@Param("id") Long id, @Param("deletedAt") LocalDateTime deletedAt);
+    @Query("update VaccinationEntity set vaccineName = :vaccineName, deletedAt = :deletedAt "
+            + "where id = :id and deletedAt is null")
+    int softDelete(
+            @Param("id") Long id,
+            @Param("vaccineName") String vaccineName,
+            @Param("deletedAt") LocalDateTime deletedAt
+    );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update VaccinationEntity set vaccineName = :vaccineName, deletedAt = coalesce(deletedAt, :deletedAt) "
+            + "where petId = :petId")
+    void softDeleteAllByPetId(
+            @Param("petId") Long petId,
+            @Param("vaccineName") String vaccineName,
+            @Param("deletedAt") LocalDateTime deletedAt
+    );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update VaccinationEntity set vaccineName = :vaccineName, updatedAt = :updatedAt "
+            + "where petId in (select p.id from PetEntity p where p.userId = :userId)")
+    void eraseVaccineNamesByUserId(
+            @Param("userId") Long userId,
+            @Param("vaccineName") String vaccineName,
+            @Param("updatedAt") LocalDateTime updatedAt
+    );
 
     // 送信済みの目印が無いものだけを抽出する。再登録で目印が消えるため、新しい予定日で再び抽出される
     @Query("select new koh.portfolio.springapi.domain.vaccination.model.VaccinationReminderTarget("
