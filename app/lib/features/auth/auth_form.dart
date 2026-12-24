@@ -1,0 +1,152 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_theme.dart';
+
+/// ログイン・会員登録で共通の枠。キーボード表示中もスクロールできる。
+class AuthScaffold extends StatelessWidget {
+  const AuthScaffold({
+    super.key,
+    required this.formKey,
+    required this.children,
+  });
+
+  final GlobalKey<FormState> formKey;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(Spacing.lg),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 430),
+              child: Form(
+                key: formKey,
+                child: AutofillGroup(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Daipetto',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineLarge?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const Text('大事なペットをもっと大切に。', textAlign: TextAlign.center),
+                      const SizedBox(height: Spacing.xl),
+                      ...children,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 表示・非表示を切り替えられるパスワード欄。
+class PasswordField extends StatefulWidget {
+  const PasswordField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.helper,
+    required this.validator,
+    required this.autofillHint,
+    this.textInputAction = TextInputAction.done,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String? helper;
+  final FormFieldValidator<String> validator;
+  final String autofillHint;
+  final TextInputAction textInputAction;
+  final VoidCallback? onSubmitted;
+
+  @override
+  State<PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<PasswordField> {
+  bool _visible = false;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    controller: widget.controller,
+    validator: widget.validator,
+    obscureText: !_visible,
+    autocorrect: false,
+    enableSuggestions: false,
+    autofillHints: [widget.autofillHint],
+    textInputAction: widget.textInputAction,
+    onFieldSubmitted: (_) => widget.onSubmitted?.call(),
+    decoration: InputDecoration(
+      labelText: widget.label,
+      helperText: widget.helper,
+      suffixIcon: IconButton(
+        tooltip: _visible ? 'パスワードを隠す' : 'パスワードを表示',
+        icon: Icon(_visible ? Icons.visibility : Icons.visibility_off),
+        onPressed: () => setState(() => _visible = !_visible),
+      ),
+    ),
+  );
+}
+
+/// フォーム上部のエラー表示。読み上げ対象。
+class FormErrorText extends StatelessWidget {
+  const FormErrorText(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: Spacing.md),
+        padding: const EdgeInsets.all(Spacing.sm),
+        color: colors.errorContainer,
+        child: Text(message, style: TextStyle(color: colors.onErrorContainer)),
+      ),
+    );
+  }
+}
+
+/// 送信中は押せず、進行表示になるボタン。
+class SubmitButton extends StatelessWidget {
+  const SubmitButton({
+    super.key,
+    required this.label,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool busy;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: busy ? null : onPressed,
+    child: busy
+        ? const SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              semanticsLabel: '送信中',
+            ),
+          )
+        : Text(label),
+  );
+}

@@ -1,6 +1,6 @@
 package koh.portfolio.springapi.infrastructure.security.handler;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import koh.portfolio.springapi.domain.auth.exception.AuthErrorCode;

@@ -1,7 +1,20 @@
-# Daipetto — ペット健康管理アプリ
+# Daipetto（だいペット）— ペット健康管理アプリ
 
-大切なペットの健康記録・病院予約・体重推移を一元管理するWebアプリです。  
-Spring Boot + React のポートフォリオプロジェクトとして開発中。
+スマートフォンで、ペットの健康記録・ワクチン接種予定・通知・体重推移などの分析をまとめて管理するアプリです。
+Flutter（Android / iOS）+ Spring Boot（業務API）+ FastAPI（分析API）のポートフォリオプロジェクトで、
+設計書（`docs/`、日本語13文書）と実装の整合を保ちながら開発しています。
+
+---
+
+## 主な機能
+
+- 会員登録・ログイン（JWT と Refresh Token の再発行）
+- ペットの登録・編集・削除（犬・猫・うさぎ・ハムスター・鳥・その他）
+- 健康記録（体重・症状・メモ）
+- ワクチン接種予定（完了・中止・再登録、接種日が近いと朝9時に通知）
+- ホーム（健康サマリー・期限が近い接種・未読通知）と通知一覧
+- 分析（体重推移グラフ・健康スコア・次回接種推奨日）。参考値であり医学的な診断ではありません
+- システム管理者によるユーザー管理（検索・停止・権限変更）
 
 ---
 
@@ -9,92 +22,121 @@ Spring Boot + React のポートフォリオプロジェクトとして開発中
 
 | 領域 | 技術 |
 |---|---|
-| Frontend | React 18 / TypeScript / Vite / Tailwind CSS |
-| 状態管理 | Zustand 5 |
-| HTTP | Axios 1.18（JWT自動付与・401リフレッシュ対応） |
-| Backend | Spring Boot 3 / Java 17 / Spring Security |
-| 認証 | JWT（アクセストークン + リフレッシュトークン） |
-| DB | PostgreSQL 16 / Flyway |
-| Analysis | Django REST Framework（実装予定） |
+| モバイルアプリ | Flutter 3.47.4 / Dart 3.13.3 / Riverpod 3.5 / go_router 17.5 / dio 5.11 / flutter_secure_storage 11.2 |
+| 業務API | Java 17 / Spring Boot 4.2.1 / Spring Security / Spring Data JPA / Flyway / MapStruct |
+| 分析API | Python 3.12 / FastAPI 0.162 / uvicorn / psycopg 3（Spring からのみ呼ばれる内部API） |
+| 認証 | JWT（Access Token 30分 + Refresh Token 14日、使うたびに再発行） |
+| DB | PostgreSQL 16.15 |
 | インフラ | Docker Compose |
+| テスト | flutter test / JUnit 6 / Mockito / JaCoCo / pytest |
+
+タイムゾーンはすべて JST（Asia/Tokyo）です。
+
+---
+
+## システム構成
+
+```
+モバイルアプリ（Flutter、Android / iOS）
+        │  REST / JSON（JWT）
+        ▼
+業務API（Spring Boot）── 認証・認可・ペットの所有者チェック
+        │  内部API（X-Internal-Api-Key）
+        ▼
+分析API（FastAPI）── 体重推移・健康スコア・次回接種推奨日（読み取りのみ）
+        │
+        ▼
+PostgreSQL（テーブルは Spring の Flyway が管理。業務APIもここに読み書きする）
+```
+
+アプリは Spring だけを呼びます。分析API はアプリから直接呼ばれません（`docs/04` §8、`docs/09` §4-6）。
 
 ---
 
 ## アーキテクチャ
 
-Spring API はクリーンアーキテクチャで構成しています。
+**業務API（Spring）** はヘキサゴナル構成です。
 
 ```
 Controller
   └─ UseCase Interface
        └─ UseCase Service（ビジネスロジック）
-            └─ Repository Port
-                 └─ Persistence Adapter
-                      └─ MapStruct Mapper ↔ JPA Entity ↔ PostgreSQL
+            └─ Domain Model（状態遷移はここ）
+                 └─ Repository Port / Client Port
+                      └─ Persistence Adapter（MapStruct Mapper ↔ JPA Entity ↔ PostgreSQL）
+                         Client Adapter（分析APIの呼び出し）
 ```
 
-Domain と JPA Entity を分離し、ドメイン層が永続化の詳細に依存しない設計にしています。  
-エラー処理は `ErrorCode + CustomException + Preconditions.validate` パターンで統一。
+- Domain は JPA に依存しません。エラーは `ErrorCode + CustomException + Preconditions.validate` で統一しています
+- 重要な更新は対象の列だけを条件付きUPDATEで書き、読み取ったエンティティ全体を保存し直しません
+
+**分析API（FastAPI）** は Router → Schema（Pydantic）→ Service（DBに依存しない計算）→ Repository（SQL）の構成です。
+
+**アプリ（Flutter）** は `core/`（API・認証セッション・ルーティング・テーマ）と `features/`（機能ごとの画面とAPI呼び出し）に分けています。
 
 ---
 
-## 画面構成
+## ディレクトリ
 
-| 画面 | パス |
+| ディレクトリ | 内容 |
 |---|---|
-| ログイン / 会員登録 | `/login` `/register` |
-| ダッシュボード | `/dashboard` |
-| マイペット一覧 / 登録 / 詳細 | `/pets` |
-| 健康記録 | `/pets/:id/health` |
-| 病院検索 / 詳細 | `/hospitals` |
-| 予約（3ステップ） / 履歴 | `/hospitals/:id/reserve` |
-| 通知 | `/notifications` |
-| 管理者画面（病院・予約・ユーザー） | `/admin/*` |
+| `app/` | Flutter アプリ（`app/README.md`） |
+| `spring-api/` | 業務API |
+| `analysis-api/` | 分析API |
+| `docs/` | 設計書（13文書） |
+| `scripts/` | 脆弱性確認などのスクリプト |
 
 ---
 
 ## ローカル起動
 
-### Docker Compose（推奨）
+AI エージェントの環境と検証のルールは [.ai-collab/SETUP.md](.ai-collab/SETUP.md) にまとめています。
+
+### Docker Compose
 
 ```bash
-# 1. 環境変数ファイルを作成
-cp .env.example .env
-# .env を編集してパスワードなどを設定
-
-# 2. 起動
-docker compose up
+cp .env.example .env    # DB・JWT・内部APIキー（INTERNAL_API_KEY）を設定
+docker compose up     # spring-api / analysis-api / postgres
 ```
 
 | サービス | URL |
 |---|---|
-| Frontend | http://localhost:5173 |
-| Spring API | http://localhost:8080 |
-| Django API | http://localhost:8000 |
+| 業務API（Spring） | http://localhost:8080 |
+| 分析API（FastAPI、内部API） | http://localhost:8000 |
 | PostgreSQL | localhost:5432 |
 
 ### 個別起動（開発時）
 
-**Spring API（IntelliJ）**
+**業務API（Spring、IntelliJ）**
 
 ```bash
 cd spring-api
-cp .env.example .env
-# .env を編集
+cp .env.example .env    # DB・JWT・ANALYSIS_API_URL・INTERNAL_API_KEY
+./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
-IntelliJ の Run Configuration で `local` プロファイルを指定して実行。  
-`spring.config.import=optional:file:.env[.properties]` で `.env` を自動読み込みします。
+`local` プロファイルは起動したフォルダの `.env` を読み込みます（`spring-api/` で起動してください）。
 
-**Frontend**
+**分析API（FastAPI）**
 
 ```bash
-cd frontend
-cp .env.example .env.local
-# VITE_API_BASE_URL を確認
-npm install
-npm run dev
+cd analysis-api
+uv venv --python 3.12 .venv
+uv pip install --python .venv -r requirements-dev.txt
+cp .env.example .env    # DB と INTERNAL_API_KEY（Spring と同じ値）
+.venv/Scripts/python -m uvicorn app.main:app --port 8000   # macOS/Linux は .venv/bin/python
 ```
+
+**アプリ（Flutter）**
+
+```bash
+cd app
+flutter pub get
+flutter run           # Android エミュレーターからは 10.0.2.2:8080 に接続する
+# 実機などで接続先を変える場合: flutter run --dart-define=API_BASE_URL=http://192.168.0.10:8080
+```
+
+Android SDK（Android Studio）が必要です。iOS は Xcode を入れた Mac が必要で、シミュレーターからは localhost:8080 に接続します（`app/README.md`）。
 
 ---
 
@@ -103,96 +145,56 @@ npm run dev
 | ファイル | 用途 |
 |---|---|
 | `.env`（ルート） | Docker Compose が読む変数（DB・JWT・内部APIキー） |
-| `spring-api/.env` | Spring Boot がローカル実行時に読む変数 |
-| `frontend/.env.local` | Vite が読む変数（APIのベースURL） |
+| `spring-api/.env` | Spring がローカル実行時に読む変数（DB・JWT・分析APIのURLとキー） |
+| `analysis-api/.env` | 分析APIがローカル実行時に読む変数（DB・内部APIキー） |
 
-実ファイルは `.gitignore` で除外済み。各ディレクトリの `.env.example` をコピーして使ってください。
+実ファイルは `.gitignore` で除外しています。各ディレクトリの `.env.example` をコピーして使ってください。
+アプリの接続先は `.env` ではなく `--dart-define=API_BASE_URL` で指定します。
+内部APIキー（`INTERNAL_API_KEY`）は Spring と分析APIで同じ値にします。
 
 ---
 
 ## 主なAPI
 
+仕様は `docs/07_API_Design*.md` にあります。
+
 ```
-POST   /api/v1/auth/register     # 会員登録
-POST   /api/v1/auth/login        # ログイン
-POST   /api/v1/auth/refresh      # トークン再発行
-POST   /api/v1/auth/logout       # ログアウト
+POST   /api/v1/users                                 会員登録
+POST   /api/v1/auth/login | refresh | logout         ログイン・トークン再発行・ログアウト
+GET    /api/v1/users/me                              自分のプロフィール
 
-GET    /api/v1/users/me          # 自分のプロフィール
+GET    /api/v1/pets  POST /api/v1/pets               ペット一覧・登録
+GET | PATCH | DELETE /api/v1/pets/{petId}            ペット詳細・更新・削除
+GET | POST /api/v1/pets/{petId}/health-records       健康記録（更新・削除は /health-records/{id}）
+GET | POST /api/v1/pets/{petId}/vaccinations         ワクチン接種予定（完了・中止・再登録・削除は /vaccinations/{id}/...）
 
-POST   /api/v1/pets              # ペット登録
-GET    /api/v1/pets              # ペット一覧
-GET    /api/v1/pets/:id          # ペット詳細
-PATCH  /api/v1/pets/:id          # ペット情報更新
-DELETE /api/v1/pets/:id          # ペット削除
+GET    /api/v1/notifications  PATCH .../{id}/read    通知一覧・既読
 
-GET    /api/v1/hospitals                          # 病院検索（keyword・area）
-GET    /api/v1/hospitals/:id                      # 病院詳細
-GET    /api/v1/hospitals/:id/schedules            # 予約枠一覧
-GET    /api/v1/hospitals/:id/business-hours       # 営業時間一覧
-POST   /api/v1/admin/hospitals                    # 病院登録（管理者）
-# ほか管理者API: 病院更新/停止・予約枠登録/block/unblock・営業時間CRUD
+GET    /api/v1/analysis/pets/{petId}/weight          体重推移（期間指定）
+GET    /api/v1/analysis/pets/{petId}/health-score    健康スコア（直近30日）
+GET    /api/v1/analysis/pets/{petId}/vaccination/next  次回接種推奨日
 
-POST   /api/v1/reservations                       # 予約申請
-GET    /api/v1/reservations                       # 予約一覧
-GET    /api/v1/reservations/:id                   # 予約詳細
-PATCH  /api/v1/reservations/:id/cancel            # 予約キャンセル
-PATCH  /api/v1/admin/reservations/:id/approve     # 予約承認（管理者）
-PATCH  /api/v1/admin/reservations/:id/complete    # 診療完了（管理者）
+/api/v1/admin/users/...                              ユーザー管理（システム管理者）
 ```
 
-全API仕様は `docs/07_API_Design*.md` を参照。
-
-レスポンス形式は全エンドポイント共通：
+レスポンス形式は全エンドポイント共通です。
 
 ```json
 { "success": true, "data": {} }
-{ "success": false, "data": null, "code": "PET-001", "message": "ペットが見つかりません。" }
+{ "success": false, "data": null, "code": "PET-001", "message": "存在しないペットです。" }
 ```
 
 ---
 
-## モバイルアプリ（Capacitor）
-
-React ビルドを Android / iOS の WebView に載せる構成です。  
-ネイティブ SDK のインストール（Android Studio / Xcode）が別途必要です。
-
-### 開発ワークフロー
+## テスト
 
 ```bash
-cd frontend
-
-# Android（Android Studio が必要）
-npm run cap:android
-# → ビルド → cap sync → Android Studio が開く → Run
-
-# iOS（Xcode が必要 / Mac のみ）
-npm run cap:ios
-# → ビルド → cap sync → Xcode が開く → Run
+# リポジトリ直下で実行する（各行は括弧内で移動するので、続けて実行できる）
+(cd app && flutter analyze && flutter test)
+(cd spring-api && ./gradlew clean test)                  # JUnit（JaCoCo のレポートも生成）
+(cd analysis-api && .venv/Scripts/python -m pytest)      # macOS/Linux は .venv/bin/python
+node scripts/osv-scan.mjs                                # 依存ライブラリの既知の脆弱性（docs/09 §22）
 ```
-
-### コード変更後の反映
-
-```bash
-npm run cap:sync   # ビルド + 全プラットフォームへ同期
-```
-
-### Android エミュレーターからローカル API を叩く場合
-
-Android エミュレーターの `localhost` はホストマシンではなくエミュレーター自身を指します。  
-`.env.local` の `VITE_API_BASE_URL` を `http://10.0.2.2:8080` に切り替えてください。
-
-### 開発時のライブリロード
-
-`capacitor.config.ts` の `server.url` を Vite dev server のアドレスに設定すると、  
-ネイティブアプリ上でもブラウザと同様にホットリロードが効きます。
-
-```
-# Android エミュレーター → ホストマシンの Vite dev server
-url: 'http://10.0.2.2:5173'
-```
-
-**本番ビルド時は `server` ブロックを削除**してから `npm run cap:android` / `npm run cap:ios` を実行してください。
 
 ---
 
@@ -200,15 +202,12 @@ url: 'http://10.0.2.2:5173'
 
 詳細は [TODO.md](./TODO.md) を参照。
 
-**完了**
-- 会員登録 / ログイン / JWT認証 / リフレッシュ（rotation） / ログアウト
-- ペット CRUD API
-- 病院 API（登録・更新・停止・検索・詳細・予約枠・曜日別営業時間）
-- 予約 API（申請・一覧・詳細・キャンセル・承認・診療完了。却下のみ未実装）
-- Frontend 全画面（認証・ペット・病院は実 API 連動、他はスタブ）
-- Protected Route / ロールガード / リロード時トークン復元
+- Android はエミュレーター（API 34）で主要操作を確認済みです。実機では未確認です
+- iOS はまだビルドしていません（Mac が必要）
+- リリース署名は未設定です
+- 症状統計APIは練習用にあえて未実装です
+- 画像アップロード・ソーシャルログイン（方針未決定）、プッシュ通知、CI/CD は未着手です
 
-**実装中・予定**
-- 予約却下 API / 通知 API / 健康記録 API / ワクチン API
-- 予約枠自動生成 Scheduler（曜日別営業時間から生成）
-- Django Analysis API（体重推移・健康スコア）
+## ドキュメント
+
+設計書は [`docs/`](docs/) にあります（要件・業務フロー・アーキテクチャ・画面・ERD・API・状態・セキュリティ・開発環境・テスト・トラブルシューティング・振り返り）。

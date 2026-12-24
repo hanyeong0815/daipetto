@@ -20,7 +20,7 @@ public interface HealthRecordJpaRepository extends JpaRepository<HealthRecordEnt
     @Query("select h from HealthRecordEntity h where h.id = :id and h.deletedAt is null")
     Optional<HealthRecordEntity> findByIdForUpdate(@Param("id") Long id);
 
-    List<HealthRecordEntity> findAllByPetIdAndDeletedAtIsNullOrderByRecordedDateDesc(Long petId);
+    List<HealthRecordEntity> findAllByPetIdAndDeletedAtIsNullOrderByRecordedDateDescIdDesc(Long petId);
 
     @Modifying
     @Query("UPDATE HealthRecordEntity SET deletedAt = ?2 WHERE id = ?1")

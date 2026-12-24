@@ -13,9 +13,9 @@ import koh.portfolio.springapi.infrastructure.security.jwt.JwtAuthenticationFilt
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
@@ -50,13 +50,13 @@ class AdminUserControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private SearchUsersUseCase searchUsersUseCase;
 
-    @MockBean
+    @MockitoBean
     private ChangeUserStatusUseCase changeUserStatusUseCase;
 
-    @MockBean
+    @MockitoBean
     private ChangeUserRoleUseCase changeUserRoleUseCase;
 
     private UsernamePasswordAuthenticationToken admin() {
@@ -99,6 +99,17 @@ class AdminUserControllerTest {
     }
 
     @Test
+    @DisplayName("GET /api/v1/admin/users - 廃止した病院管理者権限での絞り込みは400（VALIDATION-001）")
+    void search_users_rejects_removed_hospital_admin_role() throws Exception {
+        // when & then
+        mockMvc.perform(get("/api/v1/admin/users").param("role", "ROLE_HOSPITAL_ADMIN").principal(admin()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION-001"));
+
+        verifyNoInteractions(searchUsersUseCase);
+    }
+
+    @Test
     @DisplayName("PATCH /api/v1/admin/users/{id}/suspend・activate - 操作者IDと対象IDを渡す")
     void suspend_and_activate_user() throws Exception {
         // when & then
@@ -131,17 +142,17 @@ class AdminUserControllerTest {
         mockMvc.perform(patch("/api/v1/admin/users/10/role")
                         .principal(admin())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"role\":\"ROLE_HOSPITAL_ADMIN\"}"))
+                        .content("{\"role\":\"ROLE_SYSTEM_ADMIN\"}"))
                 .andExpect(status().isOk());
 
-        verify(changeUserRoleUseCase).execute(1L, 10L, Role.ROLE_HOSPITAL_ADMIN);
+        verify(changeUserRoleUseCase).execute(1L, 10L, Role.ROLE_SYSTEM_ADMIN);
     }
 
     @Test
     @DisplayName("PATCH /api/v1/admin/users/{id}/role - 権限なし・存在しない権限名は400（VALIDATION-001）")
     void change_role_validation_fail() throws Exception {
         // when & then
-        for (String body : List.of("{}", "{\"role\":\"ROLE_ROOT\"}")) {
+        for (String body : List.of("{}", "{\"role\":\"ROLE_ROOT\"}", "{\"role\":\"ROLE_HOSPITAL_ADMIN\"}")) {
             mockMvc.perform(patch("/api/v1/admin/users/10/role")
                             .principal(admin())
                             .contentType(MediaType.APPLICATION_JSON)

@@ -15,7 +15,7 @@ import java.util.Optional;
 public interface VaccinationJpaRepository extends JpaRepository<VaccinationEntity, Long> {
     Optional<VaccinationEntity> findByIdAndDeletedAtIsNull(Long id);
 
-    List<VaccinationEntity> findAllByPetIdAndDeletedAtIsNullOrderByScheduledDateAsc(Long petId);
+    List<VaccinationEntity> findAllByPetIdAndDeletedAtIsNullOrderByScheduledDateAscIdAsc(Long petId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update VaccinationEntity set status = :newStatus, completedDate = :completedDate, updatedAt = :updatedAt "

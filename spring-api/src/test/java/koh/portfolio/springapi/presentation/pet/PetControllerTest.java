@@ -1,6 +1,6 @@
 package koh.portfolio.springapi.presentation.pet;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import koh.portfolio.springapi.application.pet.dto.PetDto.CreatePetRequest;
 import koh.portfolio.springapi.application.pet.dto.PetDto.CreatePetResponse;
 import koh.portfolio.springapi.application.pet.dto.PetDto.PetDetailResponse;
@@ -18,9 +18,9 @@ import koh.portfolio.springapi.infrastructure.security.jwt.JwtAuthenticationFilt
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
@@ -59,19 +59,19 @@ class PetControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private CreatePetUseCase createPetUseCase;
 
-    @MockBean
+    @MockitoBean
     private GetPetListUseCase getPetListUseCase;
 
-    @MockBean
+    @MockitoBean
     private GetPetDetailUseCase getPetDetailUseCase;
 
-    @MockBean
+    @MockitoBean
     private UpdatePetUseCase updatePetUseCase;
 
-    @MockBean
+    @MockitoBean
     private DeletePetUseCase deletePetUseCase;
 
     private UsernamePasswordAuthenticationToken auth(Long userId) {
@@ -259,5 +259,19 @@ class PetControllerTest {
                 .andExpect(jsonPath("$.success").value(true));
 
         verify(deletePetUseCase).execute(1L, 1L);
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/pets - Content-Typeがtext/plainの場合は415（COMMON-003）で、登録しない")
+    void create_pet_fail_when_content_type_unsupported() throws Exception {
+        // when & then
+        mockMvc.perform(post("/api/v1/pets")
+                        .principal(auth(1L))
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("{\"name\":\"Momo\",\"petType\":\"CAT\"}"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.code").value("COMMON-003"));
+
+        verifyNoInteractions(createPetUseCase);
     }
 }

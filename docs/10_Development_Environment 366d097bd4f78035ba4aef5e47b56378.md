@@ -10,7 +10,7 @@
 | Document | Development Environment |
 | Author | Koh Hanyeong |
 | Status | Draft |
-| Updated | 2026-08-23 |
+| Updated | 2026-12-23 |
 
 ---
 
@@ -20,8 +20,8 @@
 
 本システムでは以下構成を採用する。
 
-- Frontend: React + Vite
-- Backend: Spring Boot / Django REST Framework
+- Client: Flutter（Android・iOS のモバイルアプリ）
+- Backend: Spring Boot / FastAPI（分析API）
 - Database: PostgreSQL
 - Infrastructure: Docker Compose
 
@@ -34,11 +34,11 @@
 ```mermaid
 flowchart TB
 
-	A["React Frontend"]
+	A["Flutter App（Android・iOS）"]
 
 	B["Spring Boot API"]
 
-	C["Django Analysis API"]
+	C["Analysis API（FastAPI）"]
 
 	D["PostgreSQL"]
 
@@ -51,8 +51,6 @@ flowchart TB
 	B --> C
 
 	C --> D
-
-	E --> A
 
 	E --> B
 
@@ -67,24 +65,20 @@ flowchart TB
 
 | **区分** | **技術** | **Version** |
 | --- | --- | --- |
-| Frontend Framework | React | 18.3.1 |
-| Frontend Language | TypeScript | 5.7.3 |
-| Frontend Build Tool | Vite | 6.4.3 |
-| Frontend Runtime | Node.js | 24.17.0 |
-| Package Manager | npm | 11.13.0 |
-| CSS Framework | Tailwind CSS | 3.4.19 |
-| State Management | Zustand | 5.0.14 |
-| HTTP Client | Axios | 1.18.1 |
-| Routing | React Router DOM | 6.30.4 |
-| Mobile | Capacitor（Android / iOS） | 8.4.1 |
+| Client Framework | Flutter | 3.47.4 |
+| Client Language | Dart | 3.13.3 |
+| Script Runtime | Node.js（`scripts/osv-scan.mjs` 用） | 24 |
 | Backend Language | Java | 17 |
-| Backend Framework | Spring Boot | 3.3.13 |
-| Security | Spring Security | 6.3.x |
+| Backend Framework | Spring Boot | 4.2.1 |
+| Security | Spring Security | 7.2.1 |
+| Web Server | Tomcat（組み込み） | 11.0.30 |
 | ORM | Spring Data JPA | Included |
-| Migration | Flyway | 10.20.x |
-| Backend Language | Python | 3.12.10 |
-| Python Framework | Django REST Framework | 3.15.2 |
-| Database | PostgreSQL | 16.9 |
+| Migration | Flyway | 12.11.x |
+| Backend Language | Python | 3.12.15（Docker）／ローカルは uv の 3.12.x |
+| Python Framework | FastAPI | 0.162.0 |
+| ASGI Server | uvicorn | 0.54.0 |
+| DB Driver（Python） | psycopg | 3.3.6 |
+| Database | PostgreSQL | 16.15 |
 | Timezone | JST（Asia/Tokyo） | Spring: `SpringApiApplication.main`でJVM既定を設定 / DB: compose `TZ` |
 | Infrastructure | Docker Compose | v2 |
 | API | REST API | JSON |
@@ -99,83 +93,70 @@ flowchart TB
 
 | **項目** | **バージョン** | **用途** |
 | --- | --- | --- |
-| React | 18.3.1 | UIフレームワーク |
-| TypeScript | 5.7.3 | 型安全性 |
-| Vite | 6.4.3 | ビルドツール |
-| Tailwind CSS | 3.4.19 | スタイリング |
-| React Router DOM | 6.30.4 | ルーティング |
-| Axios | 1.18.1 | HTTP通信（JWT自動付与・リフレッシュ対応） |
-| Zustand | 5.0.14 | 状態管理（Auth・Pet・Hospital） |
-| Capacitor | 8.4.1 | Android / iOS ネイティブラッパー |
+| Flutter | 3.47.4（stable） | UIフレームワーク |
+| Dart | 3.13.3（`pubspec.yaml` は `^3.13.3`） | 言語 |
+| flutter_riverpod | 3.5.0 | 状態管理 |
+| go_router | 17.5.0（`^17.0.0`） | ルーティング |
+| dio | 5.11.1 | HTTP通信（JWT自動付与・再発行） |
+| flutter_secure_storage | 11.2.0 | Refresh Token の保存 |
+| flutter_localizations | SDK同梱 | 日本語のUI部品 |
+| flutter_lints | 6.0.0 | 静的解析 |
+
+バージョンは `app/pubspec.lock` の値。
+
+go_router は 17 系に固定する。18 系は別パッケージの material_ui が必要で、追加しないと各プラットフォームの画面遷移アニメーションが失われる。
 
 ---
 
-# **4-2. Node Version**
+# **4-2. Android**
 
-```
-Node.js 24.17.0
-```
-
----
-
-# **4-3. npm Version**
-
-```
-npm 11.13.0
-```
-
----
-
-# **4-4. Frontend Port**
-
-| **用途** | **Port** |
+| **項目** | **値** |
 | --- | --- |
-| Frontend | 5173 |
+| applicationId | `com.daipetto.app` |
+| compileSdk / targetSdk | 36（Flutter の既定値） |
+| minSdk | 24（Flutter の既定値） |
+| NDK | 28.2.13676358（Flutter の既定値） |
+| Android Gradle Plugin | 9.1.0 |
+| Kotlin | 2.4.0 |
+| Gradle | 9.3.1 |
+| Java（コンパイル対象） | 17 |
+
+Android SDK は Android Studio で導入する。平文HTTPは debug ビルドだけ許可する（`app/android/app/src/debug/AndroidManifest.xml`）。リリースの署名鍵は未設定で、現在は debug 鍵で署名する。
+
+---
+
+# **4-3. iOS**
+
+ビルドには Xcode を入れた Mac が必要。最小対応バージョンは iOS 15.0。シミュレーターは Mac 自身の `http://localhost:8080` に接続する。iOS のビルドと動作確認はまだ実施していない。手順は `app/README.md`。
+
+---
+
+# **4-4. APIの接続先**
+
+`--dart-define=API_BASE_URL=...` で指定する（§9-1）。指定が無い debug ビルドの接続先は、Android が `http://10.0.2.2:8080`（エミュレーターからホストPCへ接続するアドレス）、それ以外が `http://localhost:8080`。
 
 ---
 
 # **4-5. Frontend Directory構成**
 
 ```
-frontend/
-├── src/
-│   ├── api/           # axios client + 各APIモジュール
-│   │   ├── client.ts  # axiosインスタンス (JWT付与・401リフレッシュ・プラットフォーム別ベースURL)
-│   │   ├── auth.ts    # 認証API
-│   │   ├── pet.ts     # ペットAPI
-│   │   └── hospital.ts # 病院API（公開4 + 管理者6）
-│   ├── components/
-│   │   ├── layout/    # MainLayout / DetailLayout / BottomNav / TopAppBar
-│   │   └── auth/      # ProtectedRoute（認証・ロールガード）
-│   ├── pages/
-│   │   └── admin/     # 管理者画面
-│   ├── stores/        # Zustand ストア
-│   │   ├── authStore.ts
-│   │   ├── petStore.ts
-│   │   └── hospitalStore.ts
-│   ├── types/         # TypeScript型定義
-│   │   ├── common.ts  # ApiResponse
-│   │   ├── auth.ts
-│   │   ├── pet.ts
-│   │   └── hospital.ts
-│   ├── App.tsx        # ルーター設定 + 起動時トークン復元
-│   └── main.tsx
-├── android/ ios/      # Capacitor ネイティブプロジェクト
-├── .env.local         # VITE_API_BASE_URL_WEB / _ANDROID / _IOS
-└── package.json
+app/
+├── lib/
+│   ├── main.dart / app.dart
+│   ├── core/          # api / config / date / router / session / theme / widgets
+│   └── features/      # admin / analysis / auth / health / home /
+│                      # notifications / pets / vaccinations
+├── test/              # ウィジェット・単体テスト
+├── android/ ios/      # プラットフォーム別プロジェクト
+├── pubspec.yaml
+└── pubspec.lock
 ```
 
 ---
 
-# **4-6. Node.js Version管理**
+# **4-6. Node.js**
 
-Node.js Version管理には `nvm` を利用する。
-
-```
-nvm install 24
-nvm use 24
-nvm alias default 24
-```
+Node.js は依存ライブラリの脆弱性確認（`node scripts/osv-scan.mjs`）に使う。アプリのビルドには不要。
 
 ---
 
@@ -186,7 +167,7 @@ nvm alias default 24
 | **項目** | **内容** |
 | --- | --- |
 | Language | Java 17 |
-| Framework | Spring Boot 3.3.13 |
+| Framework | Spring Boot 4.2.1 |
 | Security | Spring Security |
 | ORM | Spring Data JPA |
 | Build Tool | Gradle |
@@ -205,7 +186,7 @@ Java 17
 # **5-3. Spring Boot Version**
 
 ```
-Spring Boot 3.3.13
+Spring Boot 4.2.1
 ```
 
 ---
@@ -238,10 +219,10 @@ spring-api/
 │   ├── domain/{X}/      # model / exception / port（JPA非依存）
 │   ├── application/{X}/ # dto / usecase (interface) / service (実装体)
 │   ├── infrastructure/  # mapper (MapStruct), persistence/{X} (Entity/JpaRepository/Adapter),
-│   │                    # security (jwt / handler / cors)
+│   │                    # security (jwt / handler), scheduler, client/analysis（分析APIの呼び出し）
 │   └── presentation/{X}/ # Controller
 ├── src/main/resources/
-│   ├── db/migration/    # Flyway V1〜V7
+│   ├── db/migration/    # Flyway V1〜V16（§10-2）
 │   └── application*.yml # local / docker プロファイル
 └── build.gradle
 ```
@@ -276,83 +257,93 @@ flowchart TB
 
 | **Dependency** | **用途** |
 | --- | --- |
-| spring-boot-starter-web | REST API |
+| spring-boot-starter-webmvc | REST API |
+| spring-boot-starter-restclient | 分析APIの呼び出し（`RestClient`） |
 | spring-boot-starter-security | 認証・認可 |
 | spring-boot-starter-validation | Validation |
 | spring-boot-starter-data-jpa | ORM |
-| flyway-core / flyway-database-postgresql | Migration |
+| spring-boot-starter-flyway / flyway-database-postgresql | Migration |
 | postgresql | PostgreSQL Driver |
 | jjwt (api / impl / jackson) 0.12.6 | JWT発行・検証 |
-| mapstruct 1.5.5.Final + lombok-mapstruct-binding | Domain ↔ Entity 変換 |
+| `mapstruct 1.5.5.Final` + `lombok-mapstruct-binding` | Domain ↔ Entity 変換 |
 | lombok | ボイラープレート削減 |
+| spring-boot-starter-webmvc-test / -data-jpa-test / -security-test | 単体テスト（JUnit 6・Mockito・MockMvc・`@DataJpaTest`） |
+| h2（testRuntimeOnly） | Persistenceテスト用のDB（`@DataJpaTest`、PostgreSQLモード） |
+| jacoco 0.8.12（Gradleプラグイン） | カバレッジ（`./gradlew test` の後に `build/reports/jacoco/test/` へXML・HTMLを出力） |
 
-> **注記:** springdoc-openapi（Swagger UI）は未導入。導入時は Spring Boot 3.3.x 互換の `springdoc-openapi-starter-webmvc-ui 2.6.0` を利用する。
+> **注記:** springdoc-openapi（Swagger UI）は未導入。導入時は Spring Boot 4 に対応した `springdoc-openapi-starter-webmvc-ui` 3.x を利用する。
+
+> **JSON（Jackson 3）:** Spring Boot 4 の既定は Jackson 3（`tools.jackson`）。省略した `boolean` を 400 にしないよう、`application.yml` で `fail-on-null-for-primitives: false` にしている。
 
 ---
 
-# **6. Django環境**
+# **6. Analysis API（FastAPI）環境**
 
 # **6-1. 技術構成**
 
 | **項目** | **内容** |
 | --- | --- |
-| Language | Python |
-| Framework | Django REST Framework |
-| Analysis | Health Statistics |
-| API | REST API |
+| Language | Python 3.12（Docker イメージ `python:3.12.15-slim`、ローカルは uv で入れた 3.12.x） |
+| Framework | FastAPI 0.162.0（Pydantic 2.14 / Starlette 1.10）、ASGIサーバー uvicorn 0.54.0 |
+| DB Driver | psycopg 3.3.6（`psycopg[binary]`）。SQLで読み取りのみ |
+| 役割 | 分析・統計の内部API（Spring からのみ呼ばれる。07 §7-5） |
+| Test | pytest 9.1.1 + FastAPI の TestClient（httpx2 2.16.0）。DBはテスト用の偽の接続に差し替える |
+
+依存は `analysis-api/requirements.txt`（実行用）と `requirements-dev.txt`（テスト用）で固定する。pandas・scipy は、分析処理で必要になった時点で追加する（現在の集計は SQL と Python 標準ライブラリで足りる）。
+
+2026-10-25 に Django REST Framework から FastAPI に変更した（理由は 04 §5-2）。
 
 ---
 
-# **6-2. Python Version**
-
-```
-Python 3.12.10
-```
-
----
-
-# **6-3. Django REST Framework Version**
-
-```
-Django REST Framework 3.15.2
-```
-
-> **注記:** django-api/ は未着手（Dockerfileのみ存在）。本節は着手時の予定構成。
-
----
-
-# **6-4. Django Port**
+# **6-2. Analysis API Port**
 
 | **用途** | **Port** |
 | --- | --- |
-| Django API | 8000 |
+| Analysis API | 8000 |
 
 ---
 
-# **6-5. Django Directory構成（予定）**
+# **6-3. Analysis API Directory構成**
 
 ```
-django-api/
+analysis-api/
 ├── app/
-├── analysis/
-├── api/
-├── serializers/
-├── services/
-├── models/
-├── urls/
-├── settings/
-└── manage.py
+│   ├── main.py        # FastAPI アプリ（API文書は非公開）、エラーハンドラーとルーターの登録
+│   ├── routers.py     # Router: 内部API（/internal/v1、キー確認は依存関係）
+│   ├── schemas.py     # Schema: Pydantic の応答型（camelCase）
+│   ├── services.py    # Service: 分析ロジック（DBに依存しない関数）
+│   ├── repository.py  # Repository: SQL（パラメータバインディング、読み取りのみ）
+│   ├── config.py      # 環境変数・.env の読み込み
+│   ├── db.py          # DB接続（リクエストごと、読み取り専用）
+│   ├── security.py    # 内部APIキーの確認
+│   └── errors.py      # 共通エラー形式
+├── tests/           # test_common・test_services・test_analysis_routes
+├── requirements.txt
+├── requirements-dev.txt
+├── .env.example
+├── .dockerignore
+└── Dockerfile
 ```
+
+分析APIは Router → Schema → Service → Repository の構成（04 §12）。テーブルは Spring の Flyway が作成し、この API はテーブルを作らない。
 
 ---
 
-# **6-6. Django役割**
+# **6-4. ローカル環境の準備**
 
-| **機能** | **内容** |
-| --- | --- |
-| 健康分析 | 体重推移分析 |
-| 症状統計 | 症状頻度分析 |
-| 集計 | 健康データ集計 |
+```
+cd analysis-api
+uv venv --python 3.12 .venv
+uv pip install --python .venv -r requirements-dev.txt
+cp .env.example .env    # DB接続情報と INTERNAL_API_KEY を設定する
+```
+
+API文書（OpenAPI）は公開していない。Spring との連携仕様を確認するときは次で出力する。
+
+```
+# Windows（macOS/Linux は .venv/bin/python）
+.venv/Scripts/python -c "import json; from app.main import app; print(json.dumps(app.openapi(), ensure_ascii=False, indent=2))"
+```
 
 ---
 
@@ -361,7 +352,7 @@ django-api/
 # **7-1. DB Version**
 
 ```
-PostgreSQL 16.9
+PostgreSQL 16.15
 ```
 
 ---
@@ -379,8 +370,8 @@ PostgreSQL 16.9
 | **項目** | **値** |
 | --- | --- |
 | Database | daipetto |
-| Username | daipetto |
-| Password | local-dev-only |
+| Username | ルートの `.env` で指定 |
+| Password | ルートの `.env` で指定 |
 
 ---
 
@@ -396,9 +387,8 @@ PostgreSQL 16.9
 
 | **Container** | **用途** |
 | --- | --- |
-| frontend | React |
 | spring-api | Spring Boot |
-| django-api | Django |
+| analysis-api | FastAPI（分析API） |
 | postgres | PostgreSQL |
 
 ---
@@ -408,11 +398,11 @@ PostgreSQL 16.9
 ```mermaid
 flowchart LR
 
-	A["frontend"]
+	A["Flutter App（ホスト側・コンテナ外）"]
 
 	B["spring-api"]
 
-	C["django-api"]
+	C["analysis-api"]
 
 	D["postgres"]
 
@@ -447,13 +437,13 @@ docker compose down
 
 # **9-1. Frontend**
 
-実行時に `Capacitor.getPlatform()` でプラットフォームを判定し、対応する変数を使用する。
+アプリは実行・ビルド時の `--dart-define` で接続先を受け取る。
 
 ```
-VITE_API_BASE_URL_WEB=http://localhost:8080
-VITE_API_BASE_URL_ANDROID=http://10.0.2.2:8080
-VITE_API_BASE_URL_IOS=http://localhost:8080
+flutter run --dart-define=API_BASE_URL=http://192.168.0.10:8080
 ```
+
+release ビルドでは指定が必須で、`https` の URL だけを受け付ける。
 
 ---
 
@@ -467,11 +457,14 @@ DB_USERNAME=daipetto
 DB_PASSWORD=local-dev-only
 
 JWT_SECRET=change-this-secret
+
+ANALYSIS_API_URL=http://analysis-api:8000
+INTERNAL_API_KEY=change-this-internal-key
 ```
 
 ---
 
-# **9-3. Django**
+# **9-3. Analysis API**
 
 ```
 DB_HOST=postgres
@@ -479,7 +472,10 @@ DB_PORT=5432
 DB_NAME=daipetto
 DB_USERNAME=daipetto
 DB_PASSWORD=local-dev-only
+INTERNAL_API_KEY=change-this-internal-key
 ```
+
+`INTERNAL_API_KEY` は Spring と同じ値にする（Docker Compose ではルートの `.env` から両方に渡す）。
 
 ---
 
@@ -497,13 +493,17 @@ DB変更はFlywayで管理する。
 V1__create_users.sql
 V2__create_refresh_tokens.sql
 V3__create_pets.sql
-V4__create_hospitals.sql
-V5__create_hospital_business_hours.sql
-V6__create_hospital_schedules.sql
-V7__create_reservations.sql
+(V4〜V8・V15: 廃止した機能のテーブル。V16 で削除する)
+V9__create_health_records.sql
+V10__create_notifications.sql
+V11__create_vaccinations.sql
+V12__add_vaccination_reminded_date.sql
+V13__alter_pets_add_columns.sql
+V14__make_pet_gender_nullable.sql
+V16__remove_hospital_features.sql
 ```
 
-新規は V8 以降。採番前に全ブランチの番号衝突を確認する（未マージ `feat/spring/pet-fields` が V4 を使用中）。
+新規は V17 以降。採番前に全ブランチの番号衝突を確認する。
 
 ---
 
@@ -523,8 +523,7 @@ V7__create_reservations.sql
 | **Branch** | **用途** |
 | --- | --- |
 | main | 本番相当 |
-| develop | 開発統合 |
-| feature/* | 機能開発 |
+| `<type>/<area>/<topic>` | 作業ごとのブランチ（Pull Request で main へ） |
 
 ---
 
@@ -533,7 +532,7 @@ V7__create_reservations.sql
 ```
 feat(auth): ペット登録API追加
 fix(member): JWT認証不具合修正
-refactor(board): ReservationService整理
+refactor(app): 共通のエラー表示を整理
 chore: fix services port
 ```
 
@@ -555,7 +554,9 @@ chore: fix services port
 
 | **Tool** | **用途** |
 | --- | --- |
-| VSCode | Frontend開発 |
+| VSCode | Flutter 開発 |
+| Android Studio | Android SDK・エミュレーター |
+| Xcode | iOS ビルド（Mac） |
 
 ---
 
@@ -564,7 +565,7 @@ chore: fix services port
 | **Tool** | **用途** |
 | --- | --- |
 | IntelliJ IDEA | Spring Boot開発 |
-| VSCode | Django開発 |
+| VSCode | Analysis API（FastAPI）開発 |
 
 ---
 
@@ -593,27 +594,27 @@ chore: fix services port
 ```mermaid
 sequenceDiagram
 
-	participant Frontend
+	participant App
 
 	participant SpringBoot
 
-	participant Django
+	participant AnalysisAPI
 
 	participant PostgreSQL
 
-	Frontend->>SpringBoot: API Request
+	App->>SpringBoot: API Request
 
 	SpringBoot->>PostgreSQL: DB Access
 
-	SpringBoot->>Django: Analysis Request
+	SpringBoot->>AnalysisAPI: Analysis Request
 
-	Django->>PostgreSQL: Analysis Query
+	AnalysisAPI->>PostgreSQL: Analysis Query
 
-	PostgreSQL-->>Django: Data
+	PostgreSQL-->>AnalysisAPI: Data
 
-	Django-->>SpringBoot: Analysis Response
+	AnalysisAPI-->>SpringBoot: Analysis Response
 
-	SpringBoot-->>Frontend: API Response
+	SpringBoot-->>App: API Response
 ```
 
 ---
@@ -625,7 +626,6 @@ sequenceDiagram
 | **対象** | **内容** |
 | --- | --- |
 | Login | 認証ログ |
-| Reservation | 状態変更ログ |
 | Scheduler | 実行ログ |
 | Error | Exceptionログ |
 
@@ -650,9 +650,9 @@ flowchart TB
 
 	B["Docker Compose Up"]
 
-	C["Frontend Install"]
+	C["flutter pub get"]
 
-	D["Frontend Start"]
+	D["flutter run"]
 
 	E["Backend Start"]
 
@@ -660,7 +660,7 @@ flowchart TB
 
 	G["開発"]
 
-	A --> B --> C --> D --> E --> F --> G
+	A --> B --> E --> F --> C --> D --> G
 ```
 
 ---
@@ -682,10 +682,10 @@ flowchart TB
 
 | **項目** | **内容** |
 | --- | --- |
-| API Call | api/配下 |
-| State管理 | Zustand |
-| 共通UI | components/ |
-| 型管理 | types/ |
+| API Call | 各 feature の `*_api.dart`（`ApiClient` 経由） |
+| State管理 | Riverpod |
+| 共通UI | `core/widgets/` |
+| 日付 | `core/date/`（JST） |
 
 ---
 
@@ -704,8 +704,13 @@ flowchart TB
 # **17-1. Frontend**
 
 ```
-npm install
-npm run dev
+cd app
+flutter pub get
+flutter run                 # 接続先の指定は §9-1
+flutter analyze
+flutter test
+flutter build apk --release --dart-define=API_BASE_URL=https://...
+flutter build ios --release --dart-define=API_BASE_URL=https://...   # Mac のみ
 ```
 
 ---
@@ -713,15 +718,17 @@ npm run dev
 # **17-2. Spring Boot**
 
 ```
-./gradlew bootRun
+./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
 ---
 
-# **17-3. Django**
+# **17-3. Analysis API（FastAPI）**
 
 ```
-python manage.py runserver 0.0.0.0:8000
+cd analysis-api
+.venv/Scripts/python -m uvicorn app.main:app --port 8000   # Windows（macOS/Linux は .venv/bin/python）
+.venv/Scripts/python -m pytest
 ```
 
 ---
@@ -755,7 +762,7 @@ python manage.py runserver 0.0.0.0:8000
 
 ## **Backend責務分離**
 
-業務APIはSpring Boot、分析APIはDjango REST Frameworkで分離する。
+業務APIはSpring Boot、分析APIはFastAPIで分離する。
 
 ---
 
@@ -767,7 +774,7 @@ DB変更はFlywayで一元管理する。
 
 ## **型安全性**
 
-FrontendはTypeScriptを利用し型安全性を確保する。
+クライアントは Dart の静的型と `flutter analyze` で型安全性を確保する。
 
 ---
 

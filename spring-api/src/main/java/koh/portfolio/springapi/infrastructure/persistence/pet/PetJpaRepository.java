@@ -14,13 +14,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PetJpaRepository extends JpaRepository<PetEntity, Long> {
-    boolean existsByUserIdAndName(Long userId, String name);
-
     Optional<PetEntity> findByIdAndDeletedAtIsNull(Long id);
 
-    List<PetEntity> findAllByUserIdAndDeletedAtIsNull(Long userId);
-
-    Optional<PetEntity> findByUserIdAndName(Long userId, String name);
+    List<PetEntity> findAllByUserIdAndDeletedAtIsNullOrderByIdAsc(Long userId);
 
     @Modifying
     @Query("UPDATE PetEntity SET deletedAt = ?2 WHERE id = ?1")

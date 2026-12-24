@@ -18,8 +18,8 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
     // null の検索条件は CAST で型を明示する（PostgreSQLで lower(bytea) になるため、12_Trouble_Shooting §3-10）
     String SEARCH_CONDITION = " where u.deletedAt is null"
             + " and (:keyword is null"
-            + " or lower(u.email) like lower(concat('%', cast(:keyword as string), '%'))"
-            + " or lower(u.nickname) like lower(concat('%', cast(:keyword as string), '%')))"
+            + " or locate(lower(cast(:keyword as string)), lower(u.email)) > 0"
+            + " or locate(lower(cast(:keyword as string)), lower(u.nickname)) > 0)"
             + " and (:role is null or u.role = :role)"
             + " and (:status is null or u.status = :status)";
 

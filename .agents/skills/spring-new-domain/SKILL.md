@@ -1,6 +1,6 @@
 ---
 name: spring-new-domain
-description: Daipetto の Spring API に新ドメイン（Reservation / HealthRecord / Vaccination / Notification 等）を追加する手順。ヘキサゴナル構造のファイル一式・Flyway migration・ErrorCode・練習用ギャップの残し方を含む。「新しいドメインを追加して」「〜APIを作って」と依頼されたときに使用する。
+description: Daipetto の Spring API に新ドメインを追加する手順。ヘキサゴナル構造のファイル一式・Flyway migration・ErrorCode・練習用ギャップの残し方を含む。「新しいドメインを追加して」「〜APIを作って」と依頼されたときに使用する。
 ---
 
 # spring-new-domain — 新ドメイン追加手順
@@ -9,22 +9,21 @@ description: Daipetto の Spring API に新ドメイン（Reservation / HealthRe
 
 1. `docs/06_ERD*.md` でテーブル定義、`docs/07_API_Design*.md` で API 仕様、`docs/08_State_Design*.md` で状態遷移を確認する
 2. 文書に仕様が無い場合は**設計追記が先**（docs-sync スキル参照）。設計せずに実装しない
-3. Flyway 番号の衝突確認: `git branch -a` の全ブランチで `spring-api/src/main/resources/db/migration/` を確認する
-   （V1〜V10 使用済み、**V4 は未マージ feat/spring/pet-fields も使用しており衝突中**。V11 以降を使う）
+3. Flyway 番号は `spring-api/src/main/resources/db/migration/` の最大値の次。`git branch -a` の全ブランチで衝突を確認する
 
-## 作成ファイル一式（{domain} = 例: reservation）
+## 作成ファイル一式（{domain} = 例: vaccination）
 
-アーキテクチャチェーン順に作成する。既存の Hospital / Pet 実装を必ず参考にすること。
+アーキテクチャチェーン順に作成する。既存の Vaccination / Pet 実装を必ず参考にすること。
 
 ```text
 db/migration/V{n}__create_{domain}s.sql          テーブル（deleted_at 論理削除・created_at/updated_at）
 domain/{domain}/model/{Domain}.java              @Getter @AllArgsConstructor のみ。JPA非依存。状態遷移ロジックはここ
 domain/{domain}/exception/{Domain}ErrorCode.java enum。code() で "{DOMAIN}-{連番}" を返す。メッセージは日本語
-domain/{domain}/port/{Domain}RepositoryPort.java
+domain/{domain}/port/{Domain}Repository.java
 application/{domain}/dto/                        Create{Domain}Dto / {Domain}SummaryDto / {Domain}DetailDto 等
 application/{domain}/usecase/                    UseCase interface（1操作1interface）
 application/{domain}/service/                    実装体。単純ドメインは1 Service複数implements可、
-                                                 複雑ドメイン（Reservation等）は UseCase別に Service分離
+                                                 状態変更は UseCase別に Service分離（Vaccination 参照）
 infrastructure/persistence/{domain}/{Domain}Entity.java
                                                  @Getter @NoArgsConstructor(PROTECTED) @AllArgsConstructor(PRIVATE) @Builder
 infrastructure/persistence/{domain}/{Domain}JpaRepository.java
@@ -37,10 +36,9 @@ presentation/{domain}/{Domain}Controller.java    ApiResponse 返却
 
 - `userId` は DTO に入れず `Authentication.getPrincipal()` から `Long` で取得
 - owner チェックは `Preconditions.validate(...)` パターン（`UpdatePetService` 参照）
-- Role 制限は `@PreAuthorize("hasAuthority('ROLE_...')")`（例: `HospitalController` の admin 系）
+- Role 制限は `@PreAuthorize("hasAuthority('ROLE_...')")`（例: `AdminUserController`）
 - 状態遷移は Domain Model 内のメソッドで制御し、禁止遷移は ErrorCode で弾く
-- 重要な更新は `@Modifying` の明示的 update query
-- 承認/却下/完了イベントでは Notification 生成（08_State_Design 6-6。Notification ドメイン実装後）
+- 更新は `@Modifying` の条件付き update query。読み取ったエンティティを `save()` で保存し直さない（AGENTS.md §3-5）
 
 ## 練習用ギャップ（ユーザーの学習方針 — 必須）
 

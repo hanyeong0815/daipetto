@@ -36,7 +36,7 @@ public class HealthRecordPersistenceAdapter implements HealthRecordRepository {
 
     @Override
     public List<HealthRecord> findAllByPetId(Long petId) {
-        return healthRecordJpaRepository.findAllByPetIdAndDeletedAtIsNullOrderByRecordedDateDesc(petId)
+        return healthRecordJpaRepository.findAllByPetIdAndDeletedAtIsNullOrderByRecordedDateDescIdDesc(petId)
                 .stream().map(healthRecordMapper::toDomain).toList();
     }
 
