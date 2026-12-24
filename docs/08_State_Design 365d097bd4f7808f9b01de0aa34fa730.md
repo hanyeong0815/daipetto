@@ -221,8 +221,7 @@ stateDiagram-v2
 
 | **条件** | **内容** |
 | --- | --- |
-| revoked=true | Refresh不可 |
-| revoked=true | 再利用不可 |
+| revoked=true | Refresh不可・再利用不可。ただし、代わりに発行したTokenが未使用の間だけ再送を受け付ける（`09` §3-5） |
 
 ---
 

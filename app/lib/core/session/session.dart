@@ -366,7 +366,8 @@ class SessionController extends Notifier<SessionState> {
     try {
       await _store.write(tokens.refresh);
     } catch (_) {
-      // 保存できなくてもこの起動中は使える。次回起動時はログインし直しになる
+      // 保存できなくてもこの起動中は使える。次回起動時は、このTokenでさらに再発行していなければ、
+      // 保存済みの直前のTokenで続けられる（docs/09 §3-5）
     }
   }
 
