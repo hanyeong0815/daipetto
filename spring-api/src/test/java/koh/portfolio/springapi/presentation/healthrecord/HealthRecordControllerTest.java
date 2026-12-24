@@ -1,6 +1,8 @@
 package koh.portfolio.springapi.presentation.healthrecord;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import tools.jackson.databind.ObjectMapper;
 import koh.portfolio.springapi.application.healthrecord.dto.HealthRecordDto.CreateHealthRecordRequest;
 import koh.portfolio.springapi.application.healthrecord.dto.HealthRecordDto.CreateHealthRecordResponse;
 import koh.portfolio.springapi.application.healthrecord.dto.HealthRecordDto.HealthRecordResponse;
@@ -14,9 +16,9 @@ import koh.portfolio.springapi.infrastructure.security.jwt.JwtAuthenticationFilt
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
@@ -53,16 +55,16 @@ class HealthRecordControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private CreateHealthRecordUseCase createHealthRecordUseCase;
 
-    @MockBean
+    @MockitoBean
     private GetHealthRecordListUseCase getHealthRecordListUseCase;
 
-    @MockBean
+    @MockitoBean
     private UpdateHealthRecordUseCase updateHealthRecordUseCase;
 
-    @MockBean
+    @MockitoBean
     private DeleteHealthRecordUseCase deleteHealthRecordUseCase;
 
     private UsernamePasswordAuthenticationToken auth(Long userId) {
@@ -156,5 +158,18 @@ class HealthRecordControllerTest {
                 .andExpect(jsonPath("$.success").value(true));
 
         verify(deleteHealthRecordUseCase).execute(1L, 100L);
+    }
+
+    @Test
+    @DisplayName("登録・更新ともにメモが1000文字を超えると400（VALIDATION-001）")
+    void memo_over_1000_is_rejected() throws Exception {
+        String body = "{\"memo\":\"" + "a".repeat(1001) + "\"}";
+
+        for (var request : List.of(post("/api/v1/pets/10/health-records"), patch("/api/v1/health-records/100"))) {
+            mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION-001"))
+                    .andExpect(jsonPath("$.message").value("メモは1000文字以内で入力してください。"));
+        }
     }
 }

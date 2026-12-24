@@ -19,8 +19,8 @@ class NotificationMapperTest {
     void domain_to_entity() {
         // given
         LocalDateTime now = LocalDateTime.now();
-        Notification domain = new Notification(1L, 10L, 100L, null, NotificationType.RESERVATION_APPROVED,
-                "予約が承認されました", "ご予約が承認されました。予約内容をご確認ください。", false, now, null);
+        Notification domain = new Notification(1L, 10L, 100L, NotificationType.VACCINATION,
+                "ワクチン接種予定", "ワクチン接種予定日が近づいています。", false, now, null);
 
         // when
         NotificationEntity entity = notificationMapper.toEntity(domain);
@@ -28,10 +28,9 @@ class NotificationMapperTest {
         // then
         assertThat(entity.getId()).isEqualTo(1L);
         assertThat(entity.getUserId()).isEqualTo(10L);
-        assertThat(entity.getReservationId()).isEqualTo(100L);
-        assertThat(entity.getVaccinationId()).isNull();
-        assertThat(entity.getNotificationType()).isEqualTo(NotificationType.RESERVATION_APPROVED);
-        assertThat(entity.getTitle()).isEqualTo("予約が承認されました");
+        assertThat(entity.getVaccinationId()).isEqualTo(100L);
+        assertThat(entity.getNotificationType()).isEqualTo(NotificationType.VACCINATION);
+        assertThat(entity.getTitle()).isEqualTo("ワクチン接種予定");
         assertThat(entity.isRead()).isFalse();
         assertThat(entity.getReadAt()).isNull();
     }
@@ -44,10 +43,10 @@ class NotificationMapperTest {
         NotificationEntity entity = NotificationEntity.builder()
                 .id(1L)
                 .userId(10L)
-                .reservationId(100L)
-                .notificationType(NotificationType.TREATMENT_COMPLETED)
-                .title("診療が完了しました")
-                .message("診療が完了しました。健康記録の登録をおすすめします。")
+                .vaccinationId(100L)
+                .notificationType(NotificationType.VACCINATION)
+                .title("ワクチン接種予定")
+                .message("ワクチン接種予定日が近づいています。")
                 .read(true)
                 .createdAt(now)
                 .readAt(now)
@@ -59,7 +58,8 @@ class NotificationMapperTest {
         // then
         assertThat(domain.getId()).isEqualTo(1L);
         assertThat(domain.getUserId()).isEqualTo(10L);
-        assertThat(domain.getNotificationType()).isEqualTo(NotificationType.TREATMENT_COMPLETED);
+        assertThat(domain.getNotificationType()).isEqualTo(NotificationType.VACCINATION);
+        assertThat(domain.getVaccinationId()).isEqualTo(100L);
         assertThat(domain.isRead()).isTrue();
         assertThat(domain.getReadAt()).isEqualTo(now);
     }

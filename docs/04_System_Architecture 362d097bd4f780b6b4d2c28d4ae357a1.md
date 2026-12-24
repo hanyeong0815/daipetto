@@ -10,15 +10,15 @@
 | Document | System Architecture |
 | Author | Koh Hanyeong |
 | Status | Draft |
-| Updated | 2026-08-23 |
+| Updated | 2026-12-23 |
 
 ---
 
 # **1. アーキテクチャ概要**
 
-「大ペット」は、Frontend、Core API、Analysis API、Databaseを分離した構成を採用する。
+「大ペット」は、モバイルアプリ（Flutter）、Core API、Analysis API、Databaseを分離した構成を採用する。
 
-認証・予約・権限制御などのトランザクション整合性が重要な機能はSpring Bootで管理し、健康記録分析・統計・将来的なAI分析などのデータ処理系機能はDjango REST Frameworkで管理する。
+認証・権限制御などのトランザクション整合性が重要な機能はSpring Bootで管理し、健康記録分析・統計・将来的なAI分析などのデータ処理系機能はPythonの分析API（FastAPI）で管理する。
 
 これにより、以下を実現する。
 
@@ -35,25 +35,21 @@
 ```mermaid
 graph TB
 
-	CLIENT["Client Browser"]
+	APP["Mobile App（Android / iOS）<br>Flutter / Dart"]
 
-	FRONT["Frontend<br>React / TypeScript / Vite / Tailwind CSS"]
+	SPRING["Spring Boot Core API<br>Java 17 / Spring Boot 4"]
 
-	SPRING["Spring Boot Core API<br>Java 17 / Spring Boot 3"]
-
-	DJANGO["Django Analysis API<br>Python / Django REST Framework"]
+	ANALYSIS["Analysis API<br>Python / FastAPI"]
 
 	DB["PostgreSQL"]
 
-	CLIENT --> FRONT
+	APP --> SPRING
 
-	FRONT --> SPRING
-
-	FRONT --> DJANGO
+	SPRING -->|内部API| ANALYSIS
 
 	SPRING --> DB
 
-	DJANGO --> DB
+	ANALYSIS --> DB
 ```
 
 ---
@@ -62,9 +58,9 @@ graph TB
 
 | **区分** | **技術** | **主な責務** |
 | --- | --- | --- |
-| Frontend | React / TypeScript / Vite / Tailwind CSS | UI表示、入力制御、API通信 |
-| Core API | Java 17 / Spring Boot 3 | 認証、予約、権限制御、業務ロジック |
-| Analysis API | Python / Django REST Framework | 健康分析、統計処理 |
+| Mobile App | Flutter / Dart（Android / iOS） | UI表示、入力制御、API通信、認証セッション管理 |
+| Core API | Java 17 / Spring Boot 4 | 認証、権限制御、業務ロジック |
+| Analysis API | Python / FastAPI | 健康分析、統計処理（Spring からのみ呼ばれる内部API） |
 | Database | PostgreSQL | データ永続化 |
 | Infrastructure | Docker Compose | ローカル環境構築 |
 | Migration | Flyway | DBバージョン管理 |
@@ -73,36 +69,62 @@ graph TB
 
 # **4. Frontend構成**
 
+クライアントは Android / iOS 向けの Flutter アプリ（`app/`）とする。
+
 ## **使用技術**
 
 | **項目** | **技術** |
 | --- | --- |
-| Framework | React |
-| Language | TypeScript |
-| Build Tool | Vite |
-| UI | Tailwind CSS |
+| Framework | Flutter |
+| Language | Dart |
+| 状態管理 | Riverpod |
+| 画面遷移 | go_router |
+| HTTP通信 | dio |
+| Token保存 | flutter_secure_storage |
+
+コード生成は使わない。
 
 ---
 
 ## **主な責務**
 
-- ログイン画面
-- Dashboard画面
+- ログイン・会員登録画面
+- ホーム画面
 - ペット管理画面
-- 健康記録画面
-- 病院予約画面
-- 管理者画面
+- 健康記録・ワクチン接種予定画面
+- 分析画面（体重推移・健康スコア・次回接種推奨日）
 - 通知画面
+- ユーザー管理画面（システム管理者）
+
+---
+
+## **ディレクトリ構成**
+
+| **パス** | **内容** |
+| --- | --- |
+| `app/lib/core` | 全機能で使う共通部品（config、theme、APIクライアント、認証セッション、router、日付ユーティリティ） |
+| `app/lib/features/<feature>` | 機能ごとの画面・状態・API呼び出し |
 
 ---
 
 ## **Frontend構成方針**
 
-- Componentベース設計
-- API分離
-- 状態管理分離
-- Responsive対応
-- 再利用可能UI設計
+- 機能（feature）単位で分割し、共通部品は `core` に置く
+- API呼び出しと画面を分離する
+- 状態は Riverpod で管理し、認証状態に応じた画面の出し分けは router で行う
+- 「今日」は端末のタイムゾーンに依存せず JST で計算する
+
+---
+
+## **採用理由**
+
+| **理由** | **内容** |
+| --- | --- |
+| アプリとしての一貫性 | 画面設計はモバイルアプリの形であり、実体もモバイルアプリにする |
+| 1つのコードベース | Android と iOS を同じコードで作れる |
+| 端末機能 | Keychain / Keystore を使う保存領域を利用できる |
+
+Flutter を選んだ理由（2026-12-23、React + Capacitor から変更）: それまでのクライアントは画面がモバイルアプリの形なのに中身は Web アプリで、Capacitor で包んで配布する構成という矛盾があった。Flutter は Android・iOS のアプリを直接作れ、ブラウザ向けの CORS や Web の保存領域を前提にしなくてよい。代償として、TypeScript の画面実装は Dart で作り直しになり、ブラウザから使える Web 版は提供しない。iOS のビルドと動作確認には Mac が必要。API は変わらないため、Spring と分析APIの構成はそのまま使う。
 
 ---
 
@@ -115,7 +137,7 @@ graph TB
 | **項目** | **技術** |
 | --- | --- |
 | Language | Java 17 |
-| Framework | Spring Boot 3 |
+| Framework | Spring Boot 4 |
 | Security | Spring Security |
 | ORM | JPA |
 | Migration | Flyway |
@@ -128,7 +150,8 @@ graph TB
 - Roleベース認可
 - 会員管理
 - ペット管理
-- 病院予約
+- 健康記録管理
+- ワクチン接種予定管理
 - 通知管理
 - トランザクション管理
 
@@ -145,14 +168,14 @@ graph TB
 
 ---
 
-# **5-2. Django Analysis API**
+# **5-2. Analysis API（FastAPI）**
 
 ## **使用技術**
 
 | **項目** | **技術** |
 | --- | --- |
 | Language | Python |
-| Framework | Django REST Framework |
+| Framework | FastAPI |
 
 ---
 
@@ -174,6 +197,8 @@ graph TB
 | 拡張性 | AI機能追加容易 |
 | API分離 | Core API負荷分散 |
 
+FastAPI を選んだ理由（2026-10-25、Django REST Framework から変更）: 分析APIは Spring の裏で動く読み取り専用・JSONのみの内部APIで、Django の管理画面・認証・セッション・マイグレーションを使わない。FastAPI は型ヒント（Pydantic）で入力チェックと応答の型を定義でき、API文書（OpenAPI）を自動生成できるため、Spring との連携仕様を明確にしやすい。Python のため、将来の AI 分析ライブラリもそのまま使える。
+
 ---
 
 # **6. Database構成**
@@ -190,9 +215,8 @@ graph TB
 
 - ユーザー情報
 - ペット情報
-- 病院情報
-- 予約情報
 - 健康記録
+- ワクチン接種予定
 - 通知情報
 
 ---
@@ -213,9 +237,8 @@ graph TB
 
 | **Service** | **Port** |
 | --- | --- |
-| frontend | 5173 |
 | spring-api | 8080 |
-| django-api | 8000 |
+| analysis-api | 8000 |
 | postgres | 5432 |
 
 ---
@@ -225,22 +248,22 @@ graph TB
 ```mermaid
 graph TB
 
-	F["frontend"]
-
 	S["spring-api"]
 
-	D["django-api"]
+	D["analysis-api"]
 
 	P["postgres"]
 
-	F --> S
-
-	F --> D
+	S --> D
 
 	S --> P
 
 	D --> P
 ```
+
+---
+
+Flutter アプリは Docker Compose に含めず、エミュレーターまたは実機で実行する。
 
 ---
 
@@ -259,10 +282,12 @@ graph TB
 
 | **通信元** | **通信先** | **方式** |
 | --- | --- | --- |
-| Frontend | Spring API | REST API / JSON |
-| Frontend | Django API | REST API / JSON |
+| Mobile App | Spring API | REST API / JSON |
+| Spring API | Analysis API | 内部REST API / JSON（`X-Internal-Api-Key`、07 §7-5） |
 | Spring API | PostgreSQL | JDBC |
-| Django API | PostgreSQL | ORM |
+| Analysis API | PostgreSQL | SQL（psycopg、読み取りのみ） |
+
+アプリは Spring API だけを呼ぶ。分析APIも Spring が認証・所有者チェックを行ってから分析API（FastAPI）の内部API（`/internal/v1`）へ中継する（2026-10-25 決定。認証・権限制御を Spring に一本化し、アプリの接続先を1つに保つため）。
 
 ---
 
@@ -281,9 +306,9 @@ graph TB
 ```
 /api/v1/auth/login
 /api/v1/pets
-/api/v1/reservations
+/api/v1/vaccinations/{vaccinationId}/complete
 /api/v1/health-records
-/api/v1/analysis/summary
+/api/v1/analysis/pets/{petId}/weight
 ```
 
 ---
@@ -303,21 +328,21 @@ sequenceDiagram
 
 	actor User
 
-	participant Frontend
+	participant App
 
 	participant SpringAPI
 
-	User->>Frontend: ログイン情報入力
+	User->>App: ログイン情報入力
 
-	Frontend->>SpringAPI: Login Request
+	App->>SpringAPI: Login Request
 
 	SpringAPI->>SpringAPI: 認証処理
 
-	SpringAPI->>Frontend: Access Token / Refresh Token発行
+	SpringAPI->>App: Access Token / Refresh Token発行
 
-	Frontend->>SpringAPI: JWT付きAPI Request
+	App->>SpringAPI: JWT付きAPI Request
 
-	SpringAPI->>Frontend: API Response
+	SpringAPI->>App: API Response
 ```
 
 ---
@@ -338,18 +363,16 @@ sequenceDiagram
 | **Role** | **説明** |
 | --- | --- |
 | USER | 一般利用者 |
-| HOSPITAL_ADMIN | 病院管理者 |
 | SYSTEM_ADMIN | システム管理者 |
 
 ---
 
 ## **Role制御例**
 
-| **API** | **USER** | **HOSPITAL_ADMIN** | **SYSTEM_ADMIN** |
-| --- | --- | --- | --- |
-| 予約申請 | ○ | × | ○ |
-| 予約承認 | × | ○ | ○ |
-| 病院管理 | × | × | ○ |
+| **API** | **USER** | **SYSTEM_ADMIN** |
+| --- | --- | --- |
+| ペット登録 | ○ | ○ |
+| ユーザー管理 | × | ○ |
 
 ---
 
@@ -357,7 +380,7 @@ sequenceDiagram
 
 ## **Layer構成**
 
-認証・予約などのトランザクション整合性が重要な業務ロジックに対し、Domain ModelとJPA Entityを分離したHexagonal-likeアーキテクチャを採用する。
+認証・状態遷移などのトランザクション整合性が重要な業務ロジックに対し、Domain ModelとJPA Entityを分離したHexagonal-likeアーキテクチャを採用する。
 
 ```mermaid
 flowchart TB
@@ -414,22 +437,22 @@ flowchart TB
 
 ---
 
-# **12. Django Layer構成**
+# **12. Analysis API Layer構成**
 
 ## **Layer構成**
 
 ```mermaid
 flowchart TB
 
-	V["View"]
+	R["Router"]
 
-	S["Serializer"]
+	S["Schema"]
 
 	B["Service"]
 
-	M["Model"]
+	P["Repository"]
 
-	V --> S --> B --> M
+	R --> S --> B --> P
 ```
 
 ---
@@ -438,10 +461,10 @@ flowchart TB
 
 | **Layer** | **責務** |
 | --- | --- |
-| View | API Entry Point |
-| Serializer | Validation / Data変換 |
-| Service | 分析処理・統計ロジック |
-| Model | DBテーブルマッピング（Django ORM） |
+| Router | API Entry Point（FastAPI の APIRouter） |
+| Schema | Query Parameter・Response の型と入力チェック（Pydantic） |
+| Service | 分析処理・統計ロジック（DBに依存しない関数にしてテストする） |
+| Repository | SQLで記録を読み取る（psycopg、読み取りのみ。テーブルの正は Spring の Flyway） |
 
 ---
 
@@ -451,10 +474,7 @@ flowchart TB
 
 | **通知** | **内容** |
 | --- | --- |
-| 予約承認通知 | 承認時通知 |
-| 予約却下通知 | 却下時通知 |
 | ワクチン通知 | 接種予定通知 |
-| 診療完了通知 | 完了通知 |
 
 ---
 
@@ -482,8 +502,7 @@ flowchart TB
 
 | **Scheduler** | **実行時間** |
 | --- | --- |
-| ワクチン通知 | 毎日 09:00 |
-| 予約枠自動生成 | 例: 毎月1日 00:00（`hospital_business_hours`を元に翌月分の`hospital_schedules`を生成） |
+| ワクチン通知 | 毎日 09:00 JST |
 
 ---
 
@@ -521,8 +540,7 @@ flowchart TB
 
 ## **出力対象**
 
-- 認証処理
-- 予約処理
+- 業務エラー（認証失敗を含む）
 - Exception
 - Scheduler
 - API Error
@@ -543,8 +561,8 @@ Spring BootではGlobal Exception Handlerを利用する。
 {
   "success": false,
   "data": null,
-  "code": "RESERVATION-001",
-  "message": "既に予約済みです。"
+  "code": "VACCINATION-003",
+  "message": "この状態ではワクチン接種予定を変更できません。"
 }
 ```
 
@@ -560,7 +578,7 @@ Spring BootではGlobal Exception Handlerを利用する。
 | Authentication | JWT |
 | Authorization | Roleベース制御 |
 | API保護 | 認証必須 |
-| CORS | 許可Origin制御 |
+| Token保存（アプリ） | Keychain / Keystore を使う保存領域（`09_Security_Design` §3-2） |
 
 ---
 
@@ -568,7 +586,7 @@ Spring BootではGlobal Exception Handlerを利用する。
 
 ## **責務分離**
 
-認証・予約系と分析系を分離することで保守性を向上する。
+認証・業務系と分析系を分離することで保守性を向上する。
 
 ---
 
@@ -581,7 +599,7 @@ Spring BootではGlobal Exception Handlerを利用する。
 - AI分析
 - Push通知
 - Kubernetes
-- CI/CD
+- CD（自動デプロイ）
 
 ---
 
@@ -599,15 +617,13 @@ Spring BootではGlobal Exception Handlerを利用する。
 ```mermaid
 graph TB
 
-	CLIENT["Client"]
-
-	FRONT["Frontend"]
+	APP["Mobile App"]
 
 	GATEWAY["API Gateway"]
 
 	SPRING["Spring API"]
 
-	DJANGO["Django Analysis API"]
+	ANALYSIS["Analysis API"]
 
 	REDIS["Redis"]
 
@@ -615,21 +631,19 @@ graph TB
 
 	DB["PostgreSQL"]
 
-	CLIENT --> FRONT
-
-	FRONT --> GATEWAY
+	APP --> GATEWAY
 
 	GATEWAY --> SPRING
 
-	GATEWAY --> DJANGO
+	GATEWAY --> ANALYSIS
 
 	SPRING --> DB
 
-	DJANGO --> DB
+	ANALYSIS --> DB
 
 	SPRING --> REDIS
 
-	DJANGO --> ES
+	ANALYSIS --> ES
 ```
 
 ---

@@ -1,38 +1,29 @@
-# Daipetto — Codex Context
+# Daipetto — shared project policy
 
-Pet health management + hospital reservation platform. Portfolio for a backend job search in Japan — document/implementation consistency is itself a showcased skill, so keep docs in sync (§11).
+Pet health management app. Portfolio for a backend job search in Japan: consistency between documents and implementation is itself a showcased skill.
 
-This is the repository entry point for Codex and the canonical shared project policy for both agents. Do not duplicate sections 1–12 in CLAUDE.md. Historical handoff files are not startup instructions.
-
-## Agent startup and collaboration
-
-- Both agents: read [.ai-collab/PROTOCOL.md](.ai-collab/PROTOCOL.md), then only the task directory selected by the user. Treat dated status below as a snapshot; verify the actual branch, HEAD, files, and tests.
-- Codex only: read [.codex/ROLE.md](.codex/ROLE.md). For reviews also read [.codex/REVIEW.md](.codex/REVIEW.md).
-- Claude Code: follow the role instructions in [CLAUDE.md](CLAUDE.md); do not inherit Codex's reviewer role just because this shared file is being read.
-- Agent-facing files in `.codex/` and `.ai-collab/` use concise English. User-facing replies remain Korean; product design docs and code comments retain the language rules below.
-- Operational source of truth: `.ai-collab/PROTOCOL.md`. The original research corrections remain in `docs/codex-workflow/01_CORRECTIONS.md` for reference only.
-
-Last updated: 2026-08-23 (branch `fix/auth-session-issues`)
+Last updated: 2026-12-23. The numbered product docs in `docs/` define intended behavior; the code defines actual behavior. Report a mismatch instead of silently picking one.
 
 ## 1. Areas
 
 | Dir | Stack | IDE |
 |---|---|---|
-| `frontend/` | React 18 / TypeScript / Vite / Tailwind / Zustand / Axios / React Router 6 / Capacitor (Android·iOS) | VSCode |
-| `spring-api/` | Java 17 / Spring Boot 3.3.13 / Spring Security / JPA / Flyway / MapStruct | IntelliJ |
-| `django-api/` | Python 3.12.10 / DRF 3.15.2 — **not started** (only a Dockerfile exists) | VSCode |
-| `docs/` | 13 design docs, Japanese, change-managed (§11, §12) | — |
+| `app/` | Flutter (Android, iOS) / Riverpod / go_router / dio / flutter_secure_storage | VSCode |
+| `spring-api/` | Java 17 / Spring Boot 4 (Jackson 3, `tools.jackson`) / Spring Security / JPA / Flyway / MapStruct | IntelliJ |
+| `analysis-api/` | Python 3.12 / FastAPI / psycopg 3 — internal read-only analysis API behind Spring | VSCode |
+| `docs/` | 13 design docs, Japanese | — |
 
-## 2. Language rules
+The app calls Spring only. Spring authenticates, checks ownership and relays analysis requests to `/internal/v1` with `X-Internal-Api-Key`.
+
+## 2. Language
 
 | Target | Language |
 |---|---|
 | Replies to the user | Korean |
-| docs/, code comments (keep minimal) | Japanese |
-| Code identifiers, test method names | English |
-| `@DisplayName`, API error messages | Japanese |
+| `docs/`, TODO.md, README, code comments (keep minimal), UI text, API error messages, `@DisplayName` | Japanese |
+| Code identifiers, test method names, commit messages, AGENTS.md, CLAUDE.md, `.ai-collab/` | English |
 
-## 3. Spring architecture (fixed — do not change)
+## 3. Spring architecture (fixed)
 
 ```
 Controller → UseCase interface → UseCase Service → Domain model
@@ -43,32 +34,31 @@ Controller → UseCase interface → UseCase Service → Domain model
 Packages under `spring-api/src/main/java/koh/portfolio/springapi/`:
 
 ```
-common/        exception (ErrorCode, CustomException, Preconditions, GlobalExceptionHandler),
-               response (ApiResponse), time (ServerTime)
-domain/{X}/    model / exception / port
+common/          exception, response (ApiResponse), time (ServerTime)
+domain/{X}/      model / exception / port
 application/{X}/ dto / usecase / service
-infrastructure/  mapper (DomainEntityMapper), persistence/{X}, security (jwt, handler, cors)
+infrastructure/  mapper, persistence/{X}, client, scheduler, security
 presentation/{X}/ controllers
 ```
 
-Rules:
 1. Domain never depends on JPA. Domain ↔ Entity conversion only via MapStruct (`DomainEntityMapper<DOMAIN, ENTITY>`).
-2. UseCase = interface, Service = implementation. Simple domains (User, Pet): one Service may implement several UseCases. Complex domains (Reservation): one Service per UseCase.
-3. Business errors: domain `ErrorCode` enum (separate `code()`, not `name()`) + `CustomException` + `Preconditions.validate(...)`. All responses via `ApiResponse`. `GlobalExceptionHandler` handles CustomException / AccessDeniedException / MethodArgumentNotValidException / Exception.
-4. `userId` comes from `Authentication.getPrincipal()` as `Long` — never in request DTOs.
-5. Prefer explicit `@Modifying` update queries over dirty checking for important state changes. **Never persist an update by `save()`-ing a previously read entity**: write only the columns the operation owns, put its precondition in the `WHERE` (`deleted_at IS NULL`, expected status, owning parent id), and treat 0 affected rows as not-found/conflict. A full save rewrites `status`/`deleted_at` with stale values and silently undoes concurrent suspensions and deletions (docs/12 §3-12). `save()` is for inserts only. When a partial update fills unsent fields from the read row, read it with `@Lock(PESSIMISTIC_WRITE)` (`findByIdForUpdate`) so a concurrent commit to an unsent column is not written back.
+2. UseCase = interface, Service = implementation. A simple domain may implement several UseCases in one Service; state-changing operations with their own rules get one Service each (see `application/vaccination/service`).
+3. Business errors: domain `ErrorCode` enum (`code()`, not `name()`) + `CustomException` + `Preconditions.validate(...)`. All responses use `ApiResponse`.
+4. `userId` comes from `Authentication.getPrincipal()` as `Long`, never from a request DTO.
+5. **Never persist an update by `save()`-ing a previously read entity.** Use an explicit `@Modifying` query that writes only the columns the operation owns, put its precondition in the `WHERE` (`deleted_at IS NULL`, expected status, owner), and treat 0 affected rows as not-found or conflict. A full save silently undoes concurrent changes (docs/12 §3-12). `save()` is for inserts. When a partial update fills unsent fields from the read row, read it with `findByIdForUpdate` (`PESSIMISTIC_WRITE`).
 6. Role checks via `@PreAuthorize("hasAuthority('ROLE_...')")`; SecurityConfig only guarantees `authenticated()`.
-7. Owner checks with the `Preconditions.validate` pattern (see `UpdatePetService`).
-8. Domain state transitions are methods returning a new immutable instance (see `Hospital.suspend()`, `Reservation.approve()`); Lombok on Domain: `@Getter`/constructors only, never `@Setter`/`@Data`.
-9. Auth policy: access token 30 min / refresh token 14 days, refresh **rotation** (old token revoked on every use), max 1 active refresh token per user, stored in PostgreSQL (no Redis in MVP). Login, refresh and logout all take `SELECT ... FOR UPDATE` on the user row (`UserRepository.lockForSessionUpdate`) before touching tokens — without that per-user serialization the bulk revoke misses a successor token inserted by a concurrent refresh (docs/12 §3-11).
+7. Owner checks use `Preconditions.validate` (see `UpdatePetService`).
+8. State transitions are Domain methods that return a new instance (see `Vaccination.complete()`). Domain Lombok: `@Getter` and constructors only.
+9. Auth: access token 30 min, refresh token 14 days, rotated on every use, one active refresh token per user, stored in PostgreSQL as a SHA-256 hash only. Login, refresh, logout and suspension take the user row lock (`UserRepository.lockForSessionUpdate`) before touching tokens (docs/12 §3-11). `JwtAuthenticationFilter` loads the user on every request, so suspension and role changes apply at once (docs/09 §3-5).
 
-## 4. API common spec
+## 4. API
 
 Success: `{"success": true, "data": {}}`
 Error: `{"success": false, "data": null, "code": "AUTH-001", "message": "認証に失敗しました。"}`
-Error messages in Japanese. New codes follow `{DOMAIN}-{seq}`; `{DOMAIN}-999` is the domain default.
 
-## 5. ErrorCodes (implemented)
+New codes follow `{DOMAIN}-{seq}`; `{DOMAIN}-999` is the domain default. Response datetimes are JST with offset.
+
+## 5. ErrorCodes
 
 | Code | Meaning | HTTP |
 |---|---|---|
@@ -78,128 +68,93 @@ Error messages in Japanese. New codes follow `{DOMAIN}-{seq}`; `{DOMAIN}-999` is
 | AUTH-004 | 期限切れRefresh Token | 401 |
 | AUTH-005 | アクセス権限なし | 403 |
 | AUTH-006 | 非サポートToken | 401 |
+| AUTH-007 | ログイン・再発行の回数超過（docs/09 §12-1） | 429 |
 | USER-001 | 重複メール | 409 |
-| USER-002 | 入力バリデーション | 400 |
+| USER-002 | 入力バリデーション（定義のみ・未使用） | 400 |
 | USER-003 | 存在しないユーザー | 404 |
 | USER-004 | 利用停止中ユーザー | 403 |
+| USER-005 | 自分自身の停止・停止解除・権限変更 | 400 |
 | PET-001 | 存在しないペット | 404 |
 | PET-002 | 飼い主不一致 | 401 |
-| HOSPITAL-001 | 存在しない病院 | 404 |
-| HOSPITAL-002 | 存在しない予約枠 / hospitalId不一致 | 404 |
-| HOSPITAL-003 | 存在しない営業時間 / hospitalId不一致 | 404 |
-| HOSPITAL-004 | 曜日重複登録 | 409 |
-| RESERVATION-001 | 重複予約（同一枠にREQUESTED/APPROVED既存） | 409 |
-| RESERVATION-002 | 存在しない予約枠 / hospitalId不一致 | 404 |
-| RESERVATION-003 | BLOCKED枠への予約 | 409 |
-| RESERVATION-004 | 存在しない/他人のペット | 403 |
-| RESERVATION-005 | 過去日時の枠 | 400 |
-| RESERVATION-006 | 存在しない予約 | 404 |
-| RESERVATION-007 | 予約者本人でない | 403 |
-| RESERVATION-008 | 不正な状態遷移（同時実行で負けた側を含む） | 409 |
-| RESERVATION-009 | SUSPENDED病院への予約 | 409 |
 | HEALTH-001 | 存在しない健康記録 | 404 |
 | HEALTH-002 | 存在しないペット / 他ユーザーのペット | 403 |
 | NOTIFICATION-001 | 存在しない通知 | 404 |
 | NOTIFICATION-002 | 受信者本人でない | 403 |
-| AUTH/USER/PET/HOSPITAL/RESERVATION/HEALTH/NOTIFICATION-999 | domain default | 500 |
-| VALIDATION-001 | `@Valid` failure (GlobalExceptionHandler) | 400 |
-| SERVER-001 | unhandled exception fallback | 500 |
+| VACCINATION-001 | 存在しないワクチン接種予定 | 404 |
+| VACCINATION-002 | 存在しないペット / 他ユーザーのペット | 403 |
+| VACCINATION-003 | 不正な状態遷移（同時実行で負けた側を含む） | 409 |
+| ANALYSIS-001 | 存在しない・削除済み・他ユーザーのペットの分析 | 403 |
+| ANALYSIS-002 | 分析期間の前後不正（from > to） | 400 |
+| ANALYSIS-003 | 分析APIに接続できない・エラー応答・読めない応答 | 503 |
+| INTERNAL-001 | analysis-api のみ: `X-Internal-Api-Key` の不足・不一致（キー未設定なら全拒否） | 401 |
+| VALIDATION-001 | 入力エラー、読めないJSON、不正なパラメータ | 400 |
+| COMMON-001 / 002 / 003 | 存在しないURL / 許可されていないメソッド / 非対応Content-Type | 404 / 405 / 415 |
+| SERVER-001 | 想定外の例外 | 500 |
 
-## 6. Enums / state transitions
+## 6. Enums and state transitions
 
 | Target | Values |
 |---|---|
-| Role | ROLE_USER / ROLE_HOSPITAL_ADMIN / ROLE_SYSTEM_ADMIN |
-| users.status, hospitals.status | ACTIVE / SUSPENDED |
-| hospital_schedules.status | AVAILABLE / BLOCKED |
-| reservations.status | REQUESTED / APPROVED / REJECTED / COMPLETED / CANCELLED |
+| Role | ROLE_USER / ROLE_SYSTEM_ADMIN |
+| users.status | ACTIVE / SUSPENDED |
 | vaccinations.status | SCHEDULED / COMPLETED / CANCELLED |
-| NotificationType | RESERVATION_APPROVED / RESERVATION_REJECTED / VACCINATION / TREATMENT_COMPLETED |
+| NotificationType | VACCINATION |
 
-Reservation transitions (only these; enforced in the Domain model):
-
-| From | To | Actor |
-|---|---|---|
-| REQUESTED | APPROVED / REJECTED | HOSPITAL_ADMIN |
-| REQUESTED | CANCELLED | USER |
-| APPROVED | COMPLETED | HOSPITAL_ADMIN |
-| APPROVED | CANCELLED | USER |
-
-Forbidden: COMPLETED→REQUESTED, CANCELLED→APPROVED, REJECTED→APPROVED, COMPLETED→CANCELLED. Max 1 REQUESTED/APPROVED per schedule_id. Approve/reject/complete create a Notification in the same transaction, only when the transition succeeds (docs/08 §6-6, docs/07 §10).
-`hospital_schedules.status` only expresses hospital-side availability; "already booked" is judged from `reservations` (no auto-BLOCK on booking — docs/06 §18).
+Vaccination transitions are enforced in the Domain model; allowed transitions are in docs/08.
 
 ## 7. DB / Flyway
 
-- DB changes only via Flyway; logical delete (`deleted_at`) is the default.
-- Applied on this branch: V1 users, V2 refresh_tokens, V3 pets, V4 hospitals, V5 hospital_business_hours, V6 hospital_schedules, V7 reservations, V8 partial unique index `uq_reservations_active_schedule` (at most one REQUESTED/APPROVED reservation per schedule — PostgreSQL partial index, not replayed by the H2 test profile), V9 health_records, V10 notifications.
-- ⚠ Unmerged `feat/spring/pet-fields` also uses **V4** (`V4__alter_pets_add_columns.sql` — breed/neutered/microchip_number). Renumber one side at merge. New migrations start at **V11**; check every branch for number collisions before numbering.
-- `notifications.vaccination_id` exists as a column with no FK yet; add the constraint when `vaccinations` is created (docs/06 §15 note).
-- ⚠ V8 fails on an existing database that already holds duplicate active reservations for one schedule; clean those rows before applying.
-- Not created yet: vaccinations / hospital_admins (definitions in docs/06). Because `hospital_admins` is missing, admin APIs cannot verify "own hospital" — hospital-affiliation checks are intentionally skipped for now.
+- Schema changes only via Flyway. Never edit an applied migration. Logical delete (`deleted_at`) is the default.
+- Next number: one above the highest in `spring-api/src/main/resources/db/migration/`; check every branch for collisions first.
+- V4–V8 and V15 created the former hospital features; V16 drops them.
 
-## 8. Test rules
+## 8. Tests
 
-- Method names English, `@DisplayName` Japanese, comments minimal.
-- Spring Boot 3.3.13 → use `@MockBean` (never `@MockitoBean`).
-- Controller tests: `@WebMvcTest` + `@AutoConfigureMockMvc(addFilters = false)` + `@Import(GlobalExceptionHandler.class)`. If `JwtAuthenticationFilter` breaks context creation, exclude it via `excludeFilters`. Mock **every** UseCase the controller depends on.
-- Principal is `Long`: use `new UsernamePasswordAuthenticationToken(1L, null, authorities)` — `.with(user(...))` fails.
-- Most unit tests mock repositories. H2 **is** available for `@DataJpaTest` (`application-test.yml`, `MODE=PostgreSQL`, `ddl-auto=create-drop`, Flyway disabled) — see `RefreshTokenPersistenceAdapterTest`; Testcontainers is not introduced.
-- Mocked repositories prove neither real SQL nor concurrency. Null-tolerant `@Query` bugs escape them (docs/12 §3-10) and so do races (docs/12 §3-11). No PostgreSQL concurrency test exists yet.
-- Verify: `./gradlew clean test` in `spring-api/` (209 green as of 2026-10-04).
+- Spring: `./gradlew clean test` in `spring-api/`. Use `@MockitoBean`, not `@MockBean`. Principal is `Long`: `new UsernamePasswordAuthenticationToken(1L, null, authorities)`. Details are in the `spring-test` skill.
+- Analysis API: `<venv python> -m pytest` in `analysis-api/` (`.venv/Scripts/python` on Windows, `.venv/bin/python` on macOS).
+- App: `flutter analyze` and `flutter test` in `app/`.
+- Mocked repositories and H2 prove neither PostgreSQL behavior nor concurrency (docs/12 §3-10, §3-11). Check those on a scratch PostgreSQL (SETUP §4).
+- The full unit-test package of 2026-10-23 lives only in the ignored local folder `test/` (user decision).
 
 ## 9. Environment
 
 | Item | Value |
 |---|---|
-| Spring | Java 17 / Boot 3.3.13 / Gradle 8.14.4 / Flyway 10.20.x / MapStruct 1.5.5.Final / jjwt 0.12.6 |
-| Frontend | React 18.3.1 / TS 5.7.x / Vite 6.4.x / Node 24.17.0 / Tailwind 3.4.x / Zustand 5 / Axios 1.18 / Router 6.30 / Capacitor 8.4 |
-| Django | Python 3.12.10 / DRF 3.15.2 (not started) |
-| DB | PostgreSQL 16.9 (db/user: daipetto) |
-| Ports | frontend 5173 / spring 8080 / django 8000 / postgres 5432 |
-| Timezone | JST `Asia/Tokyo` everywhere (Japan-facing service). Spring sets the JVM default in `main` from `ServerTime.ZONE_ID`; postgres container `TZ=Asia/Tokyo`; frontend computes "today" with `todayInJapan()` (`src/utils/date.ts`), never `toISOString()`; Django `TIME_ZONE` must match when built. |
+| Versions | `spring-api/build.gradle`, `app/pubspec.yaml`, `analysis-api/requirements*.txt`, `docker-compose.yml`; documented in docs/10 |
+| Ports | spring 8080 / analysis-api 8000 / postgres 5432 |
+| Time zone | JST (`Asia/Tokyo`) everywhere. Every component computes "today" in JST explicitly, never from the device or container default |
+| Start | `docker compose up -d postgres analysis-api` → `./gradlew bootRun --args='--spring.profiles.active=local'` in `spring-api/` / `flutter run` in `app/` |
+| App API URL | `--dart-define=API_BASE_URL=...`; debug default `http://10.0.2.2:8080` on Android (emulator), `http://localhost:8080` on iOS (simulator). Release requires https |
 
-Start: `docker compose up -d` (postgres) → `./gradlew bootRun` / `npm run dev`.
-API base URL is resolved at runtime per platform via `Capacitor.getPlatform()` (`VITE_API_BASE_URL_WEB` / `_ANDROID` / `_IOS`).
+## 10. Status
 
-## 10. Status (2026-09-13)
+- In progress: hospital features removed, Flutter app replaces the React web app (`.ai-collab/tasks/2026-12-23-app-refocus/`, user decision 2026-12-23).
+- **Practice gap (do not implement unless asked):** analysis `symptoms/summary`, both the FastAPI endpoint and the Spring relay (docs/07 §7-3).
+- Open work: TODO.md. History: `.ai-collab/tasks/`.
 
-**Done**: Auth (register / login / JWT / refresh rotation / logout / `GET /users/me`) · Pet CRUD · Hospital (create/update/suspend/list/detail) · HospitalSchedule (create/list/block/unblock) · HospitalBusinessHours CRUD · Reservation (create/list/detail/cancel/approve/complete/reject) · HealthRecord CRUD · Notification (list/read + generation on reservation approve/reject/complete, 2026-10-03) · Frontend all screens SC-001〜015 (auth·pet·hospital wired to real API) · ProtectedRoute + role guards · token restore on reload.
+## 11. Workflow
 
-**Practice gaps** (user implements these personally — do NOT implement unless explicitly asked; list in TODO.md is authoritative): none outstanding. The user waived the gap for the HealthRecord/Notification round (2026-10-03); the §11 rule still applies to future domains unless they waive it again.
-
-**HealthRecord/Notification review (Codex REVIEW-001, 2026-10-03)** in `.ai-collab/tasks/2026-10-03-health-notification/`: partial PATCH erased omitted fields (R-01), and stale full-entity saves could resurrect deleted health records (R-02) or undo a hospital suspension (R-03, pre-existing). Fixed with column-specific conditional updates (§3 rule 5), applied also to the same pattern in Pet and HospitalBusinessHours updates. Response in `HANDOFF-002.md`. Re-review REVIEW-002 (2026-10-04) accepted those and found R-04: a concurrent partial PATCH still wrote back stale values of unsent fields; fixed by reading the health record with a row lock (§3 rule 5). Response in `HANDOFF-003.md`.
-
-**Review round 2 (Codex REVIEW-002, 2026-09-14)**: R-02〜R-08 accepted as resolved; R-01 stayed open because the conditional revoke did not serialize refresh against the per-user bulk revoke in login/logout. Fixed on 2026-09-23 by locking the user row in all three operations (see §3 rule 9); response in `HANDOFF-003.md`. That also closes the previously deferred concurrent-login residual.
-
-**Review round 2026-09-13** (Codex REVIEW-001 → fixes in `.ai-collab/tasks/2026-09-13-implementation-review/HANDOFF-002.md`): R-01〜R-08 addressed — refresh rotation now single-consumption (conditional revoke must affect exactly 1 row), refresh tokens carry `jti`, access/refresh separated by a `type` claim so a refresh token used as Bearer no longer throws inside the filter, reservations are protected by a DB-level partial unique index plus expected-status conditional updates, SUSPENDED hospitals reject new reservations (RESERVATION-009), deleted pets no longer break reservation history, and the frontend refresh queue settles every waiter on failure. **Still unverified**: real PostgreSQL concurrency runs for the race fixes.
-
-**Not started**: Vaccination API (needed before the VACCINATION notification type and its reminder can work) · schedule auto-generation Scheduler (from `hospital_business_hours`) · vaccine reminder Scheduler · django-api entirely · frontend wiring for reservation/health/notification/admin(reservation·user) screens.
-
-**Unmerged branches**: `feat/spring/pet-fields` (pet columns + docs 06/07 updates); verify current unmerged set with `git branch --all` and `git log` before relying on this line — not re-audited in this update.
-
-## 11. Workflow rules
-
-1. **Practice gaps**: when adding a new domain, intentionally leave 1–2 features unimplemented; record them in TODO.md under 「あえて未実装のまま残した項目（練習用）」 and mark the docs heading with 「（未実装）」.
-2. **Doc sync after implementation changes** (use `/docs-sync`): update TODO.md → affected `docs/` → §10 of this file. Change-managed items: architecture, ERD/tables/columns, API endpoints/request/response, ErrorCodes, Role/Status values, state transitions, JWT/refresh behavior, Docker config, versions.
-3. Skills: `/spring-new-domain` (new domain), `/spring-test` (tests), `/docs-sync` (doc sync). Shared skill bodies live in `.agents/skills/`; Claude entry points reference them from `.claude/skills/`. Tool-specific specialist definitions live in `.codex/agents/` and `.claude/agents/`; use them only when delegation is authorized.
-4. `docs/` filenames carry Notion export hashes — always locate them by prefix Glob (e.g. `docs/07_API_Design*.md`).
+1. **Practice gaps:** when adding a new domain, leave 1–2 features for the user to write, preferably a write operation with a similar pattern to copy. Leave the feature out entirely (no route, use case or stub), record it in TODO.md with the reference implementation, and mark its docs heading 「（未実装）」. Ask which ones when it is not obvious.
+2. **Doc sync:** after an implementation change, update TODO.md → affected `docs/` → §5–§10 of this file (`docs-sync` skill).
+3. Skill bodies live in `.agents/skills/`; `.claude/skills/` holds short entry points to them.
+4. `docs/` file names carry Notion hashes: find them by prefix (`docs/07_API_Design*.md`). `docs/` is the source of truth for the Notion mirror; sync only changed pages (SETUP §5).
 
 ## 12. docs/ index
 
-| No | Doc | Update trigger |
-|---|---|---|
-| 01 Project_Overview | rarely |
-| 02 Requirement_Definition | new features |
-| 03 Business_Flow | flow changes |
+| Doc | Update when |
+|---|---|
+| 01 Project_Overview | purpose or scope changes |
+| 02 Requirement_Definition | features change |
+| 03 Business_Flow | flows change |
 | 04 System_Architecture | architecture decisions |
-| 05 Screen_Design | screen changes |
+| 05 Screen_Design | screens change |
 | 06 ERD | **any DB change** |
-| 07 API_Design | **any API/ErrorCode change** |
-| 08 State_Design | **any Status/transition change** |
-| 09 Security_Design | auth/authz changes |
-| 10 Development_Environment | versions/Docker |
+| 07 API_Design | **any API or ErrorCode change** |
+| 08 State_Design | **any status or transition change** |
+| 09 Security_Design | auth, authorization, data protection |
+| 10 Development_Environment | versions, Docker, tools |
 | 11 Test_Strategy | test scenarios |
-| 12 Trouble_Shooting | newly solved issues |
+| 12 Trouble_Shooting | solved incidents worth keeping |
 | 13 Retrospective | as needed |
 
-Known remaining gaps: docs keep Status "Draft" by design; pets breed/neutered/microchip_number columns exist only on unmerged `feat/spring/pet-fields` (docs/06 §8 note).
+Docs keep Status "Draft" by design. `pets.image_url` is designed but not implemented (docs/06 §8).

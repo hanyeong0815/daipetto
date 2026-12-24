@@ -1,6 +1,6 @@
 ---
 name: spring-test
-description: Daipetto の Spring API テスト作成規則。Service / Controller / Mapper / PersistenceAdapter テストの書き方、@MockBean・WebMvcTest・Long principal の落とし穴を含む。「テストを書いて」「テストを直して」と依頼されたとき、または新規実装にテストを付けるときに使用する。
+description: Daipetto の Spring API テスト作成規則。Service / Controller / Mapper / PersistenceAdapter テストの書き方、@MockitoBean・WebMvcTest・Long principal の落とし穴を含む。「テストを書いて」「テストを直して」と依頼されたとき、または新規実装にテストを付けるときに使用する。
 ---
 
 # spring-test — Spring API テスト作成手順
@@ -14,13 +14,15 @@ description: Daipetto の Spring API テスト作成規則。Service / Controlle
 void login_success() { }
 ```
 
-## 環境の落とし穴（Spring Boot 3.3.13）
+## 環境の落とし穴（Spring Boot 4.2.1）
 
 | やること | やらないこと | 理由 |
 |---|---|---|
-| `@MockBean` | `@MockitoBean` | Boot 3.3.13 には存在しない |
+| `@MockitoBean`（`org.springframework.test.context.bean.override.mockito`） | `@MockBean` | `@MockBean` は Boot 3.4 で非推奨・Boot 4 で削除 |
+| `org.springframework.boot.webmvc.test.autoconfigure` の `@WebMvcTest`・`@AutoConfigureMockMvc`、`org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest` | `org.springframework.boot.test.autoconfigure...` | Boot 4 でパッケージが移動した |
+| `tools.jackson.databind.ObjectMapper` | `com.fasterxml.jackson.databind.ObjectMapper` | Boot 4 の既定は Jackson 3 |
 | `UsernamePasswordAuthenticationToken(1L, null, authorities)` | `.with(user("..."))` | principal は Long。String だと Controller の cast が失敗 |
-| Controller の全 UseCase を `@MockBean` | 一部だけ Mock | 漏れると Context 生成失敗 |
+| Controller の全 UseCase を `@MockitoBean` | 一部だけ Mock | 漏れると Context 生成失敗 |
 
 ## テスト種別ごとの雛形
 
@@ -28,7 +30,7 @@ void login_success() { }
 
 - Mockito で Port / Mapper を Mock。`@ExtendWith(MockitoExtension.class)`
 - 正常系 + ErrorCode 異常系（`CustomException` の `errorCode` を assert）
-- 観点は `docs/11_Test_Strategy*.md` の Test ID（AUTH-T / PET-T / RSV-T / STATE-T 等）と対応させる
+- 観点は `docs/11_Test_Strategy*.md` の Test ID（AUTH-T / PET-T 等）と対応させる
 
 ### Controller テスト（@WebMvcTest）
 
@@ -54,11 +56,9 @@ void login_success() { }
 
 - `@Modifying` update query が対象行のみ更新することを検証（例: `revokeByToken`）
 
-## 状態遷移テスト（Reservation 実装時）
+## 状態遷移テスト
 
-`docs/11_Test_Strategy*.md` 6-7 の STATE-T001〜T008 を網羅する:
-許可遷移 5 本（REQUESTED→APPROVED/REJECTED/CANCELLED, APPROVED→COMPLETED/CANCELLED）と
-禁止遷移（COMPLETED→承認, REJECTED→承認, CANCELLED→承認）のエラーを両方テストする。
+`docs/08_State_Design*.md` の許可遷移と禁止遷移を両方テストする（例: `Vaccination` の完了・中止・再登録）。同時実行で負けた側（更新0件）のエラーも確認する。
 
 ## 実行
 

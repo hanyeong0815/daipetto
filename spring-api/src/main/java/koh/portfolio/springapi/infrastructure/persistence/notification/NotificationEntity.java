@@ -17,7 +17,6 @@ public class NotificationEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long userId;
-    private Long reservationId;
     private Long vaccinationId;
     @Enumerated(EnumType.STRING)
     private NotificationType notificationType;

@@ -9,9 +9,6 @@ import koh.portfolio.springapi.domain.notification.port.NotificationRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.ArgumentCaptor;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,7 +27,7 @@ class NotificationServiceTest {
 
     private final Long userId = 1L;
     private final Long notificationId = 100L;
-    private final Long reservationId = 10L;
+    private final Long vaccinationId = 10L;
 
     @BeforeEach
     void setUp() {
@@ -40,8 +37,8 @@ class NotificationServiceTest {
 
     private Notification notification(Long ownerId, boolean read) {
         LocalDateTime now = LocalDateTime.now();
-        return new Notification(notificationId, ownerId, reservationId, null, NotificationType.RESERVATION_APPROVED,
-                NotificationType.RESERVATION_APPROVED.getTitle(), NotificationType.RESERVATION_APPROVED.getMessage(),
+        return new Notification(notificationId, ownerId, vaccinationId, NotificationType.VACCINATION,
+                NotificationType.VACCINATION.getTitle(), "ワクチン接種予定日が近づいています。",
                 read, now, read ? now : null);
     }
 
@@ -59,8 +56,8 @@ class NotificationServiceTest {
         // then
         assertThat(result).hasSize(1);
         assertThat(result.get(0).notificationId()).isEqualTo(notificationId);
-        assertThat(result.get(0).type()).isEqualTo(NotificationType.RESERVATION_APPROVED);
-        assertThat(result.get(0).title()).isEqualTo("予約が承認されました");
+        assertThat(result.get(0).type()).isEqualTo(NotificationType.VACCINATION);
+        assertThat(result.get(0).title()).isEqualTo("ワクチン接種予定");
         assertThat(result.get(0).isRead()).isFalse();
     }
 
@@ -121,36 +118,5 @@ class NotificationServiceTest {
                         .isEqualTo(NotificationErrorCode.NOT_NOTIFICATION_OWNER.code()));
 
         verify(notificationRepository, never()).markAsRead(anyLong(), any(LocalDateTime.class));
-    }
-
-    // ------------------------------------------------------ reservation hook
-
-    @ParameterizedTest
-    @CsvSource({
-            "RESERVATION_APPROVED, 予約が承認されました",
-            "RESERVATION_REJECTED, 予約が却下されました",
-            "TREATMENT_COMPLETED, 診療が完了しました"
-    })
-    @DisplayName("NOTI-T001〜T003: 予約イベント通知は種別に応じたタイトル・本文で未読として作成される")
-    void notify_reservation_event_creates_unread_notification(NotificationType type, String expectedTitle) {
-        // given
-        when(notificationRepository.save(any(Notification.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        // when
-        notificationService.execute(userId, reservationId, type);
-
-        // then
-        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
-        verify(notificationRepository).save(captor.capture());
-
-        Notification saved = captor.getValue();
-        assertThat(saved.getUserId()).isEqualTo(userId);
-        assertThat(saved.getReservationId()).isEqualTo(reservationId);
-        assertThat(saved.getVaccinationId()).isNull();
-        assertThat(saved.getNotificationType()).isEqualTo(type);
-        assertThat(saved.getTitle()).isEqualTo(expectedTitle);
-        assertThat(saved.getMessage()).isEqualTo(type.getMessage());
-        assertThat(saved.isRead()).isFalse();
-        assertThat(saved.getReadAt()).isNull();
     }
 }

@@ -3,10 +3,12 @@ package koh.portfolio.springapi;
 import koh.portfolio.springapi.common.time.ServerTime;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration;
 
 import java.util.TimeZone;
 
-@SpringBootApplication
+// JWT だけで認証するため、既定ユーザーの自動生成（起動ログに出るパスワード）を無効にする
+@SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 public class SpringApiApplication {
 
     public static void main(String[] args) {

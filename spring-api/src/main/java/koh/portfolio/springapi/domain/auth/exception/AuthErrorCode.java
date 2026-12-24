@@ -12,6 +12,7 @@ public enum AuthErrorCode implements ErrorCode {
     EXPIRED_REFRESH_TOKEN("AUTH-004", "期限切れのRefresh Tokenです。", HttpStatus.UNAUTHORIZED),
     ACCESS_DENIED("AUTH-005", "アクセス権限がありません。", HttpStatus.FORBIDDEN),
     UNSUPPORTED_JWT_TOKEN("AUTH-006", "サポートされていないTokenです。", HttpStatus.UNAUTHORIZED),
+    TOO_MANY_REQUESTS("AUTH-007", "試行回数が多すぎます。1分ほど待ってから再度お試しください。", HttpStatus.TOO_MANY_REQUESTS),
     DEFAULT("AUTH-999", "認証関連エラーです。", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final String code;

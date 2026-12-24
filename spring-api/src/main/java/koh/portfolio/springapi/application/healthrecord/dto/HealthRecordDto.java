@@ -15,6 +15,7 @@ public record HealthRecordDto() {
             BigDecimal weight,
             @Size(max = 255)
             String symptom,
+            @Size(max = 1000, message = "メモは1000文字以内で入力してください。")
             String memo,
             // 省略時は当日。過去の記録を後から登録する場合のみ指定する
             LocalDate recordedDate
@@ -31,6 +32,7 @@ public record HealthRecordDto() {
             BigDecimal weight,
             @Size(max = 255)
             String symptom,
+            @Size(max = 1000, message = "メモは1000文字以内で入力してください。")
             String memo,
             LocalDate recordedDate
     ) {}

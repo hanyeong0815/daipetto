@@ -1,3 +1,17 @@
 spring:
   config:
     import: "optional:file:.env[.properties]"
+  jackson:
+    deserialization:
+      # Jackson 3 の既定（true）では、省略した boolean（neutered 等）が 400 になる。省略時は false として扱う
+      fail-on-null-for-primitives: false
+
+# 分析API（FastAPI、analysis-api）の内部API（docs/07 §7-5）。キーは分析API側の INTERNAL_API_KEY と同じ値
+analysis-api:
+  url: ${ANALYSIS_API_URL:http://localhost:8000}
+  internal-api-key: ${INTERNAL_API_KEY:}
+
+# ログイン・Token再発行の1分あたりの上限（docs/09 §12-1）。環境変数での変更は、連続ログインを行う検証用
+auth-rate-limit:
+  per-account: ${AUTH_RATE_LIMIT_PER_ACCOUNT:5}
+  per-ip: ${AUTH_RATE_LIMIT_PER_IP:30}

@@ -10,7 +10,7 @@
 | Document | State Design |
 | Author | Koh Hanyeong |
 | Status | Draft |
-| Updated | 2026-05-17 |
+| Updated | 2026-12-23 |
 
 ---
 
@@ -21,9 +21,6 @@
 本システムでは以下の状態管理を行う。
 
 - ユーザー状態
-- 病院状態
-- 病院予約枠状態
-- 予約状態
 - ワクチン状態
 - 通知既読状態
 - Refresh Token状態
@@ -37,9 +34,6 @@
 | **管理対象** | **カラム** |
 | --- | --- |
 | users | status |
-| hospitals | status |
-| hospital_schedules | status |
-| reservations | status |
 | vaccinations | status |
 | notifications | is_read |
 | refresh_tokens | revoked |
@@ -75,8 +69,8 @@ stateDiagram-v2
 
 | **現在状態** | **次状態** | **実行者** | **条件** |
 | --- | --- | --- | --- |
-| ACTIVE | SUSPENDED | ROLE_SYSTEM_ADMIN | 管理者停止 |
-| SUSPENDED | ACTIVE | ROLE_SYSTEM_ADMIN | 復旧処理 |
+| ACTIVE | SUSPENDED | ROLE_SYSTEM_ADMIN | 管理者停止（`PATCH /admin/users/{id}/suspend`、`07_API_Design` §11-4）。自分自身は不可（USER-005） |
+| SUSPENDED | ACTIVE | ROLE_SYSTEM_ADMIN | 復旧処理（`PATCH /admin/users/{id}/activate`、§11-5） |
 
 ---
 
@@ -85,162 +79,25 @@ stateDiagram-v2
 | **条件** | **内容** |
 | --- | --- |
 | SUSPENDED | ログイン不可 |
-| SUSPENDED | API利用不可 |
+| SUSPENDED | API利用不可（停止時に全Refresh Tokenを失効させ、認証フィルターがリクエストごとに状態を確認するため発行済みのAccess Tokenも次のリクエストから401、`09_Security_Design` §3-5） |
 
 ---
 
-# **4. hospitals.status**
+# **4. hospitals.status（廃止）**
 
-# **4-1. 状態一覧**
-
-| **Status** | **説明** |
-| --- | --- |
-| ACTIVE | 利用可能 |
-| SUSPENDED | 利用停止 |
+病院機能の廃止（2026-12-23）により欠番。
 
 ---
 
-# **4-2. 状態遷移図**
+# **5. hospital_schedules.status（廃止）**
 
-```mermaid
-stateDiagram-v2
-
-	[*] --> ACTIVE
-
-	ACTIVE --> SUSPENDED : 管理者停止
-
-	SUSPENDED --> ACTIVE : 管理者復旧
-```
+病院機能の廃止（2026-12-23）により欠番。
 
 ---
 
-# **4-3. 制約事項**
+# **6. reservations.status（廃止）**
 
-| **条件** | **内容** |
-| --- | --- |
-| SUSPENDED | 新規予約不可 |
-| SUSPENDED | 病院一覧表示対象外 |
-
----
-
-# **5. hospital_schedules.status**
-
-# **5-1. 状態一覧**
-
-| **Status** | **説明** |
-| --- | --- |
-| AVAILABLE | 予約可能 |
-| BLOCKED | 予約不可 |
-
----
-
-# **5-2. 状態遷移図**
-
-```mermaid
-stateDiagram-v2
-
-	[*] --> AVAILABLE
-
-	AVAILABLE --> BLOCKED : 管理者停止
-
-	BLOCKED --> AVAILABLE : 管理者復旧
-```
-
----
-
-# **5-3. 制約事項**
-
-| **条件** | **内容** |
-| --- | --- |
-| BLOCKED | 予約申請不可 |
-| BLOCKED | 一覧表示可能 |
-| BLOCKED | 過去予約履歴は保持 |
-
----
-
-# **6. reservations.status**
-
-# **6-1. 状態一覧**
-
-| **Status** | **説明** |
-| --- | --- |
-| REQUESTED | 予約申請中 |
-| APPROVED | 承認済 |
-| REJECTED | 却下 |
-| COMPLETED | 診療完了 |
-| CANCELLED | キャンセル |
-
----
-
-# **6-2. 状態遷移図**
-
-```mermaid
-stateDiagram-v2
-
-	[*] --> REQUESTED
-
-	REQUESTED --> APPROVED : 病院承認
-
-	REQUESTED --> REJECTED : 病院却下
-
-	REQUESTED --> CANCELLED : ユーザー取消
-
-	APPROVED --> COMPLETED : 診療完了
-
-	APPROVED --> CANCELLED : ユーザー取消
-
-	REJECTED --> [*]
-
-	CANCELLED --> [*]
-
-	COMPLETED --> [*]
-```
-
----
-
-# **6-3. 状態遷移ルール**
-
-| **現在状態** | **次状態** | **実行者** | **条件** |
-| --- | --- | --- | --- |
-| REQUESTED | APPROVED | ROLE_HOSPITAL_ADMIN | 承認処理 |
-| REQUESTED | REJECTED | ROLE_HOSPITAL_ADMIN | 却下処理 |
-| REQUESTED | CANCELLED | ROLE_USER | キャンセル |
-| APPROVED | COMPLETED | ROLE_HOSPITAL_ADMIN | 診療完了 |
-| APPROVED | CANCELLED | ROLE_USER | 診療前取消 |
-
----
-
-# **6-4. 不正状態遷移**
-
-以下の状態遷移は禁止する。
-
-| 禁止遷移 |
-| --- |
-| COMPLETED → REQUESTED |
-| CANCELLED → APPROVED |
-| REJECTED → APPROVED |
-| COMPLETED → CANCELLED |
-
----
-
-# **6-5. 制約事項**
-
-| **条件** | **内容** |
-| --- | --- |
-| REQUESTED | 同一schedule_idに1件のみ許可 |
-| APPROVED | 同一schedule_idに1件のみ許可 |
-| REJECTED | 再予約可能 |
-| CANCELLED | 再予約可能 |
-
----
-
-# **6-6. 通知連携**
-
-| **状態変更** | **通知** |
-| --- | --- |
-| APPROVED | RESERVATION_APPROVED |
-| REJECTED | RESERVATION_REJECTED |
-| COMPLETED | TREATMENT_COMPLETED |
+病院機能の廃止（2026-12-23）により欠番。
 
 ---
 
@@ -272,7 +129,19 @@ stateDiagram-v2
 
 ---
 
-# **7-3. 制約事項**
+# **7-3. 状態遷移ルール**
+
+| **現在状態** | **次状態** | **実行者** | **API** |
+| --- | --- | --- | --- |
+| SCHEDULED | COMPLETED | ペットの飼い主 | `PATCH /vaccinations/{id}/complete`（`07_API_Design` §6-8） |
+| SCHEDULED | CANCELLED | ペットの飼い主 | `PATCH /vaccinations/{id}/cancel`（`07_API_Design` §6-9） |
+| CANCELLED | SCHEDULED | ペットの飼い主 | `PATCH /vaccinations/{id}/reschedule`（§6-10、新しい接種予定日を指定） |
+
+上記以外の遷移（COMPLETED→SCHEDULED/CANCELLED など）は`Vaccination`ドメインモデルで拒否し、VACCINATION-003とする。永続化は遷移元の状態を`WHERE`条件にした条件付きUPDATEで行い、同時に他の遷移が先に成立した場合も0件更新としてVACCINATION-003を返す。
+
+---
+
+# **7-4. 制約事項**
 
 | **条件** | **内容** |
 | --- | --- |
@@ -352,14 +221,11 @@ stateDiagram-v2
 
 # **10. Role別状態変更権限**
 
-| **状態変更** | **ROLE_USER** | **ROLE_HOSPITAL_ADMIN** | **ROLE_SYSTEM_ADMIN** |
-| --- | --- | --- | --- |
-| 予約取消 | ○ | × | ○ |
-| 予約承認 | × | ○ | ○ |
-| 診療完了 | × | ○ | ○ |
-| ユーザー停止 | × | × | ○ |
-| 病院停止 | × | × | ○ |
-| 予約枠停止 | × | ○ | ○ |
+| **状態変更** | **ROLE_USER** | **ROLE_SYSTEM_ADMIN** |
+| --- | --- | --- |
+| ワクチン接種の完了・中止・再登録（自分のペット） | ○ | ○ |
+| 通知の既読（自分宛て） | ○ | ○ |
+| ユーザー停止・停止解除 | × | ○ |
 
 ---
 
@@ -381,7 +247,10 @@ stateDiagram-v2
 | --- | --- |
 | vaccinations.status | SCHEDULED |
 | scheduled_date | 7日以内 |
-| notification未作成 | 重複通知防止 |
+| 未送信 | 重複通知防止（`reminded_date IS NULL`。送信時に抽出した予定日を条件付きUPDATEで書き込み、成功した場合だけ通知を作る。再登録で`reminded_date`をNULLに戻すため、新しい予定日で再通知する） |
+| 論理削除 | 予定・ペットとも`deleted_at IS NULL` |
+
+「7日以内」は当日〜7日後（両端含む、JST）とする。実装: `VaccinationReminderScheduler`（`@Scheduled(cron = "0 0 9 * * *", zone = "Asia/Tokyo")`）→ `SendVaccinationRemindersService`。
 
 ---
 
@@ -411,8 +280,7 @@ flowchart TB
 
 | **状態** | **関連API** |
 | --- | --- |
-| reservations.status | Reservation API |
-| vaccinations.status | Vaccination Scheduler |
+| vaccinations.status | Vaccination API / Vaccination Scheduler |
 | notifications.is_read | Notification API |
 | refresh_tokens.revoked | Auth API |
 
@@ -423,9 +291,6 @@ flowchart TB
 | **テーブル** | **状態カラム** |
 | --- | --- |
 | users | status |
-| hospitals | status |
-| hospital_schedules | status |
-| reservations | status |
 | vaccinations | status |
 | notifications | is_read |
 | refresh_tokens | revoked |
@@ -438,9 +303,7 @@ flowchart TB
 
 | **対象** | **ログ内容** |
 | --- | --- |
-| reservations.status | 状態変更履歴 |
 | users.status | 停止履歴 |
-| hospitals.status | 利用停止履歴 |
 | refresh_tokens.revoked | Token失効履歴 |
 
 ---
@@ -461,7 +324,7 @@ flowchart TB
 
 ## **履歴保持**
 
-COMPLETED、CANCELLED、REJECTED状態の予約は削除せず履歴として保持する。
+COMPLETED・CANCELLED状態の接種予定は履歴として保持する。削除は論理削除（`deleted_at`）とする。
 
 ---
 
@@ -475,9 +338,7 @@ Scheduler対象データは状態値ベースで判定する。
 
 | **管理対象** | **追加候補** |
 | --- | --- |
-| reservations | NO_SHOW |
 | notifications | ARCHIVED |
 | users | WITHDRAWN |
-| hospital_schedules | HOLIDAY |
 
 ---

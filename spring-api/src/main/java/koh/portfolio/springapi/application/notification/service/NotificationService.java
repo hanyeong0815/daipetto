@@ -3,11 +3,9 @@ package koh.portfolio.springapi.application.notification.service;
 import koh.portfolio.springapi.application.notification.dto.NotificationDto.NotificationResponse;
 import koh.portfolio.springapi.application.notification.usecase.GetNotificationListUseCase;
 import koh.portfolio.springapi.application.notification.usecase.MarkNotificationAsReadUseCase;
-import koh.portfolio.springapi.application.notification.usecase.NotifyReservationEventUseCase;
 import koh.portfolio.springapi.common.exception.Preconditions;
 import koh.portfolio.springapi.domain.notification.exception.NotificationErrorCode;
 import koh.portfolio.springapi.domain.notification.model.Notification;
-import koh.portfolio.springapi.domain.notification.model.NotificationType;
 import koh.portfolio.springapi.domain.notification.port.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,8 +18,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class NotificationService implements
         GetNotificationListUseCase,
-        MarkNotificationAsReadUseCase,
-        NotifyReservationEventUseCase {
+        MarkNotificationAsReadUseCase {
 
     private final NotificationRepository notificationRepository;
 
@@ -52,11 +49,5 @@ public class NotificationService implements
 
         // 既読済みなら0件更新。再実行しても成功扱いにする（冪等）
         notificationRepository.markAsRead(notificationId, LocalDateTime.now());
-    }
-
-    @Override
-    @Transactional
-    public void execute(Long userId, Long reservationId, NotificationType notificationType) {
-        notificationRepository.save(Notification.forReservation(userId, reservationId, notificationType));
     }
 }

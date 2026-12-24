@@ -1,6 +1,7 @@
 package koh.portfolio.springapi.presentation.user;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.mockito.Mockito.verifyNoInteractions;
+import tools.jackson.databind.ObjectMapper;
 import koh.portfolio.springapi.application.auth.usecase.GetMyProfileUseCase;
 import koh.portfolio.springapi.application.user.dto.GetMyProfileDto.MyProfileResponse;
 import koh.portfolio.springapi.application.user.dto.RegisterUserDto.RegisterUserRequest;
@@ -13,9 +14,9 @@ import koh.portfolio.springapi.infrastructure.security.jwt.JwtAuthenticationFilt
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
@@ -48,10 +49,10 @@ class UserControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private RegisterUserUseCase registerUserUseCase;
 
-    @MockBean
+    @MockitoBean
     private GetMyProfileUseCase getMyProfileUseCase;
 
     @Test
@@ -120,5 +121,42 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.data.nickname").value("hanyeong"))
                 .andExpect(jsonPath("$.data.role").value("ROLE_USER"))
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/users - パスワードの英数字混在・72バイト上限、メールの255文字上限は400（VALIDATION-001）")
+    void register_rejects_policy_violations() throws Exception {
+        String longEmail = "a".repeat(64) + "@" + ("b".repeat(63) + ".").repeat(3) + "com";
+        String[][] cases = {
+                {"test@example.com", "password", "パスワードは英字と数字の両方を含めてください。"},
+                {"test@example.com", "12345678", "パスワードは英字と数字の両方を含めてください。"},
+                {"test@example.com", "a1" + "x".repeat(71), "パスワードは72バイト以内で入力してください。"},
+                {"test@example.com", "a1" + "あ".repeat(24), "パスワードは72バイト以内で入力してください。"},
+                {longEmail, "password123", null},
+        };
+        for (String[] c : cases) {
+            var result = mockMvc.perform(post("/api/v1/users")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(new RegisterUserRequest(c[0], c[1], "hanyeong"))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION-001"));
+            if (c[2] != null) {
+                result.andExpect(jsonPath("$.message").value(c[2]));
+            }
+        }
+
+        verifyNoInteractions(registerUserUseCase);
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/users - ちょうど72バイトのパスワードは受け付ける")
+    void register_accepts_72_byte_password() throws Exception {
+        when(registerUserUseCase.execute(any(RegisterUserRequest.class))).thenReturn(new RegisterUserResponse(1L));
+
+        mockMvc.perform(post("/api/v1/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new RegisterUserRequest("test@example.com", "a1" + "x".repeat(70), "hanyeong"))))
+                .andExpect(status().isCreated());
     }
 }

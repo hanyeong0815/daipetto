@@ -1,0 +1,276 @@
+import 'dart:async';
+
+import 'package:daipetto/app.dart';
+import 'package:daipetto/core/api/api_exception.dart';
+import 'package:daipetto/core/widgets/async_state_view.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support.dart';
+
+Future<void> pumpApp(
+  WidgetTester tester,
+  FakeAdapter adapter, {
+  String? refreshToken,
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = const Size(360, 640);
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
+  await tester.pumpWidget(
+    ProviderScope(
+      retry: (_, _) => null,
+      overrides: fakeOverrides(adapter, MemoryTokenStore(refreshToken)),
+      child: const DaipettoApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Finder field(String label) => find.widgetWithText(TextFormField, label);
+
+Future<void> tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+ResponseBody Function(RequestOptions) serverFor(String role) =>
+    (request) => switch (request.path) {
+      '/api/v1/users/me' => me(role: role),
+      '/api/v1/users' => ok({'userId': 1}),
+      _ => tokens(1),
+    };
+
+void main() {
+  testWidgets('ログインするとホームと下部ナビを表示する', (tester) async {
+    await pumpApp(tester, FakeAdapter(serverFor('ROLE_USER')));
+
+    await tester.enterText(field('メールアドレス'), 'a@example.com');
+    await tester.enterText(field('パスワード'), 'password');
+    await tap(tester, find.widgetWithText(FilledButton, 'ログイン'));
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    for (final label in ['ホーム', 'ペット', '通知']) {
+      expect(find.text(label), findsWidgets);
+    }
+    await tap(tester, find.byTooltip('アカウントメニュー'));
+    expect(find.text('ログアウト'), findsOneWidget);
+    expect(find.text('ユーザー管理'), findsNothing);
+
+    await tap(tester, find.text('ログアウト'));
+    await tap(tester, find.widgetWithText(FilledButton, 'ログアウト'));
+    expect(field('メールアドレス'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('システム管理者はユーザー管理を開いて戻れる', (tester) async {
+    await pumpApp(
+      tester,
+      FakeAdapter(serverFor('ROLE_SYSTEM_ADMIN')),
+      refreshToken: 'refresh0',
+    );
+
+    await tap(tester, find.byTooltip('アカウントメニュー'));
+    await tap(tester, find.text('ユーザー管理'));
+    expect(find.widgetWithText(AppBar, 'ユーザー管理'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('入力が足りなければ送信しない', (tester) async {
+    final adapter = FakeAdapter(serverFor('ROLE_USER'));
+    await pumpApp(tester, adapter);
+
+    await tap(tester, find.widgetWithText(FilledButton, 'ログイン'));
+
+    expect(find.text('メールアドレスを入力してください。'), findsOneWidget);
+    expect(find.text('パスワードを入力してください。'), findsOneWidget);
+    expect(adapter.requests, isEmpty);
+  });
+
+  testWidgets('利用停止はサーバーの文言を表示する', (tester) async {
+    await pumpApp(
+      tester,
+      FakeAdapter((_) => apiError(403, 'AUTH-002', '利用停止中のアカウントです。')),
+    );
+
+    await tester.enterText(field('メールアドレス'), 'a@example.com');
+    await tester.enterText(field('パスワード'), 'password');
+    await tap(tester, find.widgetWithText(FilledButton, 'ログイン'));
+
+    expect(find.text('利用停止中のアカウントです。'), findsOneWidget);
+  });
+
+  testWidgets('会員登録の検証・サーバーエラー・成功', (tester) async {
+    var duplicate = true;
+    final adapter = FakeAdapter(
+      (_) => duplicate
+          ? apiError(409, 'USER-001', '既に登録済みのメールアドレスです。')
+          : ok({'userId': 1}),
+    );
+    await pumpApp(tester, adapter);
+    await tap(tester, find.textContaining('会員登録'));
+
+    await tester.enterText(field('メールアドレス'), 'a@example.com');
+    await tester.enterText(field('パスワード'), 'password1');
+    await tester.enterText(field('パスワード確認'), 'password2');
+    await tester.enterText(field('ニックネーム'), 'たろう');
+    final submit = find.widgetWithText(FilledButton, '会員登録を完了する');
+    await tap(tester, submit);
+    expect(find.text('パスワードが一致しません。'), findsOneWidget);
+
+    await tester.enterText(field('パスワード確認'), 'password1');
+    await tap(tester, submit);
+    expect(find.text('必須項目に同意してください。'), findsOneWidget);
+    expect(adapter.requests, isEmpty);
+
+    await tap(tester, find.text('利用規約への同意（必須）'));
+    await tap(tester, find.text('プライバシーポリシーへの同意（必須）'));
+    await tap(tester, submit);
+    expect(find.text('既に登録済みのメールアドレスです。'), findsOneWidget);
+
+    duplicate = false;
+    await tap(tester, submit);
+    expect(find.widgetWithText(FilledButton, 'ログイン'), findsOneWidget);
+    expect(adapter.requests.last.body, {
+      'email': 'a@example.com',
+      'password': 'password1',
+      'nickname': 'たろう',
+    });
+  });
+
+  testWidgets('規約の本文を開いて戻っても入力内容は残る', (tester) async {
+    await pumpApp(tester, FakeAdapter((_) => ok()));
+    await tap(tester, find.textContaining('会員登録'));
+    await tester.enterText(field('メールアドレス'), 'a@example.com');
+    await tester.enterText(field('パスワード'), 'password1');
+    await tester.enterText(field('パスワード確認'), 'password2');
+    await tester.enterText(field('ニックネーム'), 'たろう');
+    await tap(tester, find.text('利用規約への同意（必須）'));
+
+    for (final (link, heading) in [
+      ('利用規約を読む', '第1条（適用）'),
+      ('プライバシーポリシーを読む', '1. 取得する情報'),
+    ]) {
+      await tap(tester, find.text(link));
+      expect(find.text(heading), findsOneWidget);
+      await tap(tester, find.byType(BackButton));
+      for (final text in ['a@example.com', 'password1', 'password2', 'たろう']) {
+        expect(find.text(text), findsOneWidget);
+      }
+      expect(
+        tester
+            .widgetList<Checkbox>(find.byType(Checkbox))
+            .where((box) => box.value ?? false),
+        hasLength(1),
+      );
+    }
+  });
+
+  testWidgets('再取得に失敗してもデータを残し、帯から再試行できる', (tester) async {
+    var fail = false;
+    final gate = <Completer<String>>[];
+    final provider = FutureProvider.autoDispose<String>((ref) {
+      if (fail) throw const ApiException('取得に失敗しました。');
+      if (gate.isNotEmpty) return gate.single.future;
+      return 'データ';
+    });
+    late WidgetRef widgetRef;
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) {
+                widgetRef = ref;
+                return AsyncStateView(
+                  value: ref.watch(provider),
+                  onRefresh: () => ref.refresh(provider.future),
+                  builder: (data) => ListView(children: [Text(data)]),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    fail = true;
+    widgetRef.invalidate(provider);
+    await tester.pumpAndSettle();
+    expect(find.text('データ'), findsOneWidget);
+    expect(find.text('取得に失敗しました。'), findsOneWidget);
+
+    fail = false;
+    gate.add(Completer<String>());
+    await tester.tap(find.text('再試行'));
+    await tester.pump();
+    expect(find.text('データ'), findsOneWidget);
+    // 結果が出るまで帯を残し、再試行は押せない
+    final retry = find.widgetWithText(TextButton, '再試行');
+    expect(tester.widget<TextButton>(retry).onPressed, isNull);
+    expect(find.text('再試行しています…'), findsOneWidget);
+    gate.single.complete('新しいデータ');
+    await tester.pumpAndSettle();
+    expect(find.text('新しいデータ'), findsOneWidget);
+    expect(find.text('再試行'), findsNothing);
+  });
+
+  testWidgets('権限を失った・対象が無い場合は、表示中のデータを消す', (tester) async {
+    for (final status in [403, 404]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AsyncStateView(
+            value: AsyncError<String>(
+              ApiException('表示できません。', status: status),
+              StackTrace.empty,
+              // ignore: invalid_use_of_internal_member
+            ).copyWithPrevious(const AsyncData('データ')),
+            onRefresh: () async => null,
+            builder: (data) => ListView(children: [Text(data)]),
+          ),
+        ),
+      );
+      expect(find.text('データ'), findsNothing);
+      expect(find.text('表示できません。'), findsOneWidget);
+    }
+  });
+
+  test('403・404 の後は、読み込みが成功するまでデータを隠す', () {
+    AsyncValue<String> failed(int? status) => AsyncError<String>(
+      ApiException('失敗', status: status),
+      StackTrace.empty,
+      // ignore: invalid_use_of_internal_member
+    ).copyWithPrevious(const AsyncData('データ'));
+
+    expect(hidesData(failed(null), wasHidden: false), isFalse);
+    expect(hidesData(failed(403), wasHidden: false), isTrue);
+    expect(hidesData(failed(null), wasHidden: true), isTrue);
+    expect(hidesData(failed(500), wasHidden: true), isTrue);
+    expect(hidesData(const AsyncLoading(), wasHidden: true), isTrue);
+    expect(hidesData(const AsyncData('新'), wasHidden: true), isFalse);
+  });
+
+  testWidgets('通信できないときは再試行画面を出す', (tester) async {
+    await pumpApp(tester, FakeAdapter(offline), refreshToken: 'refresh0');
+
+    expect(find.widgetWithText(FilledButton, '再試行'), findsOneWidget);
+  });
+
+  testWidgets('文字サイズ2倍でもはみ出さない', (tester) async {
+    await pumpApp(tester, FakeAdapter(serverFor('ROLE_USER')), textScale: 2);
+    expect(tester.takeException(), isNull);
+    await tap(tester, find.textContaining('会員登録'));
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -1,0 +1,7 @@
+fastapi==0.162.0
+uvicorn==0.54.0
+# fastapi の推移的依存。CVE-2026-126360 の修正版以上にする（docs/09 §22）
+opentelemetry-api>=1.45.2
+psycopg[binary]==3.3.6
+# zoneinfo の Asia/Tokyo（Windows・slim イメージにはタイムゾーンDBが無いことがある）
+tzdata==2026.5

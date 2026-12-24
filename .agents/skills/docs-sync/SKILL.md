@@ -41,14 +41,15 @@ ErrorCode / Role・Status値 / 状態遷移 / JWT・Refresh Token挙動 / Docker
 | アーキテクチャ | `docs/04_System_Architecture*.md` |
 
 各文書の「ドキュメント情報」テーブルの Updated を今日の日付にする。
-未実装機能を文書に載せる場合は見出しに「（未実装）」を付ける（07 の 9-6 の書式に合わせる）。
+未実装機能を文書に載せる場合は見出しに「（未実装）」を付ける（例: 07 の 7-3）。
 
 ### Step 4 — ルート AGENTS.md 更新
 
 該当セクションのみ最小限に更新する（英語で記述）:
 - §5 ErrorCode（コード追加時）
-- §7 Flyway（migration 追加時）
-- §10 Status（機能完了・練習用ギャップ・未着手の増減）
+- §7 Flyway（migration の規則が変わったとき）
+- §6 Enum・状態遷移（変更時）
+- §10 Status（進行中の作業・練習用ギャップだけ。履歴は書かない）
 - 冒頭の "Last updated" 日付
 
 ### Step 5 — 完了報告
@@ -56,7 +57,3 @@ ErrorCode / Role・Status値 / 状態遷移 / JWT・Refresh Token挙動 / Docker
 更新したファイルと変更点を一覧で報告する。
 実装と文書の食い違いを見つけたら、修正せずリストアップして報告する。
 
-## 注意
-
-- 未マージブランチ（feat/spring/pet-fields）にのみ存在する文書更新と衝突しないよう、06/07 編集時は注意する
-- `docs/archive/claude_code_handoff_daipetto.md` は凍結アーカイブ — 更新しない
