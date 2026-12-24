@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/bullet_text.dart';
 import 'legal_text_ja.dart';
 import 'legal_text_ko.dart';
 
@@ -44,7 +45,7 @@ class LegalScreen extends StatelessWidget {
                       child: Text(heading, style: theme.titleMedium),
                     ),
                     const SizedBox(height: Spacing.sm),
-                    Text(body, style: theme.bodyMedium),
+                    BulletText(body, style: theme.bodyMedium),
                   ],
                 ),
               ),

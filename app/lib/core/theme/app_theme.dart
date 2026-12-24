@@ -12,14 +12,26 @@ abstract final class Spacing {
 /// 首輪の緑。操作（ボタン・追加・選択中）はこの1色にそろえる。
 const _primary = Color(0xFF00593B);
 
-ThemeData buildTheme([Brightness brightness = Brightness.light]) {
+/// 面の中の文章に続けて置く文字ボタン。左端を文章にそろえる。
+final inlineButtonStyle = TextButton.styleFrom(
+  padding: EdgeInsets.zero,
+  alignment: AlignmentDirectional.centerStart,
+);
+
+/// [korean] では韓国語の書体を先に使う。補助の書体だけで描くと、行の高さがずれる。
+ThemeData buildTheme([
+  Brightness brightness = Brightness.light,
+  bool korean = false,
+]) {
+  final family = korean ? _korean : _japanese;
+  final fallback = [korean ? _japanese : _korean];
   final colors = brightness == Brightness.light
       ? _lightColors()
       : _darkColors();
   const buttonSize = Size(48, 52);
-  const buttonText = TextStyle(
-    fontFamily: _family,
-    fontFamilyFallback: _fallback,
+  final buttonText = TextStyle(
+    fontFamily: family,
+    fontFamilyFallback: fallback,
     fontSize: 16,
     fontWeight: FontWeight.w700,
   );
@@ -32,8 +44,8 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       );
   return ThemeData(
     colorScheme: colors,
-    fontFamily: _family,
-    fontFamilyFallback: _fallback,
+    fontFamily: family,
+    fontFamilyFallback: fallback,
     textTheme: _textTheme,
     scaffoldBackgroundColor: colors.surface,
     materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -91,8 +103,8 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
         ),
       ),
       labelStyle: TextStyle(
-        fontFamily: _family,
-        fontFamilyFallback: _fallback,
+        fontFamily: family,
+        fontFamilyFallback: fallback,
         fontSize: 15,
         fontWeight: FontWeight.w700,
         color: WidgetStateColor.resolveWith(
@@ -120,13 +132,13 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       subHeaderForegroundColor: colors.onSurfaceVariant,
       // 今日のマスは枠の分だけ狭い。既定の大きさでは、拡大すると幅の広い日（25など）が欠ける
       dayStyle: _textTheme.bodyMedium?.copyWith(
-        fontFamily: _family,
-        fontFamilyFallback: _fallback,
+        fontFamily: family,
+        fontFamilyFallback: fallback,
       ),
       // 見出しの欄は高さが固定で、headlineLarge のままだと文字の拡大ではみ出す
       headerHeadlineStyle: _textTheme.titleLarge?.copyWith(
-        fontFamily: _family,
-        fontFamilyFallback: _fallback,
+        fontFamily: family,
+        fontFamilyFallback: fallback,
       ),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
@@ -137,8 +149,8 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
 Widget datePickerBuilder(BuildContext context, Widget? child) =>
     MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!);
 
-const _family = 'LINESeedJP';
-const _fallback = ['LINESeedKR'];
+const _japanese = 'LINESeedJP';
+const _korean = 'LINESeedKR';
 
 /// 見出しは太く大きく、補足は小さく。太さは同梱した2種類（400・700）だけを使う。
 const _textTheme = TextTheme(

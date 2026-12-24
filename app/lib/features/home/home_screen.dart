@@ -231,6 +231,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
                       l10n.healthLoadFailed(errorMessage(l10n, value.error!)),
                     ),
                     TextButton(
+                      style: inlineButtonStyle,
                       onPressed: () =>
                           ref.invalidate(healthRecordsProvider(pet.id)),
                       child: Text(l10n.retry),
@@ -358,6 +359,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
               Text(l10n.vaccinationsPartialFailure),
               Text(errorMessage(l10n, failed.first.error)),
               TextButton(
+                style: inlineButtonStyle,
                 onPressed: () {
                   for (final f in failed) {
                     ref.invalidate(vaccinationsProvider(f.id));
