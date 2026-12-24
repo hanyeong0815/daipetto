@@ -69,7 +69,7 @@ New codes follow `{DOMAIN}-{seq}`; `{DOMAIN}-999` is the domain default. Respons
 | AUTH-004 | 期限切れRefresh Token | 401 |
 | AUTH-005 | アクセス権限なし | 403 |
 | AUTH-006 | 非サポートToken | 401 |
-| AUTH-007 | ログイン・再発行・退会時のパスワード確認の回数超過（docs/09 §12-1） | 429 |
+| AUTH-007 | 会員登録・ログイン・再発行・退会時のパスワード確認の回数超過（docs/09 §12-1） | 429 |
 | USER-001 | 重複メール | 409 |
 | USER-002 | 入力バリデーション（定義のみ・未使用） | 400 |
 | USER-003 | 存在しないユーザー | 404 |

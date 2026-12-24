@@ -211,13 +211,13 @@ void main() {
     }
   });
 
-  test('規約の翻訳は、条の数と記入欄が日本語版と同じ', () {
+  test('規約の翻訳は、条の数と、条ごとの記入欄の数が日本語版と同じ', () {
     for (final (a, b) in [(jaTerms, koTerms), (jaPrivacy, koPrivacy)]) {
       expect(b.length, a.length);
-      List<String> blanks(List<(String, String)> sections) => [
+      List<int> blanks(List<(String, String)> sections) => [
         for (final (_, body) in sections)
-          for (final m in RegExp('［[^］]*］').allMatches(body)) m[0]!,
-      ]..sort();
+          RegExp('［[^］]*］').allMatches(body).length,
+      ];
       expect(blanks(b), blanks(a));
     }
   });

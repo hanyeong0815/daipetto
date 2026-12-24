@@ -130,11 +130,22 @@ void main() {
 
     await tester.enterText(field('パスワード確認'), 'password1');
     await tap(tester, submit);
-    expect(find.text('必須項目に同意してください。'), findsOneWidget);
+    const required = '必須項目を確認して、チェックを入れてください。';
+    expect(find.text(required), findsOneWidget);
     expect(adapter.requests, isEmpty);
 
-    await tap(tester, find.text('利用規約への同意（必須）'));
-    await tap(tester, find.text('プライバシーポリシーへの同意（必須）'));
+    // どれか1つでも外れていれば送信しない
+    final boxes = ['16歳以上です（必須）', '利用規約への同意（必須）', 'プライバシーポリシーを確認しました（必須）'];
+    for (final box in boxes) {
+      await tap(tester, find.text(box));
+    }
+    for (final box in boxes) {
+      await tap(tester, find.text(box));
+      await tap(tester, submit);
+      expect(find.text(required), findsOneWidget);
+      expect(adapter.requests, isEmpty);
+      await tap(tester, find.text(box));
+    }
     await tap(tester, submit);
     expect(find.text('既に登録済みのメールアドレスです。'), findsOneWidget);
 
@@ -159,7 +170,7 @@ void main() {
 
     for (final (link, heading) in [
       ('利用規約を読む', '第1条（適用）'),
-      ('プライバシーポリシーを読む', '1. 取得する情報'),
+      ('プライバシーポリシーを読む', '1. 利用目的と取得する情報'),
     ]) {
       await tap(tester, find.text(link));
       expect(find.text(heading), findsOneWidget);
@@ -308,7 +319,7 @@ void main() {
 
     for (final (link, heading) in [
       ('利用規約', '第1条（適用）'),
-      ('プライバシーポリシー', '1. 取得する情報'),
+      ('プライバシーポリシー', '1. 利用目的と取得する情報'),
     ]) {
       await tap(tester, find.text(link));
       expect(find.text(heading), findsOneWidget);

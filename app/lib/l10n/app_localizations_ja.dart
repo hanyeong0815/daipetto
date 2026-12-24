@@ -288,10 +288,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get toRegister => 'アカウントをお持ちでない方は会員登録';
 
   @override
-  String get agreeRequired => '必須項目に同意してください。';
+  String get agreeRequired => '必須項目を確認して、チェックを入れてください。';
 
   @override
   String get registered => '会員登録が完了しました。ログインしてください。';
+
+  @override
+  String get confirmAge => '16歳以上です（必須）';
 
   @override
   String get agreeTerms => '利用規約への同意（必須）';
@@ -300,7 +303,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get readTerms => '利用規約を読む';
 
   @override
-  String get agreePrivacy => 'プライバシーポリシーへの同意（必須）';
+  String get confirmPrivacy => 'プライバシーポリシーを確認しました（必須）';
 
   @override
   String get readPrivacy => 'プライバシーポリシーを読む';
@@ -348,7 +351,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get withdrawalKept =>
-      '・ペットの種類、品種、生年月日、性別、体重、不妊・去勢手術の有無\n・健康記録の日付と体重\n・ワクチン接種の記録';
+      '・ペットの種類、品種（入力した文字のまま）、生年月日、性別、体重、不妊・去勢手術の有無\n・健康記録の日付と体重\n・ワクチン接種の記録（ワクチン名は入力した文字のまま）\n・アカウントの登録日、退会日、利用状態、権限';
 
   @override
   String get withdrawalAdmin =>

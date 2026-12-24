@@ -288,10 +288,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get toRegister => '계정이 없으시면 회원가입';
 
   @override
-  String get agreeRequired => '필수 항목에 동의해 주세요.';
+  String get agreeRequired => '필수 항목을 확인하고 체크해 주세요.';
 
   @override
   String get registered => '회원가입이 완료되었습니다. 로그인해 주세요.';
+
+  @override
+  String get confirmAge => '만 16세 이상입니다(필수)';
 
   @override
   String get agreeTerms => '이용약관 동의(필수)';
@@ -300,7 +303,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get readTerms => '이용약관 읽기';
 
   @override
-  String get agreePrivacy => '개인정보 처리방침 동의(필수)';
+  String get confirmPrivacy => '개인정보 처리방침을 확인했습니다(필수)';
 
   @override
   String get readPrivacy => '개인정보 처리방침 읽기';
@@ -348,7 +351,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get withdrawalKept =>
-      '· 반려동물의 종류, 품종, 생년월일, 성별, 체중, 중성화 수술 여부\n· 건강 기록의 날짜와 체중\n· 백신 접종 기록';
+      '· 반려동물의 종류, 품종(입력한 그대로), 생년월일, 성별, 체중, 중성화 수술 여부\n· 건강 기록의 날짜와 체중\n· 백신 접종 기록(백신 이름은 입력한 그대로)\n· 계정의 가입일, 탈퇴일, 이용 상태, 권한';
 
   @override
   String get withdrawalAdmin =>

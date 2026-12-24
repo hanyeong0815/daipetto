@@ -653,7 +653,7 @@ abstract class AppLocalizations {
   /// No description provided for @agreeRequired.
   ///
   /// In ja, this message translates to:
-  /// **'必須項目に同意してください。'**
+  /// **'必須項目を確認して、チェックを入れてください。'**
   String get agreeRequired;
 
   /// No description provided for @registered.
@@ -661,6 +661,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'会員登録が完了しました。ログインしてください。'**
   String get registered;
+
+  /// No description provided for @confirmAge.
+  ///
+  /// In ja, this message translates to:
+  /// **'16歳以上です（必須）'**
+  String get confirmAge;
 
   /// No description provided for @agreeTerms.
   ///
@@ -674,11 +680,11 @@ abstract class AppLocalizations {
   /// **'利用規約を読む'**
   String get readTerms;
 
-  /// No description provided for @agreePrivacy.
+  /// No description provided for @confirmPrivacy.
   ///
   /// In ja, this message translates to:
-  /// **'プライバシーポリシーへの同意（必須）'**
-  String get agreePrivacy;
+  /// **'プライバシーポリシーを確認しました（必須）'**
+  String get confirmPrivacy;
 
   /// No description provided for @readPrivacy.
   ///
@@ -767,7 +773,7 @@ abstract class AppLocalizations {
   /// No description provided for @withdrawalKept.
   ///
   /// In ja, this message translates to:
-  /// **'・ペットの種類、品種、生年月日、性別、体重、不妊・去勢手術の有無\n・健康記録の日付と体重\n・ワクチン接種の記録'**
+  /// **'・ペットの種類、品種（入力した文字のまま）、生年月日、性別、体重、不妊・去勢手術の有無\n・健康記録の日付と体重\n・ワクチン接種の記録（ワクチン名は入力した文字のまま）\n・アカウントの登録日、退会日、利用状態、権限'**
   String get withdrawalKept;
 
   /// No description provided for @withdrawalAdmin.

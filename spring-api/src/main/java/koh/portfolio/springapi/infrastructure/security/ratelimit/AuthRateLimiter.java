@@ -4,6 +4,7 @@ import koh.portfolio.springapi.common.exception.Preconditions;
 import koh.portfolio.springapi.domain.auth.exception.AuthErrorCode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -11,7 +12,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-// ログインとToken再発行の回数制限（docs/09 §12-1）。携帯回線では多数の利用者が同じIPを共有するため、
+// 会員登録・ログイン・Token再発行の回数制限（docs/09 §12-1）。携帯回線では多数の利用者が同じIPを共有するため、
 // 厳しい制限は「IP + メールアドレス」に、IP全体には緩い制限をかける。メールアドレスだけで数えると、
 // 他人が本人のログインを止められるので行わない
 // ponytail: プロセス内の1分固定枠。枠の境目では最大2倍まで通る。複数台構成にするときは Redis 等へ移す
@@ -42,6 +43,12 @@ public class AuthRateLimiter {
         check("login " + client(ip) + " " + email.toLowerCase(Locale.ROOT), perAccount);
     }
 
+    // 登録ごとに違うメールアドレスを使えるため、IPだけで数える
+    public void checkRegister(String ip) {
+        checkIp(ip);
+        check("register " + client(ip), perAccount);
+    }
+
     public void checkRefresh(String ip) {
         checkIp(ip);
     }
@@ -56,12 +63,18 @@ public class AuthRateLimiter {
     }
 
     private synchronized void check(String key, int limit) {
+        clearExpired();
+        Preconditions.validate(counts.merge(key, 1, Integer::sum) <= limit, AuthErrorCode.TOO_MANY_REQUESTS);
+    }
+
+    // 次の要求が無くても、IPとメールアドレスをメモリに残さない（プライバシーポリシーの「2分以内」）
+    @Scheduled(fixedRate = 60_000)
+    synchronized void clearExpired() {
         long minute = clock.millis() / 60_000;
         if (minute != currentMinute) {
             currentMinute = minute;
             counts.clear();
         }
-        Preconditions.validate(counts.merge(key, 1, Integer::sum) <= limit, AuthErrorCode.TOO_MANY_REQUESTS);
     }
 
     // IPv6 は1契約に /64 が割り当てられるため、先頭64ビットで数える（Tomcat は省略なしの8区切りで返す）

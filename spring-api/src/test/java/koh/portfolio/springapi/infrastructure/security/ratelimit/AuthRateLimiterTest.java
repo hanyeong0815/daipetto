@@ -5,8 +5,11 @@ import koh.portfolio.springapi.domain.auth.exception.AuthException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -84,6 +87,51 @@ class AuthRateLimiterTest {
     private static void assertLimited(org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
         AuthException exception = catchThrowableOfType(AuthException.class, call);
         assertThat(exception.getErrorCode()).isEqualTo(AuthErrorCode.TOO_MANY_REQUESTS);
+    }
+
+    @Test
+    @DisplayName("会員登録はIPごと（IPv6は/64ごと）に数え、ログインの回数とは分ける")
+    void register_is_limited_per_ip() {
+        limiter.checkRegister("10.0.0.1");
+        limiter.checkRegister("10.0.0.1");
+
+        assertLimited(() -> limiter.checkRegister("10.0.0.1"));
+        assertAllowed(() -> limiter.checkLogin("10.0.0.1", "a@example.com"));
+        assertAllowed(() -> limiter.checkRegister("10.0.0.2"));
+
+        limiter.checkRegister("2001:db8:0:1:0:0:0:1");
+        limiter.checkRegister("2001:db8:0:1:0:0:0:2");
+        assertLimited(() -> limiter.checkRegister("2001:db8:0:1:0:0:0:3"));
+    }
+
+    @Test
+    @DisplayName("会員登録もIP全体の上限に含める")
+    void register_counts_toward_ip_total() {
+        limiter.checkRegister("10.0.0.1");
+        for (int i = 0; i < 3; i++) {
+            limiter.checkRefresh("10.0.0.1");
+        }
+
+        assertLimited(() -> limiter.checkRefresh("10.0.0.1"));
+        assertLimited(() -> limiter.checkRegister("10.0.0.1"));
+    }
+
+    @Test
+    @DisplayName("次の要求が無くても、1分の区切りを過ぎるとIPとメールアドレスを消す")
+    void expired_counts_are_cleared_without_a_request() throws NoSuchMethodException {
+        Scheduled scheduled = AuthRateLimiter.class.getDeclaredMethod("clearExpired").getAnnotation(Scheduled.class);
+        assertThat(scheduled).isNotNull();
+        assertThat(scheduled.fixedRate()).isEqualTo(60_000);
+
+        Map<?, ?> counts = (Map<?, ?>) ReflectionTestUtils.getField(limiter, "counts");
+        limiter.checkLogin("10.0.0.1", "a@example.com");
+        limiter.clearExpired();
+        assertThat(counts).isNotEmpty();
+
+        when(clock.millis()).thenReturn(60_000L);
+        limiter.clearExpired();
+
+        assertThat(counts).isEmpty();
     }
 
     @Test

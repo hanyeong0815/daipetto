@@ -46,7 +46,7 @@ flutter build ios --debug --no-codesign      # 署名なしのビルド確認
 - 使うときは `context.l10n.xxx`。画面の状態には文言ではなく元の値（エラーなど）を持ち、表示の時点で文言にする
 - `flutter gen-l10n`（`flutter pub get` でも実行される）が `lib/l10n/*.dart` を作る。生成したファイルもコミットする
 - サーバーに code や入力チェックの文言を追加したら `lib/core/api/server_error_text.dart` も更新する
-- 利用規約とプライバシーポリシーは `lib/features/auth/legal_text_ja.dart`（正）と `legal_text_ko.dart`（参考訳）
+- 利用規約とプライバシーポリシーは `lib/features/auth/legal_text_ja.dart` と `legal_text_ko.dart`。どちらも正式な文書なので、必ず両方を同じ内容に変更する
 
 ## 構成
 

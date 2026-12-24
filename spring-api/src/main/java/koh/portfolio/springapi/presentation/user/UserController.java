@@ -1,5 +1,6 @@
 package koh.portfolio.springapi.presentation.user;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import koh.portfolio.springapi.application.auth.usecase.GetMyProfileUseCase;
 import koh.portfolio.springapi.application.user.dto.GetMyProfileDto.MyProfileResponse;
@@ -32,8 +33,11 @@ public class UserController {
 
     @PostMapping()
     public ResponseEntity<ApiResponse<RegisterUserResponse>> register(
-            @Valid @RequestBody RegisterUserRequest request
-            ) {
+            @Valid @RequestBody RegisterUserRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        authRateLimiter.checkRegister(httpRequest.getRemoteAddr());
+
         RegisterUserResponse response = registerUserUseCase.execute(request);
 
         return ResponseEntity
