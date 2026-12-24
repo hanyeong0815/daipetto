@@ -11,6 +11,10 @@ public interface RefreshTokenRepository {
     // 失効できた件数を返す。Refresh Token rotation の単一消費を保証するために呼び出し側で1件を要求する
     int revokeByToken(String token);
 
+    // tokenIdの代わりに発行され、まだ使われていない（失効していない）Tokenの有無と、その失効
+    boolean existsUnusedReplacement(Long tokenId);
+    int revokeUnusedReplacement(Long tokenId);
+
     // 退会したユーザーのTokenは残さず削除する
     void deleteAllByUserId(Long userId);
 }

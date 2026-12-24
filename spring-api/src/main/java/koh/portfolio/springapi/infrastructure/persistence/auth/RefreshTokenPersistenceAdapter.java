@@ -25,7 +25,8 @@ public class RefreshTokenPersistenceAdapter implements RefreshTokenRepository {
                 hash(refreshToken.getToken()),
                 refreshToken.getExpiresAt(),
                 refreshToken.isRevoked(),
-                refreshToken.getCreatedAt()
+                refreshToken.getCreatedAt(),
+                refreshToken.getReplacedTokenId()
         )));
 
         return refreshTokenMapper.toDomain(savedEntity);
@@ -45,6 +46,16 @@ public class RefreshTokenPersistenceAdapter implements RefreshTokenRepository {
     @Override
     public int revokeByToken(String token) {
         return refreshTokenJpaRepository.revokeByToken(hash(token));
+    }
+
+    @Override
+    public boolean existsUnusedReplacement(Long tokenId) {
+        return refreshTokenJpaRepository.existsByReplacedTokenIdAndRevokedFalse(tokenId);
+    }
+
+    @Override
+    public int revokeUnusedReplacement(Long tokenId) {
+        return refreshTokenJpaRepository.revokeByReplacedTokenId(tokenId);
     }
 
     // DBの内容が漏れても使えないよう、SHA-256（hex）だけを保存する（docs/09 §3-3）。

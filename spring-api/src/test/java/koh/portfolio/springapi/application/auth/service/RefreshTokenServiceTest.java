@@ -62,7 +62,8 @@ class RefreshTokenServiceTest {
                 currentRefreshTokenValue,
                 currentExpiresAt,
                 false,
-                now.minusDays(1)
+                now.minusDays(1),
+                null
         );
 
         User user = new User(
@@ -80,7 +81,8 @@ class RefreshTokenServiceTest {
         RefreshToken savedRefreshToken = RefreshToken.issue(
                 userId,
                 newRefreshTokenValue,
-                newExpiresAt
+                newExpiresAt,
+                null
         );
 
         when(refreshTokenRepository.findByToken(currentRefreshTokenValue))
@@ -162,7 +164,8 @@ class RefreshTokenServiceTest {
                 requestRefreshToken,
                 now.plusDays(7),
                 true,
-                now.minusDays(1)
+                now.minusDays(1),
+                null
         );
 
         when(refreshTokenRepository.findByToken(requestRefreshToken))
@@ -198,7 +201,8 @@ class RefreshTokenServiceTest {
                 requestRefreshToken,
                 now.minusMinutes(1),
                 false,
-                now.minusDays(1)
+                now.minusDays(1),
+                null
         );
 
         when(refreshTokenRepository.findByToken(requestRefreshToken))
@@ -235,7 +239,8 @@ class RefreshTokenServiceTest {
                 requestRefreshToken,
                 now.plusDays(7),
                 false,
-                now.minusDays(1)
+                now.minusDays(1),
+                null
         );
 
         User user = new User(
@@ -289,7 +294,8 @@ class RefreshTokenServiceTest {
                 requestRefreshToken,
                 now.plusDays(7),
                 false,
-                now.minusDays(1)
+                now.minusDays(1),
+                null
         );
 
         User suspendedUser = new User(
@@ -343,7 +349,8 @@ class RefreshTokenServiceTest {
                 requestRefreshToken,
                 now.plusDays(7),
                 false,
-                now.minusDays(1)
+                now.minusDays(1),
+                null
         );
 
         when(refreshTokenRepository.findByToken(requestRefreshToken))
@@ -369,5 +376,29 @@ class RefreshTokenServiceTest {
         verify(refreshTokenRepository, never()).revokeByToken(anyString());
         verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
         verify(jwtProvider, never()).createRefreshToken(anyLong());
+    }
+
+    @Test
+    @DisplayName("失効済みでも後続Tokenが未使用なら、後続を失効させて発行し直す（応答が届かなかった場合の再送）")
+    void refresh_token_resend_when_replacement_unused() {
+        LocalDateTime now = LocalDateTime.now();
+        when(refreshTokenRepository.findByToken("previous")).thenReturn(Optional.of(
+                new RefreshToken(7L, 1L, "previous", now.plusDays(7), true, now.minusDays(1), null)));
+        when(refreshTokenRepository.existsUnusedReplacement(7L)).thenReturn(true);
+        when(jwtProvider.getUserId("previous")).thenReturn(1L);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(new User(
+                1L, "test@example.com", "$2a$encoded-password", "hanyeong", Role.ROLE_USER,
+                UserStatus.ACTIVE, now.minusDays(10), now.minusDays(1), null)));
+        when(refreshTokenRepository.revokeByToken("previous")).thenReturn(0);
+        when(refreshTokenRepository.revokeUnusedReplacement(7L)).thenReturn(1);
+        when(jwtProvider.createRefreshToken(1L)).thenReturn("resent");
+
+        assertThat(refreshTokenService.execute(new RefreshTokenRequest("previous")).refreshToken())
+                .isEqualTo("resent");
+
+        InOrder inOrder = inOrder(userRepository, refreshTokenRepository);
+        inOrder.verify(userRepository).lockForSessionUpdate(1L);
+        inOrder.verify(refreshTokenRepository).revokeUnusedReplacement(7L);
+        inOrder.verify(refreshTokenRepository).save(argThat(t -> t.getReplacedTokenId().equals(7L)));
     }
 }

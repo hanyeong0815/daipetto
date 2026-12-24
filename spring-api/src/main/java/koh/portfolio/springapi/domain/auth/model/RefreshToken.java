@@ -14,15 +14,18 @@ public class RefreshToken {
     private LocalDateTime expiresAt;
     private boolean revoked;
     private LocalDateTime createdAt;
+    // 再発行のとき、代わりに失効させたTokenのid。ログインでは null
+    private Long replacedTokenId;
 
-    public static RefreshToken issue(Long userId, String token, LocalDateTime expiresAt) {
+    public static RefreshToken issue(Long userId, String token, LocalDateTime expiresAt, Long replacedTokenId) {
         return new RefreshToken(
                 null,
                 userId,
                 token,
                 expiresAt,
                 false,
-                LocalDateTime.now()
+                LocalDateTime.now(),
+                replacedTokenId
         );
     }
 

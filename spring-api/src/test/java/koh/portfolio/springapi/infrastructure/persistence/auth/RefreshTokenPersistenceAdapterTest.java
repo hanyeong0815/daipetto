@@ -87,7 +87,8 @@ class RefreshTokenPersistenceAdapterTest {
         RefreshToken refreshToken = RefreshToken.issue(
                 1L,
                 "refresh-token",
-                expiresAt
+                expiresAt,
+                null
         );
 
         // when
@@ -164,5 +165,21 @@ class RefreshTokenPersistenceAdapterTest {
         // then
         assertThat(firstCall).isEqualTo(1);
         assertThat(secondCall).isZero();
+    }
+
+    @Test
+    @DisplayName("代わりに発行したTokenは、使われる（失効する）までだけ再送の対象になる")
+    void unused_replacement() {
+        LocalDateTime expiresAt = LocalDateTime.now().plusDays(14);
+        Long previousId = refreshTokenRepository.save(RefreshToken.issue(1L, "previous", expiresAt, null)).getId();
+        assertThat(refreshTokenRepository.existsUnusedReplacement(previousId)).isFalse();
+
+        refreshTokenRepository.save(RefreshToken.issue(1L, "next", expiresAt, previousId));
+        assertThat(refreshTokenRepository.existsUnusedReplacement(previousId)).isTrue();
+
+        assertThat(refreshTokenRepository.revokeUnusedReplacement(previousId)).isEqualTo(1);
+        assertThat(refreshTokenRepository.findByToken("next")).get().extracting(RefreshToken::isRevoked).isEqualTo(true);
+        assertThat(refreshTokenRepository.existsUnusedReplacement(previousId)).isFalse();
+        assertThat(refreshTokenRepository.revokeUnusedReplacement(previousId)).isZero();
     }
 }

@@ -10,6 +10,8 @@ public interface RefreshTokenJpaRepository extends JpaRepository<RefreshTokenEnt
     // select area
     Optional<RefreshTokenEntity> findByToken(String token);
 
+    boolean existsByReplacedTokenIdAndRevokedFalse(Long replacedTokenId);
+
     // update area
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(
@@ -22,6 +24,12 @@ public interface RefreshTokenJpaRepository extends JpaRepository<RefreshTokenEnt
             "update RefreshTokenEntity set revoked = true where token = ?1 and revoked = false"
     )
     int revokeByToken(String token);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(
+            "update RefreshTokenEntity set revoked = true where replacedTokenId = ?1 and revoked = false"
+    )
+    int revokeByReplacedTokenId(Long replacedTokenId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from RefreshTokenEntity where userId = ?1")

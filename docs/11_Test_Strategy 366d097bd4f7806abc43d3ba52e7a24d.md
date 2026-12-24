@@ -127,9 +127,9 @@ flowchart TB
 | AUTH-T003 | 存在しないユーザー | AUTH-001返却 |
 | AUTH-T004 | 停止ユーザー（正しいパスワード） | AUTH-002返却（パスワード不一致はAUTH-001） |
 | AUTH-T005 | Refresh Token再発行 | 新Access Token発行 |
-| AUTH-T006 | 失効Refresh Token利用 | AUTH-003返却 |
+| AUTH-T006 | 失効Refresh Token利用（ログアウト後、または後続Tokenの使用後） | AUTH-003返却 |
 | AUTH-T007 | ログアウト | Refresh Token revoked=true |
-| AUTH-T008 | 同時リフレッシュ（既に消費済みToken） | 失効0件 → AUTH-003返却 |
+| AUTH-T008 | 同じTokenで同時に再発行 | 直列化され、有効なRefresh Tokenは最後の1本のみ |
 | AUTH-T009 | Refresh TokenをAuthorization Bearerに使用 | 認証情報を設定せず例外も発生しない（401 AUTH-001） |
 | AUTH-T010 | 同一ユーザー・同一秒のRefresh Token連続発行 | Token文字列が重複しない（`jti`） |
 | AUTH-T011 | 再発行の最中にログアウト | ログアウト後に有効なRefresh Tokenが残らない |
@@ -140,6 +140,7 @@ flowchart TB
 | AUTH-T016 | ログイン・再発行の回数超過 | 429 AUTH-007。次の1分で解ける。アプリはTokenを破棄しない |
 | AUTH-T017 | Refresh Tokenの保存形式 | DBにはSHA-256だけを保存する。`V17`より前に発行したTokenも使える |
 | AUTH-T018 | 同じIPから1分に6回目の会員登録 | 429 AUTH-007 で登録しない。別のIPは登録できる |
+| AUTH-T019 | 再発行の応答が届かず、直前のTokenで再送 | 再発行できる。届かなかったTokenは失効し、有効なTokenは1本のみ。2回続けて届かなくても同じ |
 
 ---
 

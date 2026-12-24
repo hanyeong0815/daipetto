@@ -28,4 +28,5 @@ public class RefreshTokenEntity {
     private LocalDateTime expiresAt;
     private boolean revoked;
     private LocalDateTime createdAt;
+    private Long replacedTokenId;
 }
