@@ -1,3 +1,4 @@
+import 'package:daipetto/core/widgets/figure.dart';
 import 'package:daipetto/features/analysis/analysis_api.dart';
 import 'package:daipetto/features/analysis/analysis_screen.dart';
 import 'package:daipetto/features/analysis/weight_chart.dart';
@@ -131,16 +132,23 @@ void main() {
     await pump(tester, server());
 
     expect(find.textContaining('医学的な診断ではありません'), findsOneWidget);
-    expect(find.text('最新 4.5 kg'), findsOneWidget);
-    expect(find.text('最初の記録からの変化 +0.2 kg'), findsOneWidget);
+    expect(find.text('最新'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(Figure),
+        matching: find.text('4.5\u00A0kg'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('最初の記録からの変化 +0.2\u00A0kg'), findsOneWidget);
     expect(find.text('変化率 +4.7%'), findsOneWidget);
     expect(
-      find.bySemanticsLabel(RegExp('体重の推移グラフ。2件.*最新は4.5 kg')),
+      find.bySemanticsLabel(RegExp('体重の推移グラフ。2件.*最新は4.5\u00A0kg')),
       findsOneWidget,
     );
     expect(find.text('評価：注意'), findsOneWidget);
     expect(find.textContaining('評価していません'), findsOneWidget);
-    expect(find.text('減点 30点'), findsOneWidget);
+    expect(find.text('−30点'), findsOneWidget);
     expect(find.text('推奨（前回の接種の1年後） 2026-12-20'), findsOneWidget);
     expect(find.text('予定（登録済み） 2026-12-30'), findsOneWidget);
     expect(find.text('期限超過：3日超過'), findsOneWidget);
@@ -148,7 +156,7 @@ void main() {
     await tester.ensureVisible(find.text('記録の一覧（2件）'));
     await tester.tap(find.text('記録の一覧（2件）'));
     await tester.pumpAndSettle();
-    expect(find.text('2026-05-01　4.3 kg'), findsOneWidget);
+    expect(find.text('2026-05-01　4.3\u00A0kg'), findsOneWidget);
     semantics.dispose();
   });
 
@@ -157,7 +165,14 @@ void main() {
     await pump(tester, server(scoreFails: () => failing));
 
     expect(find.text('分析サービスに接続できません。'), findsOneWidget);
-    expect(find.text('最新 4.5 kg'), findsOneWidget);
+    expect(find.text('最新'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(Figure),
+        matching: find.text('4.5\u00A0kg'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('狂犬病'), findsOneWidget);
 
     failing = false;

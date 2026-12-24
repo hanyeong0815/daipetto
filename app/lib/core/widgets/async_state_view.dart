@@ -5,7 +5,9 @@ import '../api/api_exception.dart';
 import '../theme/app_theme.dart';
 import '../l10n.dart';
 
-/// 読み込み中・エラー（再試行つき）・空・データを切り替え、引っ張って更新できるようにする。
+/// 読み込み中・エラー（再試行つき）・空・データを切り替える。
+/// 引っ張る更新は [pullToRefresh] の画面だけに付ける。自分の操作でしか変わらないデータは、
+/// 保存のたびに取り直すので要らない。
 /// 再取得に失敗した場合は、データを残して上部に再試行つきの帯を出す（403・404 はデータを消す）。
 /// [builder] はスクロール可能な Widget（`AlwaysScrollableScrollPhysics` の ListView など）を返す。
 ///
@@ -24,12 +26,18 @@ class AsyncStateView<T> extends StatefulWidget {
     required this.value,
     required this.onRefresh,
     required this.builder,
+    this.pullToRefresh = false,
     this.isEmpty,
     this.emptyMessage,
   });
 
   final AsyncValue<T> value;
+
+  /// 再試行と、引っ張る更新で呼ぶ。
   final Future<Object?> Function() onRefresh;
+
+  /// 利用者の操作以外でも内容が変わる画面で true にする。
+  final bool pullToRefresh;
   final Widget Function(T data) builder;
   final bool Function(T data)? isEmpty;
 
@@ -83,8 +91,9 @@ class _AsyncStateViewState<T> extends State<AsyncStateView<T>> {
     );
   }
 
-  Widget _refreshable(Widget child) =>
-      RefreshIndicator(onRefresh: _refresh, child: child);
+  Widget _refreshable(Widget child) => widget.pullToRefresh
+      ? RefreshIndicator(onRefresh: _refresh, child: child)
+      : child;
 
   Future<void> _refresh() async {
     try {

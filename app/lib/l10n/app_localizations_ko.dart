@@ -321,6 +321,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get privacy => '개인정보 처리방침';
 
   @override
+  String get licenses => '라이선스';
+
+  @override
   String get account => '계정';
 
   @override
@@ -511,9 +514,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get addHealthRecord => '건강 기록 추가하기';
 
   @override
-  String latestWeight(Object weight) {
-    return '최근 $weight';
-  }
+  String get latestLabel => '최근';
 
   @override
   String weightChange(Object change) {
@@ -607,7 +608,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String penalty(Object points) {
-    return '감점 $points점';
+    return '−$points점';
   }
 
   @override
@@ -758,9 +759,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get registerPet => '반려동물 등록하기';
 
   @override
-  String get healthSummaryHeading => '건강 기록';
-
-  @override
   String get myPets => '내 반려동물';
 
   @override
@@ -783,11 +781,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noVaccinations => '백신 접종 예정이 없습니다.';
 
   @override
-  String showMorePets(Object count) {
-    return '나머지 $count마리의 기록 보기';
-  }
-
-  @override
   String healthLoadFailed(Object error) {
     return '건강 기록을 불러오지 못했습니다. $error';
   }
@@ -808,11 +801,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get noWeightRecord => '아직 체중 기록이 없습니다.';
-
-  @override
-  String weightOn(Object weight, Object date) {
-    return '체중 $weight($date)';
-  }
 
   @override
   String symptomOn(Object symptom, Object date) {
@@ -893,7 +881,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get gender => '성별';
 
   @override
-  String get weight => '체중';
+  String get weight => '등록 당시 체중';
 
   @override
   String get neutering => '중성화 수술';
@@ -918,11 +906,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get noUpcoming => '예정이 없습니다.';
-
-  @override
-  String upcomingLine(Object vaccine, Object date, Object due) {
-    return '$vaccine: $date($due)';
-  }
 
   @override
   String get unsupportedValue =>
@@ -1090,7 +1073,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get scheduleRegistered => '접종 예정을 등록했습니다.';
 
   @override
-  String get vaccineName => '백신 이름';
+  String get vaccineName => '백신 이름(필수)';
 
   @override
   String get vaccineNameHint => '예: 종합 백신, 광견병';
@@ -1103,4 +1086,23 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get scheduleDate => '접종 예정일';
+
+  @override
+  String itemActions(Object name) {
+    return '$name 작업';
+  }
+
+  @override
+  String recordActions(Object date) {
+    return '$date 기록 작업';
+  }
+
+  @override
+  String get edit => '편집';
+
+  @override
+  String get scoringRules => '점수 계산 방법';
+
+  @override
+  String get signUpTitle => '회원가입';
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/session/session.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_card.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../auth/auth_form.dart';
 import '../auth/validators.dart';
@@ -89,13 +90,37 @@ class _WithdrawalScreenState extends ConsumerState<WithdrawalScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    heading(l10n.withdrawalErasedHeading),
-                    Text(l10n.withdrawalErased),
-                    const SizedBox(height: Spacing.lg),
-                    heading(l10n.withdrawalKeptHeading),
-                    Text(l10n.withdrawalKept),
-                    const SizedBox(height: Spacing.lg),
-                    Text(l10n.withdrawalIrreversible),
+                    for (final (title, body) in [
+                      (l10n.withdrawalErasedHeading, l10n.withdrawalErased),
+                      (l10n.withdrawalKeptHeading, l10n.withdrawalKept),
+                    ])
+                      AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            heading(title),
+                            // 箇条書きは、折り返した行を記号の後ろにそろえる
+                            for (final line in body.split('\n'))
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(line.substring(0, 1)),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(line.substring(1).trim()),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: Spacing.sm),
+                    Text(
+                      l10n.withdrawalIrreversible,
+                      style: theme.titleMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
                     const SizedBox(height: Spacing.lg),
                     if (isAdmin)
                       Text(l10n.withdrawalAdmin)

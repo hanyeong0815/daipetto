@@ -16,7 +16,9 @@ The main session plans, writes the task spec, decides on findings and integrates
 | Work | Agent | Model |
 |---|---|---|
 | Implementation | `spring-api-dev`, `app-dev`, `analysis-api-dev` | sonnet |
+| Screen design (theme, layout, shared widgets) | `designer` | sonnet |
 | Review: requirements, correctness, security, concurrency | `reviewer` | opus |
+| Review of screen design, from screenshots | `design-reviewer` | opus |
 | Takes over after a change fails review twice | `senior-dev` | opus |
 | Test items | `test-designer` | sonnet |
 | Very simple test items (2–3 agents) | `test-runner-simple` | haiku |

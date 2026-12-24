@@ -193,6 +193,14 @@ void useLocale(WidgetTester tester, Locale locale, [Locale? second]) {
   tester.platformDispatcher.localesTestValue = [locale, ?second];
 }
 
+/// 文字の拡大が、2桁の日付が欠けない範囲に抑えられていることを確かめて閉じる。
+Future<void> closeDatePicker(WidgetTester tester) async {
+  final dialog = tester.element(find.byType(DatePickerDialog));
+  expect(MediaQuery.textScalerOf(dialog).scale(10), 13);
+  Navigator.of(dialog).pop();
+  await tester.pumpAndSettle();
+}
+
 void main() {
   test('両方の ARB は同じキーと差し込み項目を持つ', () {
     final a = arb('ja'), b = arb('ko');
@@ -378,7 +386,7 @@ void main() {
       ('/pets', ko.navPets),
       ('/notifications', ko.reminderMessage('모모', '광견병', '2026-05-27')),
       ('/settings', ko.settings),
-      ('/settings/withdrawal', ko.withdrawalErased),
+      ('/settings/withdrawal', ko.withdrawalErasedHeading),
       ('/terms', koLegalNotice),
       ('/privacy', koLegalNotice),
       ('/admin/users', ko.userManagement),
@@ -401,8 +409,7 @@ void main() {
     await tap(tester, find.text(ko.birthDate));
     expect(find.byType(DatePickerDialog), findsOneWidget);
     await check(tester, '日付選択');
-    Navigator.of(tester.element(find.byType(DatePickerDialog))).pop();
-    await tester.pumpAndSettle();
+    await closeDatePicker(tester);
 
     router.go('/admin/users');
     await tester.pumpAndSettle();
@@ -417,6 +424,8 @@ void main() {
     router.go('/pets/1/health');
     await tester.pumpAndSettle();
     await tap(tester, find.text(ko.addRecord));
+    await tap(tester, find.byIcon(Icons.calendar_today));
+    await closeDatePicker(tester);
     await tap(tester, find.widgetWithText(FilledButton, ko.save));
     await check(tester, '健康記録の入力');
   });

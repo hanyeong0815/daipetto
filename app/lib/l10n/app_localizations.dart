@@ -683,7 +683,7 @@ abstract class AppLocalizations {
   /// No description provided for @confirmPrivacy.
   ///
   /// In ja, this message translates to:
-  /// **'プライバシーポリシーを確認しました（必須）'**
+  /// **'プライバシーポリシーを確認しました（⁠必⁠須⁠）'**
   String get confirmPrivacy;
 
   /// No description provided for @readPrivacy.
@@ -715,6 +715,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'プライバシーポリシー'**
   String get privacy;
+
+  /// No description provided for @licenses.
+  ///
+  /// In ja, this message translates to:
+  /// **'ライセンス'**
+  String get licenses;
 
   /// No description provided for @account.
   ///
@@ -1046,11 +1052,11 @@ abstract class AppLocalizations {
   /// **'健康記録を追加する'**
   String get addHealthRecord;
 
-  /// No description provided for @latestWeight.
+  /// No description provided for @latestLabel.
   ///
   /// In ja, this message translates to:
-  /// **'最新 {weight}'**
-  String latestWeight(Object weight);
+  /// **'最新'**
+  String get latestLabel;
 
   /// No description provided for @weightChange.
   ///
@@ -1199,7 +1205,7 @@ abstract class AppLocalizations {
   /// No description provided for @penalty.
   ///
   /// In ja, this message translates to:
-  /// **'減点 {points}点'**
+  /// **'−{points}点'**
   String penalty(Object points);
 
   /// No description provided for @noVaccinationHistory.
@@ -1432,12 +1438,6 @@ abstract class AppLocalizations {
   /// **'ペットを登録する'**
   String get registerPet;
 
-  /// No description provided for @healthSummaryHeading.
-  ///
-  /// In ja, this message translates to:
-  /// **'健康の記録'**
-  String get healthSummaryHeading;
-
   /// No description provided for @myPets.
   ///
   /// In ja, this message translates to:
@@ -1474,12 +1474,6 @@ abstract class AppLocalizations {
   /// **'ワクチン接種予定はありません。'**
   String get noVaccinations;
 
-  /// No description provided for @showMorePets.
-  ///
-  /// In ja, this message translates to:
-  /// **'残り{count}匹の記録を表示'**
-  String showMorePets(Object count);
-
   /// No description provided for @healthLoadFailed.
   ///
   /// In ja, this message translates to:
@@ -1515,12 +1509,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'体重の記録はまだありません。'**
   String get noWeightRecord;
-
-  /// No description provided for @weightOn.
-  ///
-  /// In ja, this message translates to:
-  /// **'体重 {weight}（{date}）'**
-  String weightOn(Object weight, Object date);
 
   /// No description provided for @symptomOn.
   ///
@@ -1663,7 +1651,7 @@ abstract class AppLocalizations {
   /// No description provided for @weight.
   ///
   /// In ja, this message translates to:
-  /// **'体重'**
+  /// **'登録時の体重'**
   String get weight;
 
   /// No description provided for @neutering.
@@ -1713,12 +1701,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'予定はありません。'**
   String get noUpcoming;
-
-  /// No description provided for @upcomingLine.
-  ///
-  /// In ja, this message translates to:
-  /// **'{vaccine}: {date}（{due}）'**
-  String upcomingLine(Object vaccine, Object date, Object due);
 
   /// No description provided for @unsupportedValue.
   ///
@@ -2011,7 +1993,7 @@ abstract class AppLocalizations {
   /// No description provided for @vaccineName.
   ///
   /// In ja, this message translates to:
-  /// **'ワクチン名'**
+  /// **'ワクチン名（必須）'**
   String get vaccineName;
 
   /// No description provided for @vaccineNameHint.
@@ -2037,6 +2019,36 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'接種予定日'**
   String get scheduleDate;
+
+  /// No description provided for @itemActions.
+  ///
+  /// In ja, this message translates to:
+  /// **'{name}の操作'**
+  String itemActions(Object name);
+
+  /// No description provided for @recordActions.
+  ///
+  /// In ja, this message translates to:
+  /// **'{date}の記録の操作'**
+  String recordActions(Object date);
+
+  /// No description provided for @edit.
+  ///
+  /// In ja, this message translates to:
+  /// **'編集'**
+  String get edit;
+
+  /// No description provided for @scoringRules.
+  ///
+  /// In ja, this message translates to:
+  /// **'点数の決まり方'**
+  String get scoringRules;
+
+  /// No description provided for @signUpTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'会員登録'**
+  String get signUpTitle;
 }
 
 class _AppLocalizationsDelegate

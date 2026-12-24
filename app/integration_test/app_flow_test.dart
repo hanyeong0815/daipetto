@@ -12,6 +12,7 @@
 // 端末の日付は日本時間の前日（タイムゾーン Etc/GMT+12、日本時間 21 時まで）。
 import 'package:daipetto/core/date/due_label.dart';
 import 'package:daipetto/core/widgets/app_card.dart';
+import 'package:daipetto/core/widgets/figure.dart';
 import 'package:daipetto/features/analysis/weight_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -80,7 +81,7 @@ void main() {
       await app.enter('ニックネーム', nickname);
       await app.text('16歳以上です（必須）');
       await app.text('利用規約への同意（必須）');
-      await app.text('プライバシーポリシーを確認しました（必須）');
+      await app.text('プライバシーポリシーを確認しました（\u2060必\u2060須\u2060）');
       await app.text('会員登録を完了する');
     }
 
@@ -178,12 +179,12 @@ void main() {
     expect(find.text('こんにちは、uA-$suffixさん！'), findsOneWidget, reason: 'E-16');
     expect(find.text('未読の通知 6件'), findsOneWidget, reason: 'E-16');
     for (final name in ['P1', 'P2', 'P3']) {
-      expect(find.text(name), findsNWidgets(2), reason: 'E-16 3 pets');
+      expect(find.text(name), findsOneWidget, reason: 'E-16 3 pets');
     }
     app.inOrder(['1日超過', '今日', 'あと1日', 'あと30日'], 'E-16');
     expect(find.textContaining('Rabies'), findsNothing, reason: 'E-16');
 
-    // E-17: 健康の記録のカードは各ペット名の最初の出現
+    // E-17: ホームのペットごとのカード
     Finder summary(String name) => find.ancestor(
       of: find.text(name).first,
       matching: find.byType(AppCard),
@@ -193,8 +194,9 @@ void main() {
       findsOneWidget,
       reason: 'E-17 $name $value',
     );
-    inCard('P2', '体重 4.4 kg（${d(0)}）');
-    inCard('P2', '前回より +0.2 kg');
+    inCard('P2', '4.4\u00A0kg');
+    inCard('P2', d(0));
+    inCard('P2', '前回より +0.2\u00A0kg');
     inCard('P2', '（${d(-10)}）');
     inCard('P2', '症状 ');
     inCard('P1', '健康記録はまだありません。');
@@ -210,7 +212,10 @@ void main() {
     );
     passed('E-16');
     await app.back();
-    await app.tap(summary('P2'));
+    // カードの上側は詳細、体重と症状の側は健康記録へ移る
+    await app.tap(
+      find.descendant(of: summary('P2'), matching: find.textContaining('前回より')),
+    );
     expect(app.location, endsWith('/health'), reason: 'E-17 tap');
     final p2 = app.location.split('/')[2];
     expect(p2, isNot(p3));
@@ -224,15 +229,15 @@ void main() {
     expect(find.textContaining('歳'), findsNothing, reason: 'E-21 list');
     expect(find.textContaining('か月'), findsNothing, reason: 'E-21 list');
     final p1Card = app.card('P1', AppCard);
-    for (final s in ['犬 ・ 柴', '体重: 5.5 kg']) {
-      expect(
-        find.descendant(of: p1Card, matching: find.text(s)),
-        findsOneWidget,
-        reason: 'E-21 list $s',
-      );
-    }
+    expect(
+      find.descendant(of: p1Card, matching: find.text('犬 ・ 柴')),
+      findsOneWidget,
+      reason: 'E-21 list',
+    );
+    // 一覧には体重を出さない
+    expect(find.textContaining('kg'), findsNothing, reason: 'E-21 list');
     await app.text('P1');
-    expect(find.text('1歳'), findsOneWidget, reason: 'E-21');
+    expect(find.textContaining('1歳'), findsOneWidget, reason: 'E-21');
     expect(find.textContaining('か月'), findsNothing, reason: 'E-21');
     passed('E-21');
     await app.back();
@@ -240,15 +245,15 @@ void main() {
     await app.push('/pets/$p2/analysis');
     void analysisValues(String id) {
       for (final s in [
-        '最新 4.4 kg',
-        '最初の記録からの変化 +0.4 kg',
+        '最新',
+        '最初の記録からの変化 +0.4\u00A0kg',
         '変化率 +10.0%',
         '記録の一覧（3件）',
         '60 / 100点',
         '評価：注意',
         '対象期間 ${d(-29)} 〜 ${d(0)}',
-        '減点 30点',
-        '減点 10点',
+        '−30点',
+        '−10点',
         '体重の変化',
         '症状の頻度',
         'Rabies',
@@ -257,6 +262,14 @@ void main() {
       ]) {
         expect(find.text(s), findsOneWidget, reason: '$id $s');
       }
+      expect(
+        find.descendant(
+          of: find.byType(Figure),
+          matching: find.text('4.4\u00A0kg'),
+        ),
+        findsOneWidget,
+        reason: id,
+      );
       expect(find.byType(WeightChart), findsOneWidget, reason: id);
       expect(find.textContaining('期限超過'), findsNothing, reason: id);
     }
@@ -265,9 +278,9 @@ void main() {
     analysisValues('E-10');
     await app.text('記録の一覧（3件）');
     app.inOrder([
-      '${d(0)}　4.4 kg',
-      '${d(-10)}　4.2 kg',
-      '${d(-20)}　4 kg',
+      '${d(0)}　4.4\u00A0kg',
+      '${d(-10)}　4.2\u00A0kg',
+      '${d(-20)}　4.0\u00A0kg',
     ], 'E-10');
     passed('E-10');
     await app.back();
@@ -405,7 +418,7 @@ void main() {
     await app.tap(inDialog('OK'));
     expect(find.text(d(0)), findsOneWidget, reason: 'E-04 birth date');
     await app.text('オス');
-    await app.enter('体重', '999.99');
+    await app.enter('登録時の体重', '999.99');
     await app.text('不妊手術済み');
     await app.enter('マイクロチップ番号', microchip);
     var mark = app.net.calls.length;
@@ -446,7 +459,7 @@ void main() {
     await app.enter('品種', '');
     await app.tap(find.byTooltip('生年月日をクリア'));
     await app.tap(find.widgetWithText(ChoiceChip, '未設定'));
-    await app.enter('体重', '');
+    await app.enter('登録時の体重', '');
     await app.enter('マイクロチップ番号', '');
     mark = app.net.calls.length;
     await app.text('保存する');
@@ -456,8 +469,8 @@ void main() {
       reason: 'E-05',
     );
     expect(app.location, '/pets/$id', reason: 'E-05');
-    // 品種・生年月日・年齢・性別・体重・マイクロチップ番号
-    expect(find.text('未登録'), findsNWidgets(6), reason: 'E-05');
+    // 品種・生年月日・性別・マイクロチップ番号
+    expect(find.text('未登録'), findsNWidgets(4), reason: 'E-05');
     expect(find.text('うさぎ'), findsOneWidget, reason: 'E-05');
     expect(find.text('済み'), findsOneWidget, reason: 'E-05');
     await app.text('このペットを削除');
@@ -497,12 +510,13 @@ void main() {
     final posts = app.since(mark, 'POST').toList();
     expect(posts.length, 1, reason: 'E-07 $posts');
     expect(posts.single.status, 201, reason: 'E-07');
-    for (final s in [d(0), '体重: 4.5 kg', '症状: $symptom', 'メモ: $memo']) {
+    for (final s in [d(0), '4.5\u00A0kg', '症状: $symptom', 'メモ: $memo']) {
       expect(find.text(s), findsOneWidget, reason: 'E-07 listed');
     }
     passed('E-07');
 
-    await app.tap(find.byTooltip('${d(0)}の記録を編集'));
+    await app.tap(find.byTooltip('${d(0)}の記録の操作'));
+    await app.text('編集');
     await app.text('日付');
     await tomorrowDisabled(app, 'E-08');
     await app.tap(inDialog('OK'));
@@ -513,12 +527,13 @@ void main() {
     mark = app.net.calls.length;
     await app.tap(save);
     expect(app.since(mark, 'PATCH').single.status, 200, reason: 'E-08');
-    expect(find.text('体重: 4.6 kg'), findsOneWidget, reason: 'E-08');
+    expect(find.text('4.6\u00A0kg'), findsOneWidget, reason: 'E-08');
     expect(find.textContaining('症状: '), findsNothing, reason: 'E-08');
     expect(find.textContaining('メモ: '), findsNothing, reason: 'E-08');
     passed('E-08');
 
-    await app.tap(find.byTooltip('${d(0)}の記録を編集'));
+    await app.tap(find.byTooltip('${d(0)}の記録の操作'));
+    await app.text('編集');
     final records =
         await app.elsewhere('GET', '/api/v1/pets/$p1/health-records') as List;
     await app.elsewhere(
@@ -538,7 +553,7 @@ void main() {
       findsOneWidget,
       reason: 'E-09',
     );
-    expect(find.text('体重: 4.6 kg'), findsNothing, reason: 'E-09');
+    expect(find.text('4.6\u00A0kg'), findsNothing, reason: 'E-09');
     passed('E-09');
   });
 
@@ -560,7 +575,7 @@ void main() {
     final name = 'V' * 100;
     await app.text('予定を追加');
     expect(find.text(d(0)), findsOneWidget, reason: 'E-12 default date');
-    await app.enter('ワクチン名', name);
+    await app.enter('ワクチン名（必須）', name);
     var mark = app.net.calls.length;
     await app.text('登録');
     expect(app.since(mark, 'POST').single.status, 201, reason: 'E-12');
@@ -578,7 +593,8 @@ void main() {
     );
     passed('E-13');
 
-    await app.tap(inCard('V-next', '中止'));
+    await app.tap(find.byTooltip('V-nextの操作'));
+    await app.tap(find.widgetWithText(PopupMenuItem<VoidCallback>, '中止'));
     await app.text('中止する');
     expect((await one('V-next'))!['status'], 'CANCELLED', reason: 'E-14');
     await app.tap(inCard('V-next', '再登録'));
@@ -594,7 +610,8 @@ void main() {
     expect(again['status'], 'SCHEDULED', reason: 'E-14');
     expect(again['scheduledDate'], d(5), reason: 'E-14');
     expect(inCard('V-next', dueLabel(ja, 5)), findsOneWidget, reason: 'E-14');
-    await app.tap(inCard('V-next', '削除'));
+    await app.tap(find.byTooltip('V-nextの操作'));
+    await app.tap(find.widgetWithText(PopupMenuItem<VoidCallback>, '削除'));
     await app.text('削除する');
     expect(await one('V-next'), isNull, reason: 'E-14 api');
     expect(find.text('V-next'), findsNothing, reason: 'E-14 app');
@@ -607,7 +624,8 @@ void main() {
       '/api/v1/vaccinations/${target['vaccinationId']}/complete',
       {'completedDate': d(0)},
     );
-    await app.tap(inCard('V-409', '中止'));
+    await app.tap(find.byTooltip('V-409の操作'));
+    await app.tap(find.widgetWithText(PopupMenuItem<VoidCallback>, '中止'));
     mark = app.net.calls.length;
     await app.text('中止する');
     expect(app.since(mark, 'PATCH').single.status, 409, reason: 'E-15');
@@ -663,7 +681,7 @@ void main() {
         const Duration(seconds: 65) - DateTime.now().difference(issued);
     if (!left.isNegative) await Future<void>.delayed(left);
     mark = app.net.calls.length;
-    await app.pull();
+    await app.resume();
     final calls = app.since(mark).toList();
     final expired = calls.where((c) => c.status == 401).toList();
     final refresh = calls.where((c) => c.path == '/api/v1/auth/refresh');
@@ -692,7 +710,7 @@ void main() {
     expect(reuse.statusCode, 401, reason: 'E-22');
     expect(reuse.data['code'], 'AUTH-003', reason: 'E-22');
     mark = app.net.calls.length;
-    await app.pull();
+    await app.resume();
     expect(app.since(mark), isNotEmpty, reason: 'E-22');
     expect(
       app.since(mark).every((c) => c.status == 200),
@@ -1012,8 +1030,8 @@ void main() {
     );
     expect(suspend.statusCode, 200);
     final mark = app.net.calls.length;
-    await app.tab('ペット');
-    // タブの切り替えだけでは再取得しないので、その場合は引っ張って更新する
+    await app.tab('通知');
+    // 通知タブは開くたびに取り直す。通信がなければ引っ張って更新する
     if (app.since(mark).isEmpty) {
       debugPrint('E2E NOTE E-32 tab selection sent no request, pulling');
       await app.pull();

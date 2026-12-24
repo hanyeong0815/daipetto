@@ -102,12 +102,13 @@
   "confirmAge": "16歳以上です（必須）",
   "agreeTerms": "利用規約への同意（必須）",
   "readTerms": "利用規約を読む",
-  "confirmPrivacy": "プライバシーポリシーを確認しました（必須）",
+  "confirmPrivacy": "プライバシーポリシーを確認しました（\u2060必\u2060須\u2060）",
   "readPrivacy": "プライバシーポリシーを読む",
   "registerSubmit": "会員登録を完了する",
   "backToLogin": "ログインに戻る",
   "terms": "利用規約",
   "privacy": "プライバシーポリシー",
+  "licenses": "ライセンス",
   "account": "アカウント",
   "withdrawal": "退会",
   "withdrawalUnknown": "通信できず、退会できたか確認できませんでした。時間をおいてアプリを開き直し、ログインできるか確認してください。",
@@ -218,12 +219,7 @@
   "vaccinationSchedule": "ワクチン接種予定",
   "noWeightData": "体重の記録がまだありません。",
   "addHealthRecord": "健康記録を追加する",
-  "latestWeight": "最新 {weight}",
-  "@latestWeight": {
-    "placeholders": {
-      "weight": {}
-    }
-  },
+  "latestLabel": "最新",
   "weightChange": "最初の記録からの変化 {change}",
   "@weightChange": {
     "placeholders": {
@@ -295,7 +291,7 @@
   "factorOther": "その他の項目",
   "factorSkipped": "評価していません。",
   "noPenalty": "減点なし",
-  "penalty": "減点 {points}点",
+  "penalty": "−{points}点",
   "@penalty": {
     "placeholders": {
       "points": {}
@@ -414,7 +410,6 @@
   "ownerFallback": "飼い主",
   "appIntro": "Daipettoは、ペットの健康記録とワクチン接種の予定をまとめて管理するアプリです。",
   "registerPet": "ペットを登録する",
-  "healthSummaryHeading": "健康の記録",
   "myPets": "マイペット",
   "vaccinationsPartialFailure": "一部のワクチン接種予定を読み込めませんでした。",
   "petVaccine": "{pet}：{vaccine}",
@@ -432,12 +427,6 @@
   },
   "loadingVaccinations": "ワクチン接種予定を読み込み中",
   "noVaccinations": "ワクチン接種予定はありません。",
-  "showMorePets": "残り{count}匹の記録を表示",
-  "@showMorePets": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "healthLoadFailed": "健康記録を読み込めませんでした。{error}",
   "@healthLoadFailed": {
     "placeholders": {
@@ -454,13 +443,6 @@
     }
   },
   "noWeightRecord": "体重の記録はまだありません。",
-  "weightOn": "体重 {weight}（{date}）",
-  "@weightOn": {
-    "placeholders": {
-      "weight": {},
-      "date": {}
-    }
-  },
   "symptomOn": "症状 {symptom}（{date}）",
   "@symptomOn": {
     "placeholders": {
@@ -505,7 +487,7 @@
   "birthDate": "生年月日",
   "age": "年齢",
   "gender": "性別",
-  "weight": "体重",
+  "weight": "登録時の体重",
   "neutering": "不妊手術",
   "done": "済み",
   "notDone": "未実施",
@@ -514,14 +496,6 @@
   "deletePet": "このペットを削除",
   "vaccinationsFetchFailed": "ワクチン接種予定を取得できませんでした。",
   "noUpcoming": "予定はありません。",
-  "upcomingLine": "{vaccine}: {date}（{due}）",
-  "@upcomingLine": {
-    "placeholders": {
-      "vaccine": {},
-      "date": {},
-      "due": {}
-    }
-  },
   "unsupportedValue": "登録済みの値はこのアプリで未対応です。選び直さなければそのまま保存します。",
   "petRegistered": "ペットを登録しました。",
   "saved": "保存しました。",
@@ -621,9 +595,24 @@
   "addScheduleTitle": "ワクチン接種予定を追加",
   "registerAction": "登録",
   "scheduleRegistered": "予定を登録しました。",
-  "vaccineName": "ワクチン名",
+  "vaccineName": "ワクチン名（必須）",
   "vaccineNameHint": "例: 混合ワクチン、狂犬病",
   "vaccineNameRequired": "ワクチン名を入力してください。",
   "vaccineNameTooLong": "ワクチン名は100文字以内で入力してください。",
-  "scheduleDate": "接種予定日"
+  "scheduleDate": "接種予定日",
+  "itemActions": "{name}の操作",
+  "@itemActions": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "recordActions": "{date}の記録の操作",
+  "@recordActions": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "edit": "編集",
+  "scoringRules": "点数の決まり方",
+  "signUpTitle": "会員登録"
 }

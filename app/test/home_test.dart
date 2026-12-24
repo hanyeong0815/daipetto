@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:daipetto/core/date/jst.dart';
+import 'package:daipetto/features/analysis/analysis_api.dart';
 import 'package:daipetto/features/home/home_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:daipetto/core/l10n.dart';
@@ -166,7 +167,7 @@ void main() {
     expect(find.text('モモ：狂犬病'), findsOneWidget);
 
     failing = false;
-    await tester.tap(find.widgetWithText(TextButton, '再試行'));
+    await tester.tap(find.widgetWithText(TextButton, '再試行').first);
     await tester.pumpAndSettle();
 
     expect(find.text('一部のワクチン接種予定を読み込めませんでした。'), findsNothing);
@@ -204,9 +205,15 @@ void main() {
           ? pending.future
           : handler(r),
     );
-    await reveal(tester, find.text('体重 4.5 kg（2026-12-10）'));
+    await reveal(tester, find.text('4.5\u00A0kg'));
     await tester.drag(find.byType(ListView), const Offset(0, 1000));
     await tester.pumpAndSettle();
+    // 上に重ねて開いている分析の画面も、復帰したら取り直す
+    ProviderScope.containerOf(tester.element(find.byType(ListView)))
+        .listen(healthScoreProvider(1), (_, _) {});
+    await tester.pumpAndSettle();
+    const score = '/api/v1/analysis/pets/1/health-score';
+    final scored = adapter.count(score);
     final before = [for (final p in refetched) adapter.count(p)];
     final dueText = tester.widget(find.text('今日'));
 
@@ -223,16 +230,17 @@ void main() {
     for (var i = 0; i < refetched.length; i++) {
       expect(adapter.count(refetched[i]), before[i] + 1, reason: refetched[i]);
     }
+    expect(adapter.count(score), scored + 1);
 
     pending = null;
-    await tester.tap(find.widgetWithText(TextButton, '再試行'));
+    await tester.tap(find.widgetWithText(TextButton, '再試行').first);
     await tester.pumpAndSettle();
     expect(find.text('更新エラー'), findsNothing);
   });
 
-  testWidgets('引っ張って更新すると、表示しているものをすべて取り直す', (tester) async {
+  testWidgets('自分の操作でしか変わらない画面なので、引っ張っても更新しない', (tester) async {
     final adapter = await pump(tester, server());
-    await reveal(tester, find.text('体重 4.5 kg（2026-12-10）'));
+    await reveal(tester, find.text('4.5\u00A0kg'));
     await tester.drag(find.byType(ListView), const Offset(0, 1000));
     await tester.pumpAndSettle();
     final before = [for (final p in refetched) adapter.count(p)];
@@ -240,8 +248,9 @@ void main() {
     await tester.fling(find.byType(ListView), const Offset(0, 300), 1000);
     await tester.pumpAndSettle();
 
+    expect(find.byType(RefreshIndicator), findsNothing);
     for (var i = 0; i < refetched.length; i++) {
-      expect(adapter.count(refetched[i]), before[i] + 1, reason: refetched[i]);
+      expect(adapter.count(refetched[i]), before[i], reason: refetched[i]);
     }
   });
 
@@ -257,25 +266,29 @@ void main() {
           : handler(r),
     );
 
-    await reveal(tester, find.text('体重 4.5 kg（2026-12-10）'));
-    expect(find.text('前回より +0.2 kg'), findsOneWidget);
+    await reveal(tester, find.text('4.5\u00A0kg'));
+    expect(find.text('2026-12-10'), findsOneWidget);
+    expect(find.text('前回より +0.2\u00A0kg'), findsOneWidget);
     expect(find.text('症状 元気（2026-12-10）'), findsOneWidget);
   });
 
   testWidgets('ペットごとの体重・前回差・症状を出し、失敗は個別に扱い、記録へ移る', (tester) async {
     await pump(tester, server());
 
-    await reveal(tester, find.text('体重 4.5 kg（2026-12-10）'));
-    expect(find.text('前回より +0.2 kg'), findsOneWidget);
+    await reveal(tester, find.text('4.5\u00A0kg'));
+    expect(find.text('2026-12-10'), findsOneWidget);
+    expect(find.text('前回より +0.2\u00A0kg'), findsOneWidget);
+    // ペットは1回だけ出る
+    expect(find.text('モモ'), findsOneWidget);
     expect(find.text('症状 咳（2026-12-20）'), findsOneWidget);
     await reveal(tester, find.textContaining('記録エラー'));
-    await reveal(tester, find.text('前回より +0.2 kg').hitTestable());
-    await tester.tap(find.text('前回より +0.2 kg'));
+    await reveal(tester, find.text('前回より +0.2\u00A0kg').hitTestable());
+    await tester.tap(find.text('前回より +0.2\u00A0kg'));
     await tester.pumpAndSettle();
     expect(find.text('stub:/pets/1/health'), findsOneWidget);
   });
 
-  testWidgets('ペットが多いときの健康の記録は3匹まで取得する', (tester) async {
+  testWidgets('全ペットを出し、健康の記録は3匹まで取得する', (tester) async {
     final adapter = await pump(
       tester,
       server(
@@ -286,11 +299,16 @@ void main() {
       ),
     );
 
-    await reveal(tester, find.text('残り2匹の記録を表示'));
-    expect(adapter.count('/api/v1/pets/4/health-records'), 0);
-    await tester.tap(find.text('残り2匹の記録を表示'));
-    await tester.pumpAndSettle();
-    expect(adapter.count('/api/v1/pets/4/health-records'), 1);
+    for (var i = 1; i <= 5; i++) {
+      await reveal(tester, find.text('p$i'));
+    }
+    expect(
+      [
+        for (var i = 1; i <= 5; i++)
+          adapter.count('/api/v1/pets/$i/health-records'),
+      ],
+      [1, 1, 1, 0, 0],
+    );
   });
 
   testWidgets('文字サイズ2倍でもはみ出さない', (tester) async {

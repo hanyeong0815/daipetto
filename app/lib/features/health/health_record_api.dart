@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/session/session.dart';
+import '../analysis/analysis_api.dart';
 
 class HealthRecord {
   const HealthRecord({
@@ -28,6 +29,13 @@ class HealthRecord {
   final String? symptom;
   final String? memo;
 }
+
+/// 推移の線に使う直近8件の体重（古い順）。[records] は新しい順。
+List<WeightPoint> weightHistory(List<HealthRecord> records) => [
+  for (final r
+      in records.where((r) => r.weight != null).take(8).toList().reversed)
+    WeightPoint(r.recordedDate, r.weight!),
+];
 
 /// 新しい順（記録日、同じ日は後から登録した順）。
 final healthRecordsProvider = FutureProvider.autoDispose

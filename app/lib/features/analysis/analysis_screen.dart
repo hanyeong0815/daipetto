@@ -6,6 +6,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/date/due_label.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/figure.dart';
 import '../pets/pet_format.dart';
 import 'analysis_api.dart';
 
@@ -21,45 +22,36 @@ class AnalysisScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(title: Text(context.l10n.analysis)),
     body: SafeArea(
-      child: RefreshIndicator(
-        onRefresh: () async {
-          try {
-            await Future.wait([
-              ref.refresh(weightTrendProvider(petId).future),
-              ref.refresh(healthScoreProvider(petId).future),
-              ref.refresh(nextVaccinationsProvider(petId).future),
-            ]);
-          } catch (_) {
-            // 失敗は各セクションに表示される
-          }
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(Spacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(context.l10n.analysisDisclaimer),
-              _Section(
-                title: context.l10n.weightTrend,
-                value: ref.watch(weightTrendProvider(petId)),
-                onRetry: () => ref.invalidate(weightTrendProvider(petId)),
-                builder: (trend) => _weight(context, trend),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Spacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Section(
+              title: context.l10n.healthScore,
+              value: ref.watch(healthScoreProvider(petId)),
+              onRetry: () => ref.invalidate(healthScoreProvider(petId)),
+              builder: (score) => _score(context, score),
+            ),
+            _Section(
+              title: context.l10n.weightTrend,
+              value: ref.watch(weightTrendProvider(petId)),
+              onRetry: () => ref.invalidate(weightTrendProvider(petId)),
+              builder: (trend) => _weight(context, trend),
+            ),
+            _Section(
+              title: context.l10n.vaccinationSchedule,
+              value: ref.watch(nextVaccinationsProvider(petId)),
+              onRetry: () => ref.invalidate(nextVaccinationsProvider(petId)),
+              builder: (items) => _vaccinations(context, items),
+            ),
+            Text(
+              context.l10n.analysisDisclaimer,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-              _Section(
-                title: context.l10n.healthScore,
-                value: ref.watch(healthScoreProvider(petId)),
-                onRetry: () => ref.invalidate(healthScoreProvider(petId)),
-                builder: (score) => _score(context, score),
-              ),
-              _Section(
-                title: context.l10n.vaccinationSchedule,
-                value: ref.watch(nextVaccinationsProvider(petId)),
-                onRetry: () => ref.invalidate(nextVaccinationsProvider(petId)),
-                builder: (items) => _vaccinations(context, items),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),
@@ -79,19 +71,37 @@ class AnalysisScreen extends ConsumerWidget {
       );
     }
     String signed(double v) => v > 0 ? '+$v' : '$v';
-    String kg(double v) => '${formatWeight(v)} kg';
+    String kg(double v) => weightText(v);
     final change = trend.change;
     final rate = trend.changeRate;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (trend.latest != null)
-          Text(
-            l10n.latestWeight(kg(trend.latest!)),
-            style: Theme.of(context).textTheme.headlineSmall,
+        if (trend.latest != null) ...[
+          Text(l10n.latestLabel),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Figure(
+              displayWeight(trend.latest!),
+              kgUnit,
+              style: Theme.of(context).textTheme.displaySmall,
+            ),
           ),
+        ],
         if (change != null)
-          Text(l10n.weightChange('${change > 0 ? '+' : ''}${kg(change)}')),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Pill(
+              l10n.weightChange('${change > 0 ? '+' : ''}${kg(change)}'),
+              neutral: true,
+              icon: change == 0
+                  ? null
+                  : change > 0
+                  ? Icons.arrow_upward
+                  : Icons.arrow_downward,
+            ),
+          ),
+        const SizedBox(height: 4),
         Text(
           rate == null ? l10n.rateUnavailable : l10n.changeRate(signed(rate)),
         ),
@@ -112,6 +122,9 @@ class AnalysisScreen extends ConsumerWidget {
 
   Widget _score(BuildContext context, HealthScore score) {
     final theme = Theme.of(context).textTheme;
+    final muted = theme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     final l10n = context.l10n;
     final icon = switch (score.grade) {
       HealthGrade.good => Icons.check_circle_outline,
@@ -122,8 +135,37 @@ class AnalysisScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (score.score != null)
-          Text(l10n.scorePoints(score.score!), style: theme.headlineSmall),
+        if (score.score case final points?) ...[
+          Builder(
+            builder: (context) {
+              // 文言は点数の数字で始まるので、その部分だけを大きくする
+              final line = l10n.scorePoints(points);
+              // 文字を大きくしても「点」だけが次の行に落ちないようにする
+              return FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Figure(
+                  '$points',
+                  line.substring('$points'.length),
+                  style: theme.displaySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              );
+            },
+          ),
+          ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.only(top: Spacing.sm),
+              child: LinearProgressIndicator(
+                value: points / 100,
+                minHeight: 10,
+                borderRadius: BorderRadius.circular(5),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: Spacing.xs),
         Row(
           children: [
             Icon(icon),
@@ -136,47 +178,79 @@ class AnalysisScreen extends ConsumerWidget {
             ),
           ],
         ),
-        Text(l10n.periodLine(score.from, score.to)),
+        Text(l10n.periodLine(score.from, score.to), style: muted),
         if (score.score == null) Text(l10n.noScore),
         for (final factor in score.factors) ...[
           const SizedBox(height: Spacing.sm),
-          ..._factor(l10n, factor, theme),
+          ..._factor(l10n, factor, theme, muted),
         ],
+        if (score.factors.isNotEmpty)
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            shape: const Border(),
+            title: Text(l10n.scoringRules, style: theme.titleSmall),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final factor in score.factors)
+                if (_texts(l10n, factor) case final t when t.$4.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Spacing.xs),
+                    child: Text('${t.$1}: ${t.$4}', style: muted),
+                  ),
+            ],
+          ),
       ],
     );
   }
 
-  /// 要素の意味と減点の基準は docs/07 §7-2。
+  /// 要素の意味と減点の基準は docs/07 §7-2。名前・結果・対象外の理由・基準。
+  (String, String, String, String) _texts(
+    AppLocalizations l10n,
+    HealthScoreFactor factor,
+  ) => switch (factor.type) {
+    'WEIGHT_CHANGE' => (
+      l10n.factorWeight,
+      l10n.factorWeightResult('${factor.value}'),
+      l10n.factorWeightSkipped,
+      l10n.factorWeightRule,
+    ),
+    'SYMPTOM_FREQUENCY' => (
+      l10n.factorSymptom,
+      l10n.factorSymptomResult('${factor.value}'),
+      l10n.factorSymptomSkipped,
+      l10n.factorSymptomRule,
+    ),
+    _ => (l10n.factorOther, '', l10n.factorSkipped, ''),
+  };
+
+  /// 1行目に名前と減点、2行目に理由。
   List<Widget> _factor(
     AppLocalizations l10n,
     HealthScoreFactor factor,
     TextTheme theme,
+    TextStyle? muted,
   ) {
-    final (title, result, notEvaluated, rule) = switch (factor.type) {
-      'WEIGHT_CHANGE' => (
-        l10n.factorWeight,
-        l10n.factorWeightResult('${factor.value}'),
-        l10n.factorWeightSkipped,
-        l10n.factorWeightRule,
-      ),
-      'SYMPTOM_FREQUENCY' => (
-        l10n.factorSymptom,
-        l10n.factorSymptomResult('${factor.value}'),
-        l10n.factorSymptomSkipped,
-        l10n.factorSymptomRule,
-      ),
-      _ => (l10n.factorOther, '', l10n.factorSkipped, ''),
-    };
+    final (title, result, notEvaluated, _) = _texts(l10n, factor);
+    final reason = factor.evaluated ? result : notEvaluated;
     return [
-      Text(title, style: theme.titleSmall),
-      if (factor.evaluated) ...[
-        Text(result),
-        Text(
-          factor.penalty == 0 ? l10n.noPenalty : l10n.penalty(factor.penalty),
+      SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: Spacing.sm,
+          children: [
+            Text(title, style: theme.titleSmall),
+            if (factor.evaluated)
+              Text(
+                factor.penalty == 0
+                    ? l10n.noPenalty
+                    : l10n.penalty(factor.penalty),
+                style: theme.titleSmall,
+              ),
+          ],
         ),
-      ] else
-        Text(notEvaluated),
-      Text(rule, style: theme.bodySmall),
+      ),
+      if (reason.isNotEmpty) Text(reason, style: muted),
     ];
   }
 
@@ -252,7 +326,7 @@ class _Section<T> extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
         ),
         const SizedBox(height: Spacing.sm),
         value.when(

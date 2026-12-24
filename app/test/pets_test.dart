@@ -55,6 +55,9 @@ class _Server {
     ]),
     'GET /api/v1/pets/1' => ok(_detail()),
     'GET /api/v1/pets/1/vaccinations' => ok([]),
+    'GET /api/v1/pets/1/health-records' => ok([
+      {'healthRecordId': 1, 'recordedDate': '2026-12-01', 'weight': 6},
+    ]),
     'POST /api/v1/pets' => ok({'petId': 2}),
     _ => ok(),
   };
@@ -181,10 +184,40 @@ void main() {
     await _pump(tester, server);
 
     expect(find.text('犬 ・ 柴犬'), findsOneWidget);
-    expect(find.text('体重: 5.5 kg'), findsOneWidget);
+    // 一覧に体重は出さない（登録時の値と最新の記録が食い違うため）
+    expect(find.textContaining('kg'), findsNothing);
     await _tap(tester, find.text('ポチ'));
+    // 詳細は最新の健康記録の体重
+    expect(find.text('6.0\u00A0kg'), findsOneWidget);
+    expect(find.text('2026-12-01'), findsOneWidget);
+    expect(find.textContaining('5.5'), findsNothing);
     expect(find.text('123456789012345'), findsOneWidget);
     expect(find.text('予定はありません。'), findsOneWidget);
+  });
+
+  testWidgets('詳細の健康記録は失敗と空を区別し、再試行できる', (tester) async {
+    const path = 'GET /api/v1/pets/1/health-records';
+    final server = _Server({
+      path: (_) => apiError(500, 'SERVER-001', '失敗しました。'),
+    });
+    await _pump(tester, server, location: '/pets/1');
+    expect(find.textContaining('失敗しました。'), findsOneWidget);
+    expect(find.text('健康記録はまだありません。'), findsNothing);
+
+    server.overrides = {path: (_) => ok([])};
+    await _tap(tester, find.text('再試行'));
+    expect(find.textContaining('失敗しました。'), findsNothing);
+    expect(find.text('健康記録はまだありません。'), findsOneWidget);
+    expect(server.count(path), 2);
+  });
+
+  testWidgets('他の端末で削除されたペットを開いたら、一覧も取り直す', (tester) async {
+    final server = _Server({
+      'GET /api/v1/pets/1': (_) => apiError(404, 'PET-001', '見つかりません。'),
+    });
+    await _pump(tester, server, location: '/pets/1');
+    expect(find.text('見つかりません。'), findsOneWidget);
+    expect(server.count('GET /api/v1/pets'), 2);
   });
 
   testWidgets('一覧が空なら登録へ進める', (tester) async {
@@ -211,7 +244,7 @@ void main() {
     final server = _Server();
     await _pump(tester, server, location: '/pets/new');
 
-    await tester.enterText(_field('体重'), '1000');
+    await tester.enterText(_field('登録時の体重'), '1000');
     await _tap(tester, _submit);
     expect(find.text('名前を入力してください。'), findsOneWidget);
     expect(find.textContaining('整数3桁'), findsOneWidget);
@@ -221,7 +254,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(_field('名前（必須）'), ' タマ ');
-    await tester.enterText(_field('体重'), '４．２');
+    await tester.enterText(_field('登録時の体重'), '４．２');
     await _tap(tester, find.widgetWithText(ChoiceChip, '猫'));
     await _tap(tester, _submit);
 
@@ -299,7 +332,7 @@ void main() {
     expect(_text(tester, '名前（必須）'), 'ポチ丸');
 
     await tester.enterText(_field('品種'), '');
-    await tester.enterText(_field('体重'), '');
+    await tester.enterText(_field('登録時の体重'), '');
     await _tap(tester, find.byTooltip('生年月日をクリア'));
     await _tap(tester, find.widgetWithText(ChoiceChip, '未設定'));
     await _tap(tester, _update);
@@ -325,7 +358,8 @@ void main() {
     server.overrides = {
       'GET /api/v1/pets/1': (_) => apiError(404, 'PET-001', '存在しないペットです。'),
     };
-    await tester.fling(find.text('種類'), const Offset(0, 400), 1000);
+    ProviderScope.containerOf(tester.element(find.text('種類')))
+        .invalidate(petProvider(1));
     await tester.pumpAndSettle();
     expect(find.byTooltip('ペット情報を編集'), findsNothing);
 
@@ -399,7 +433,7 @@ void main() {
     });
     await _pump(tester, server, location: '/pets/1');
     expect(find.text('その他'), findsOneWidget);
-    expect(find.text('未設定'), findsOneWidget);
+    expect(find.textContaining('未設定'), findsOneWidget);
 
     await _tap(tester, find.byTooltip('ペット情報を編集'));
     expect(find.textContaining('未対応'), findsNWidgets(2));
@@ -433,7 +467,9 @@ void main() {
     });
     await _pump(tester, server, location: '/pets/1');
 
-    expect(find.text('狂犬病: $date（3日超過）'), findsOneWidget);
+    expect(find.text('狂犬病'), findsOneWidget);
+    expect(find.text('予定日 $date'), findsOneWidget);
+    expect(find.text('3日超過'), findsOneWidget);
     expect(find.text('ワクチン接種予定'), findsOneWidget);
   });
 

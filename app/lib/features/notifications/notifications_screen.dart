@@ -9,6 +9,7 @@ import '../../core/session/session.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/async_state_view.dart';
+import '../../core/widgets/figure.dart';
 import '../../core/widgets/snack.dart';
 import 'notification_api.dart';
 import '../../core/l10n.dart';
@@ -117,6 +118,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final list = AsyncStateView(
       value: value,
       onRefresh: () => ref.refresh(notificationsProvider.future),
+      // 通知はサーバーが作るので、開いている間にも増える
+      pullToRefresh: true,
       isEmpty: (list) => list.isEmpty,
       emptyMessage: context.l10n.noNotifications,
       builder: (list) => ListView.builder(
@@ -130,37 +133,32 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           final text = localizedNotification(context.l10n, n);
           return AppCard(
             onTap: unread ? () => _markRead(n.id) : null,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (unread)
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.mark_email_unread,
-                        size: 16,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(width: Spacing.xs),
-                      Text(
-                        context.l10n.unread,
-                        style: theme.textTheme.labelLarge,
-                      ),
-                    ],
+            child: Beside(
+              top: true,
+              leading: IconTile(Icons.vaccines_outlined, neutral: !unread),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (unread) ...[
+                    Pill(context.l10n.unread),
+                    const SizedBox(height: 4),
+                  ],
+                  Text(
+                    text.title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: unread ? FontWeight.bold : FontWeight.normal,
+                    ),
                   ),
-                Text(
-                  text.title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: unread ? FontWeight.bold : FontWeight.normal,
+                  Text(text.message),
+                  const SizedBox(height: Spacing.xs),
+                  Text(
+                    formatDateTimeJst(n.createdAt),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                Text(text.message),
-                const SizedBox(height: Spacing.xs),
-                Text(
-                  formatDateTimeJst(n.createdAt),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },

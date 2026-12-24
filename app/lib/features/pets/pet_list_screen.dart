@@ -4,9 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/figure.dart';
+import 'pet_face.dart';
 import '../../core/widgets/async_state_view.dart';
 import 'pet_api.dart';
-import 'pet_format.dart';
 import '../../core/l10n.dart';
 
 class PetListScreen extends ConsumerWidget {
@@ -15,11 +16,14 @@ class PetListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(title: Text(context.l10n.myPets)),
-    floatingActionButton: FloatingActionButton(
-      tooltip: context.l10n.petNewTitle,
-      onPressed: () => context.push('/pets/new'),
-      child: const Icon(Icons.add),
-    ),
+    // ペットがいないときは、面の中の登録ボタンだけにする
+    floatingActionButton: ref.watch(petsProvider).value?.isEmpty ?? false
+        ? null
+        : FloatingActionButton(
+            tooltip: context.l10n.petNewTitle,
+            onPressed: () => context.push('/pets/new'),
+            child: const Icon(Icons.add),
+          ),
     body: SafeArea(
       child: AsyncStateView(
         value: ref.watch(petsProvider),
@@ -34,14 +38,7 @@ class PetListScreen extends ConsumerWidget {
             96,
           ),
           children: [
-            if (pets.isEmpty) ...[
-              Text(context.l10n.noPets, textAlign: TextAlign.center),
-              const SizedBox(height: Spacing.md),
-              FilledButton(
-                onPressed: () => context.push('/pets/new'),
-                child: Text(context.l10n.registerPet),
-              ),
-            ],
+            if (pets.isEmpty) NoPetsCard(context.l10n.noPets),
             for (final pet in pets) _PetCard(pet),
           ],
         ),
@@ -57,38 +54,29 @@ class _PetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final weight = pet.weight;
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final l10n = context.l10n;
     return AppCard(
       onTap: () => context.push('/pets/${pet.id}'),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(pet.name, style: text.titleMedium),
-                Text(
-                  [
-                    pet.type.label(l10n),
-                    pet.breed ?? l10n.breedUnregistered,
-                  ].join(' ${l10n.listSeparator} '),
-                  style: text.bodyMedium,
-                ),
-                Text(
-                  l10n.weightColon(
-                    weight == null
-                        ? l10n.notRegistered
-                        : '${formatWeight(weight)} kg',
-                  ),
-                  style: text.bodyMedium,
-                ),
-              ],
+      child: Beside(
+        leading: PetFace(pet.type, size: 88),
+        tappable: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(pet.name, style: theme.textTheme.titleLarge),
+            Text(
+              [
+                pet.type.label(l10n),
+                pet.breed ?? l10n.breedUnregistered,
+              ].join(' ${l10n.listSeparator} '),
+              style: muted,
             ),
-          ),
-          const Icon(Icons.chevron_right),
-        ],
+          ],
+        ),
       ),
     );
   }

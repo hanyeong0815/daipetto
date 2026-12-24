@@ -23,6 +23,18 @@ String formatWeight(double weight) {
   return text == '-0' ? '0' : text;
 }
 
+/// 画面に出す体重の数字。小数は少なくとも1桁（8 → 8.0）。入力欄には使わない。
+String displayWeight(double weight) {
+  final text = formatWeight(weight);
+  return text.contains('.') ? text : '$text.0';
+}
+
+/// 数字の後ろの単位。数字と単位の間では改行しない。
+const kgUnit = '\u00A0kg';
+
+/// 画面に出す体重（単位つき）。
+String weightText(double weight) => '${displayWeight(weight)}$kgUnit';
+
 /// 日本時間の今日時点の年齢。未来の日付は null。
 String? ageLabel(AppLocalizations l10n, String birthDate, {DateTime? now}) {
   final birth = parseDate(birthDate);

@@ -177,7 +177,7 @@ class App {
   Future<void> start() async {
     await const FlutterSecureStorage().deleteAll();
     // 一覧の下の項目も組み立てられるように、縦に長い画面にする
-    await tester.binding.setSurfaceSize(const Size(420, 3000));
+    await tester.binding.setSurfaceSize(const Size(420, 4000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
@@ -261,6 +261,21 @@ class App {
 
   Future<void> back() async {
     await tester.binding.handlePopRoute();
+    await settle();
+  }
+
+  /// 他のアプリから戻ったときと同じ通知を送る（ホームのデータを取り直す）。
+  Future<void> resume() async {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
     await settle();
   }
 
