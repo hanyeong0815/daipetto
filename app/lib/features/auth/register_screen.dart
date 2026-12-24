@@ -113,12 +113,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         controlAffinity: ListTileControlAffinity.leading,
         onChanged: (value) => setState(() => _terms = value ?? false),
       ),
+      _legalLink('利用規約を読む', '/terms'),
       CheckboxListTile(
         title: const Text('プライバシーポリシーへの同意（必須）'),
         value: _privacy,
         controlAffinity: ListTileControlAffinity.leading,
         onChanged: (value) => setState(() => _privacy = value ?? false),
       ),
+      _legalLink('プライバシーポリシーを読む', '/privacy'),
       const SizedBox(height: Spacing.md),
       SubmitButton(label: '会員登録を完了する', busy: _busy, onPressed: _submit),
       const SizedBox(height: Spacing.md),
@@ -127,5 +129,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         child: const Text('ログインに戻る'),
       ),
     ],
+  );
+
+  Widget _legalLink(String label, String path) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton(onPressed: () => context.push(path), child: Text(label)),
   );
 }

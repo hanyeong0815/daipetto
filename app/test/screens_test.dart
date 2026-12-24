@@ -147,6 +147,34 @@ void main() {
     });
   });
 
+  testWidgets('規約の本文を開いて戻っても入力内容は残る', (tester) async {
+    await pumpApp(tester, FakeAdapter((_) => ok()));
+    await tap(tester, find.textContaining('会員登録'));
+    await tester.enterText(field('メールアドレス'), 'a@example.com');
+    await tester.enterText(field('パスワード'), 'password1');
+    await tester.enterText(field('パスワード確認'), 'password2');
+    await tester.enterText(field('ニックネーム'), 'たろう');
+    await tap(tester, find.text('利用規約への同意（必須）'));
+
+    for (final (link, heading) in [
+      ('利用規約を読む', '第1条（適用）'),
+      ('プライバシーポリシーを読む', '1. 取得する情報'),
+    ]) {
+      await tap(tester, find.text(link));
+      expect(find.text(heading), findsOneWidget);
+      await tap(tester, find.byType(BackButton));
+      for (final text in ['a@example.com', 'password1', 'password2', 'たろう']) {
+        expect(find.text(text), findsOneWidget);
+      }
+      expect(
+        tester
+            .widgetList<Checkbox>(find.byType(Checkbox))
+            .where((box) => box.value ?? false),
+        hasLength(1),
+      );
+    }
+  });
+
   testWidgets('再取得に失敗してもデータを残し、帯から再試行できる', (tester) async {
     var fail = false;
     final gate = <Completer<String>>[];

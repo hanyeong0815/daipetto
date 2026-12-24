@@ -10,8 +10,10 @@ import koh.portfolio.springapi.application.auth.usecase.LoginUseCase;
 import koh.portfolio.springapi.application.auth.usecase.LogoutUseCase;
 import koh.portfolio.springapi.application.auth.usecase.RefreshTokenUseCase;
 import koh.portfolio.springapi.common.exception.GlobalExceptionHandler;
+import koh.portfolio.springapi.domain.auth.exception.AuthErrorCode;
 import koh.portfolio.springapi.domain.user.model.Role;
 import koh.portfolio.springapi.infrastructure.security.jwt.JwtAuthenticationFilter;
+import koh.portfolio.springapi.infrastructure.security.ratelimit.AuthRateLimiter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -57,6 +61,31 @@ class AuthControllerTest {
 
     @MockitoBean
     private LogoutUseCase logoutUseCase;
+
+    @MockitoBean
+    private AuthRateLimiter authRateLimiter;
+
+    @Test
+    @DisplayName("ログイン・再発行は回数の上限を超えると429で、処理を行わない")
+    void too_many_requests() throws Exception {
+        doThrow(AuthErrorCode.TOO_MANY_REQUESTS.defaultException())
+                .when(authRateLimiter).checkLogin("127.0.0.1", "test@example.com");
+        doThrow(AuthErrorCode.TOO_MANY_REQUESTS.defaultException())
+                .when(authRateLimiter).checkRefresh("127.0.0.1");
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest("test@example.com", "password123"))))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("AUTH-007"));
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RefreshTokenRequest("token"))))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("AUTH-007"));
+
+        verifyNoInteractions(loginUseCase, refreshTokenUseCase);
+    }
 
     @Test
     @DisplayName("POST /api/v1/auth/login - ログイン成功")

@@ -10,3 +10,8 @@ spring:
 analysis-api:
   url: ${ANALYSIS_API_URL:http://localhost:8000}
   internal-api-key: ${INTERNAL_API_KEY:}
+
+# ログイン・Token再発行の1分あたりの上限（docs/09 §12-1）。環境変数での変更は、連続ログインを行う検証用
+auth-rate-limit:
+  per-account: ${AUTH_RATE_LIMIT_PER_ACCOUNT:5}
+  per-ip: ${AUTH_RATE_LIMIT_PER_IP:30}

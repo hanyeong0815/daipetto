@@ -2,6 +2,7 @@
 
 使い捨てのDBに対して起動した Spring API が2つ必要（2つ目は分析APIに接続できない設定）。
 E-22 はアクセストークンの期限切れを待つため、1つ目は JWT_ACCESS_TOKEN_EXPIRATION_MINUTES=1 で起動する。
+連続してログインするため、2つとも AUTH_RATE_LIMIT_PER_ACCOUNT と AUTH_RATE_LIMIT_PER_IP を 100000 で起動する。
 日付の境界を確認するため、日本時間 21 時までに実行する。
 
     python app/integration_test/run.py --port 18081 --analysis-down-port 18084 \

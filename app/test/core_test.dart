@@ -105,6 +105,13 @@ void main() {
       expect(redirectFor(loading, '/splash'), isNull);
     });
 
+    test('規約の本文は未ログインでも開ける', () {
+      expect(redirectFor(out, '/terms'), isNull);
+      expect(redirectFor(out, '/privacy'), isNull);
+      expect(redirectFor(signedIn(UserRole.user), '/terms'), isNull);
+      expect(redirectFor(loading, '/terms'), '/splash');
+    });
+
     test('未ログインはログインと会員登録だけ', () {
       expect(redirectFor(out, '/pets/1'), '/login');
       expect(redirectFor(out, '/admin/users'), '/login');

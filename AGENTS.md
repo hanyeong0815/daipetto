@@ -49,7 +49,7 @@ presentation/{X}/ controllers
 6. Role checks via `@PreAuthorize("hasAuthority('ROLE_...')")`; SecurityConfig only guarantees `authenticated()`.
 7. Owner checks use `Preconditions.validate` (see `UpdatePetService`).
 8. State transitions are Domain methods that return a new instance (see `Vaccination.complete()`). Domain Lombok: `@Getter` and constructors only.
-9. Auth: access token 30 min, refresh token 14 days, rotated on every use, one active refresh token per user, stored in PostgreSQL. Login, refresh, logout and suspension take the user row lock (`UserRepository.lockForSessionUpdate`) before touching tokens (docs/12 §3-11). `JwtAuthenticationFilter` loads the user on every request, so suspension and role changes apply at once (docs/09 §3-5).
+9. Auth: access token 30 min, refresh token 14 days, rotated on every use, one active refresh token per user, stored in PostgreSQL as a SHA-256 hash only. Login, refresh, logout and suspension take the user row lock (`UserRepository.lockForSessionUpdate`) before touching tokens (docs/12 §3-11). `JwtAuthenticationFilter` loads the user on every request, so suspension and role changes apply at once (docs/09 §3-5).
 
 ## 4. API
 
@@ -68,6 +68,7 @@ New codes follow `{DOMAIN}-{seq}`; `{DOMAIN}-999` is the domain default. Respons
 | AUTH-004 | 期限切れRefresh Token | 401 |
 | AUTH-005 | アクセス権限なし | 403 |
 | AUTH-006 | 非サポートToken | 401 |
+| AUTH-007 | ログイン・再発行の回数超過（docs/09 §12-1） | 429 |
 | USER-001 | 重複メール | 409 |
 | USER-002 | 入力バリデーション（定義のみ・未使用） | 400 |
 | USER-003 | 存在しないユーザー | 404 |
