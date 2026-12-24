@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/async_state_view.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/figure.dart';
 import '../../core/widgets/snack.dart';
 import '../analysis/analysis_api.dart';
 import '../pets/pet_format.dart';
@@ -118,6 +119,8 @@ class _HealthRecordScreenState extends ConsumerState<HealthRecordScreen> {
     final l10n = context.l10n;
     return AppCard(
       key: ValueKey(record.id),
+      // 右上の「⋮」が高さを持つので、上と右の余白を詰めて、見た目を16にそろえる
+      padding: const EdgeInsets.fromLTRB(Spacing.md, 4, 4, Spacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -126,33 +129,55 @@ class _HealthRecordScreenState extends ConsumerState<HealthRecordScreen> {
               Expanded(
                 child: Text(
                   record.recordedDate,
-                  style: text.bodyMedium?.copyWith(
+                  style: text.titleSmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: l10n.editRecordOn(record.recordedDate),
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: _busy ? null : () => _openForm(record),
-              ),
-              IconButton(
-                tooltip: l10n.deleteRecordOn(record.recordedDate),
-                icon: const Icon(Icons.delete_outline),
-                color: Theme.of(context).colorScheme.error,
-                onPressed: _busy ? null : () => _delete(record),
+              RowMenu(
+                tooltip: l10n.recordActions(record.recordedDate),
+                enabled: !_busy,
+                items: [
+                  (
+                    label: l10n.edit,
+                    semantics: l10n.editRecordOn(record.recordedDate),
+                    run: () => _openForm(record),
+                    danger: false,
+                  ),
+                  (
+                    label: l10n.delete,
+                    semantics: l10n.deleteRecordOn(record.recordedDate),
+                    run: () => _delete(record),
+                    danger: true,
+                  ),
+                ],
               ),
             ],
           ),
-          if (record.weight != null)
-            Text(
-              l10n.weightColon('${formatWeight(record.weight!)} kg'),
-              style: text.titleLarge,
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (record.weight != null)
+                  Figure(
+                    displayWeight(record.weight!),
+                    kgUnit,
+                    semanticsLabel: l10n.weightColon(
+                      weightText(record.weight!),
+                    ),
+                  ),
+                if (record.symptom?.isNotEmpty ?? false) ...[
+                  const SizedBox(height: Spacing.xs),
+                  Pill(l10n.symptomColon(record.symptom!), neutral: true),
+                ],
+                if (record.memo?.isNotEmpty ?? false) ...[
+                  const SizedBox(height: Spacing.xs),
+                  Text(l10n.memoColon(record.memo!)),
+                ],
+              ],
             ),
-          if (record.symptom?.isNotEmpty ?? false)
-            Text(l10n.symptomColon(record.symptom!)),
-          if (record.memo?.isNotEmpty ?? false)
-            Text(l10n.memoColon(record.memo!)),
+          ),
         ],
       ),
     );
@@ -284,12 +309,12 @@ class _HealthRecordFormState extends ConsumerState<_HealthRecordForm> {
     onSubmit: _save,
     onChanged: () => setState(() {}),
     children: [
-      DateTile(
+      DateField(
         label: context.l10n.date,
-        date: _date,
+        value: formatDate(_date),
         onTap: _busy ? null : _pickDate,
       ),
-      const SizedBox(height: Spacing.sm),
+      const SizedBox(height: Spacing.md),
       TextFormField(
         controller: _weight,
         validator: _validateWeight,
@@ -313,7 +338,10 @@ class _HealthRecordFormState extends ConsumerState<_HealthRecordForm> {
             (v ?? '').trim().length > 1000 ? context.l10n.memoTooLong : null,
         minLines: 3,
         maxLines: 8,
-        decoration: InputDecoration(labelText: context.l10n.memoOptional),
+        decoration: InputDecoration(
+          labelText: context.l10n.memoOptional,
+          alignLabelWithHint: true,
+        ),
       ),
     ],
   );

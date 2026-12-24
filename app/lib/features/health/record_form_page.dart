@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/date/jst.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_card.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../auth/auth_form.dart';
 import '../../core/l10n.dart';
@@ -57,8 +58,13 @@ class RecordFormPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ...children,
-                  const SizedBox(height: Spacing.md),
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
+                    ),
+                  ),
+                  const SizedBox(height: Spacing.xs),
                   if (error != null) FormErrorText(error!),
                   SubmitButton(
                     label: submitLabel,
@@ -98,25 +104,32 @@ Future<DateTime?> pickDate(
   );
 }
 
-/// タップして日付を選ぶ行。
-class DateTile extends StatelessWidget {
-  const DateTile({
+/// タップして日付を選ぶ欄。ほかの入力欄と同じ枠にする。
+class DateField extends StatelessWidget {
+  const DateField({
     super.key,
     required this.label,
-    required this.date,
+    required this.value,
     required this.onTap,
   });
 
   final String label;
-  final DateTime date;
+  final String value;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(label),
-    subtitle: Text(formatDate(date)),
-    trailing: Icon(Icons.calendar_today, semanticLabel: context.l10n.pickDate),
+  Widget build(BuildContext context) => InkWell(
     onTap: onTap,
+    borderRadius: BorderRadius.circular(12),
+    child: InputDecorator(
+      decoration: InputDecoration(
+        labelText: label,
+        suffixIcon: Icon(
+          Icons.calendar_today,
+          semanticLabel: context.l10n.pickDate,
+        ),
+      ),
+      child: Text(value),
+    ),
   );
 }

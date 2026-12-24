@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/l10n.dart';
-import '../../core/widgets/pet_tag.dart';
+import '../../core/widgets/app_card.dart';
+import '../pets/pet_api.dart';
+import '../pets/pet_face.dart';
 import '../../core/widgets/revalidate_on_locale_change.dart';
 
 /// ログイン・会員登録で共通の枠。キーボード表示中もスクロールできる。
@@ -11,7 +13,11 @@ class AuthScaffold extends StatelessWidget {
     super.key,
     required this.formKey,
     required this.children,
+    this.title,
   });
+
+  /// 指定すると、アプリ名の代わりに画面の名前を出し、絵を小さくする。
+  final String? title;
 
   final GlobalKey<FormState> formKey;
   final List<Widget> children;
@@ -23,7 +29,7 @@ class AuthScaffold extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(Spacing.lg),
+            padding: const EdgeInsets.all(Spacing.md),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 430),
               child: Form(
@@ -33,28 +39,53 @@ class AuthScaffold extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Align(
-                          alignment: Alignment.centerLeft,
-                          child: PetTag.icon(Icons.pets, size: 64),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.end,
+                          spacing: Spacing.sm,
+                          children: [
+                            PetFace(PetType.cat, size: title == null ? 64 : 44),
+                            PetFace(PetType.dog, size: title == null ? 88 : 56),
+                            PetFace(
+                              PetType.rabbit,
+                              size: title == null ? 64 : 44,
+                            ),
+                          ],
                         ),
                         const SizedBox(height: Spacing.sm),
-                        // 文字を大きくしても、アプリ名の途中で折り返さない
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'Daipetto',
-                            style: theme.textTheme.headlineLarge?.copyWith(
-                              color: theme.colorScheme.primary,
+                        if (title != null)
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              title!,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.headlineSmall,
+                            ),
+                          )
+                        else ...[
+                          // 文字を大きくしても、アプリ名の途中で折り返さない
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Daipetto',
+                              style: theme.textTheme.headlineLarge?.copyWith(
+                                color: theme.colorScheme.primary,
+                              ),
                             ),
                           ),
+                          Text(
+                            context.l10n.tagline,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyLarge,
+                          ),
+                        ],
+                        const SizedBox(height: Spacing.lg),
+                        AppCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: children,
+                          ),
                         ),
-                        Text(
-                          context.l10n.tagline,
-                          style: theme.textTheme.bodyLarge,
-                        ),
-                        const SizedBox(height: Spacing.xl),
-                        ...children,
                       ],
                     ),
                   ),
@@ -137,7 +168,7 @@ class FormErrorText extends StatelessWidget {
         padding: const EdgeInsets.all(Spacing.sm),
         decoration: BoxDecoration(
           color: isError ? colors.errorContainer : colors.secondaryContainer,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Text(
           message,

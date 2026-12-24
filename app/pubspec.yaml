@@ -30,6 +30,8 @@ flutter:
   generate: true
   assets:
     - assets/fonts/OFL.txt
+    # ペットの種類の絵（Microsoft Fluent Emoji、MIT）
+    - assets/pets/
   # LINE Seed（SIL Open Font License 1.1）。日本語と韓国語を同じ字形の設計でそろえる
   fonts:
     - family: LINESeedJP

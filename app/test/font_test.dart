@@ -39,6 +39,8 @@ void main() {
       context: tester.element(find.byType(Scaffold)),
       builder: datePickerBuilder,
       initialDate: DateTime(2026, 12, 24),
+      // 今日のマスは枠の分だけ狭いので、幅の広い日を今日にして測る
+      currentDate: DateTime(2026, 12, 25),
       firstDate: DateTime(2026),
       lastDate: DateTime(2027),
     );
@@ -53,8 +55,8 @@ void main() {
     }
   });
 
-  testWidgets('設定のライセンス一覧に同梱フォントが載る', (tester) async {
-    app.registerFontLicense();
+  testWidgets('設定のライセンス一覧に同梱フォントと絵が載る', (tester) async {
+    app.registerAssetLicenses();
     await tester.pumpWidget(
       ProviderScope(
         overrides: fakeOverrides(FakeAdapter((_) => ok()), MemoryTokenStore()),
@@ -84,5 +86,6 @@ void main() {
       }
     }
     expect(find.text('LINE Seed'), findsOneWidget);
+    expect(find.text('Fluent Emoji'), findsOneWidget);
   });
 }

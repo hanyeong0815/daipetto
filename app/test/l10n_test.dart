@@ -386,7 +386,7 @@ void main() {
       ('/pets', ko.navPets),
       ('/notifications', ko.reminderMessage('모모', '광견병', '2026-05-27')),
       ('/settings', ko.settings),
-      ('/settings/withdrawal', ko.withdrawalErased),
+      ('/settings/withdrawal', ko.withdrawalErasedHeading),
       ('/terms', koLegalNotice),
       ('/privacy', koLegalNotice),
       ('/admin/users', ko.userManagement),

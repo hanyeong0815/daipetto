@@ -59,6 +59,12 @@ Future<void> pump(
 
 Finder field(String label) => find.widgetWithText(TextFormField, label);
 
+/// 記録の「⋮」を開いて選ぶ。
+Future<void> menu(WidgetTester tester, String date, String item) async {
+  await tap(tester, find.byTooltip('$dateの記録の操作'));
+  await tap(tester, find.text(item));
+}
+
 Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -141,7 +147,7 @@ void main() {
       tester.getTopLeft(find.text('2026-02-01').last).dy,
       lessThan(tester.getTopLeft(find.text('2026-01-01')).dy),
     );
-    expect(find.text('体重: 4 kg'), findsOneWidget);
+    expect(find.text('4.0\u00A0kg'), findsOneWidget);
     expect(find.text('症状: 咳'), findsOneWidget);
     expect(find.text('メモ: 様子見'), findsOneWidget);
   });
@@ -192,7 +198,7 @@ void main() {
       tester,
       server([record(7, '2026-01-01', weight: 4.5, symptom: '咳', memo: 'm')]),
     );
-    await tap(tester, find.byTooltip('2026-01-01の記録を編集'));
+    await menu(tester, '2026-01-01', '編集');
 
     await tester.enterText(field('体重（任意）'), '');
     await tap(tester, save);
@@ -243,11 +249,11 @@ void main() {
     ], write: () => apiError(404, 'HEALTH-001', '記録がありません。'));
     await pump(tester, adapter);
 
-    await tap(tester, find.byTooltip('2026-01-01の記録を削除'));
+    await menu(tester, '2026-01-01', '削除');
     await tap(tester, find.text('キャンセル'));
     expect(writes, isEmpty);
 
-    await tap(tester, find.byTooltip('2026-01-01の記録を削除'));
+    await menu(tester, '2026-01-01', '削除');
     await tap(tester, find.text('削除する'));
     expect(writes.single.method, 'DELETE');
     expect(find.text('記録がありません。'), findsOneWidget);
@@ -262,12 +268,12 @@ void main() {
       await tester.tap(save);
     },
     '更新': (tester) async {
-      await tap(tester, find.byTooltip('2026-01-01の記録を編集'));
+      await menu(tester, '2026-01-01', '編集');
       await tester.ensureVisible(save);
       await tester.tap(save);
     },
     '削除': (tester) async {
-      await tap(tester, find.byTooltip('2026-01-01の記録を削除'));
+      await menu(tester, '2026-01-01', '削除');
       await tester.tap(find.text('削除する'));
     },
   };
@@ -314,7 +320,7 @@ void main() {
     bool canPop() => (tester.widget(scope) as PopScope).canPop;
     expect(canPop(), isTrue);
 
-    await tap(tester, find.byTooltip('2026-01-01の記録を削除'));
+    await menu(tester, '2026-01-01', '削除');
     await tester.tap(find.text('削除する'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(canPop(), isFalse);

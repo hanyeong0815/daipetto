@@ -9,10 +9,8 @@ abstract final class Spacing {
   static const xl = 32.0;
 }
 
-/// 首輪の緑と、鈴の黄。黄は [ColorScheme.primaryContainer] で、名札と追加ボタンにだけ使う。
+/// 首輪の緑。操作（ボタン・追加・選択中）はこの1色にそろえる。
 const _primary = Color(0xFF00593B);
-const _bell = Color(0xFFFFC72C);
-const _onBell = Color(0xFF1F1A00);
 
 ThemeData buildTheme([Brightness brightness = Brightness.light]) {
   final colors = brightness == Brightness.light
@@ -25,7 +23,8 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
     fontSize: 16,
     fontWeight: FontWeight.w700,
   );
-  final fieldShape = BorderRadius.circular(8);
+  final fieldShape = BorderRadius.circular(12);
+  final buttonShape = BorderRadius.circular(14);
   OutlineInputBorder border(Color color, [double width = 1]) =>
       OutlineInputBorder(
         borderRadius: fieldShape,
@@ -44,6 +43,12 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       foregroundColor: colors.onSurface,
       scrolledUnderElevation: 0,
     ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: colors.primary,
+      foregroundColor: colors.onPrimary,
+      extendedTextStyle: buttonText,
+    ),
+    listTileTheme: ListTileThemeData(iconColor: colors.onSurfaceVariant),
     dividerTheme: DividerThemeData(color: colors.outlineVariant, space: 1),
     inputDecorationTheme: InputDecorationTheme(
       border: border(colors.outline),
@@ -56,7 +61,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       style: FilledButton.styleFrom(
         minimumSize: buttonSize,
         textStyle: buttonText,
-        shape: RoundedRectangleBorder(borderRadius: fieldShape),
+        shape: RoundedRectangleBorder(borderRadius: buttonShape),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -64,7 +69,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
         minimumSize: const Size(48, 48),
         textStyle: buttonText.copyWith(fontSize: 15),
         side: BorderSide(color: colors.outline),
-        shape: RoundedRectangleBorder(borderRadius: fieldShape),
+        shape: RoundedRectangleBorder(borderRadius: buttonShape),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -75,7 +80,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
     ),
     // 選択中は塗りの強調色。灰色だと無効に見える
     chipTheme: ChipThemeData(
-      backgroundColor: colors.surface,
+      backgroundColor: colors.surfaceContainerLowest,
       selectedColor: colors.primary,
       checkmarkColor: colors.onPrimary,
       side: WidgetStateBorderSide.resolveWith(
@@ -100,7 +105,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       shape: const StadiumBorder(),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: colors.surfaceContainer,
+      backgroundColor: colors.surfaceContainerLowest,
       indicatorColor: colors.primary,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
@@ -113,6 +118,11 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
     // 既定の年月の色（本文色の60%）は、明るい画面で 4.5:1 に届かない
     datePickerTheme: DatePickerThemeData(
       subHeaderForegroundColor: colors.onSurfaceVariant,
+      // 今日のマスは枠の分だけ狭い。既定の大きさでは、拡大すると幅の広い日（25など）が欠ける
+      dayStyle: _textTheme.bodyMedium?.copyWith(
+        fontFamily: _family,
+        fontFamilyFallback: _fallback,
+      ),
       // 見出しの欄は高さが固定で、headlineLarge のままだと文字の拡大ではみ出す
       headerHeadlineStyle: _textTheme.titleLarge?.copyWith(
         fontFamily: _family,
@@ -132,6 +142,8 @@ const _fallback = ['LINESeedKR'];
 
 /// 見出しは太く大きく、補足は小さく。太さは同梱した2種類（400・700）だけを使う。
 const _textTheme = TextTheme(
+  // 体重・点数などの大きな数字
+  displaySmall: TextStyle(fontSize: 44, height: 1.15, fontWeight: _bold),
   headlineLarge: TextStyle(fontSize: 36, height: 1.2, fontWeight: _bold),
   headlineSmall: TextStyle(fontSize: 26, height: 1.35, fontWeight: _bold),
   titleLarge: TextStyle(fontSize: 21, height: 1.4, fontWeight: _bold),
@@ -145,37 +157,27 @@ const _textTheme = TextTheme(
 );
 const _bold = FontWeight.w700;
 
-/// ダークは seed の結果を使う。
+/// ダークは seed の結果を使い、面は背景より一段明るくする。
 ColorScheme _darkColors() {
   final seed = ColorScheme.fromSeed(
     seedColor: const Color(0xFF006D37),
     brightness: Brightness.dark,
   );
-  return seed.copyWith(
-    // ダークの primary は明るい緑なので、広い面にはライトと同じ濃い緑を使う
-    primaryFixed: _primary,
-    onPrimaryFixed: Colors.white,
-    primaryContainer: _bell,
-    onPrimaryContainer: _onBell,
-    surfaceContainerLowest: seed.surface,
-  );
+  return seed.copyWith(surfaceContainerLowest: seed.surfaceContainer);
 }
 
 ColorScheme _lightColors() =>
     ColorScheme.fromSeed(seedColor: _primary).copyWith(
       primary: _primary,
       onPrimary: Colors.white,
-      primaryFixed: _primary,
-      onPrimaryFixed: Colors.white,
-      primaryContainer: _bell,
-      onPrimaryContainer: _onBell,
       secondaryContainer: const Color(0xFFDCEFE4),
       onSecondaryContainer: const Color(0xFF003822),
       error: const Color(0xFFB3261E),
       onError: Colors.white,
       errorContainer: const Color(0xFFFFE1DD),
       onErrorContainer: const Color(0xFF7A120C),
-      surface: Colors.white,
+      // 淡い緑の背景に、白い面を浮かべる
+      surface: const Color(0xFFF1F4F0),
       onSurface: const Color(0xFF14211B),
       onSurfaceVariant: const Color(0xFF4A5A52),
       surfaceContainerLowest: Colors.white,

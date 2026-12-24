@@ -8,12 +8,17 @@ import '../../core/date/jst.dart';
 import '../../core/session/session.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/pet_tag.dart';
+import '../../core/widgets/date_stamp.dart';
+import '../../core/widgets/figure.dart';
+import 'pet_face.dart';
 import '../../core/widgets/async_state_view.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/snack.dart';
 import '../notifications/notification_api.dart';
 import '../vaccinations/vaccination_api.dart';
+import '../analysis/analysis_api.dart';
+import '../analysis/weight_chart.dart';
+import '../health/health_record_api.dart';
 import 'pet_api.dart';
 import 'pet_format.dart';
 import '../../core/l10n.dart';
@@ -67,6 +72,13 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
   Widget build(BuildContext context) {
     final petId = widget.petId;
     final value = ref.watch(petProvider(petId));
+    // 他の端末で削除されていたら、戻った先の一覧からも消す
+    ref.listen(petProvider(petId), (_, next) {
+      if (next.isLoading || !next.hasError) return;
+      if (ApiException.from(next.error!).status == 404) {
+        ref.invalidate(petsProvider);
+      }
+    });
     _hidden = hidesData(value, wasHidden: _hidden);
     final pet = _hidden ? null : value.value;
     // 削除中は戻れないようにして、完了後に必ず一覧を更新する
@@ -74,7 +86,8 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
       canPop: !_deleting,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(pet?.name ?? context.l10n.petDetail),
+          // 名前は本文の先頭に大きく出すので、ここには重ねない
+          title: Text(context.l10n.petDetail),
           actions: [
             if (pet != null)
               IconButton(
@@ -91,6 +104,7 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
             value: value,
             onRefresh: () {
               ref.invalidate(vaccinationsProvider(petId));
+              ref.invalidate(healthRecordsProvider(petId));
               return ref.refresh(petProvider(petId).future);
             },
             builder: _content,
@@ -104,74 +118,48 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
     final l10n = context.l10n;
     final birthDate = pet.birthDate;
     final age = birthDate == null ? null : ageLabel(l10n, birthDate);
-    final weight = pet.weight;
+    final gender =
+        pet.gender?.label(l10n) ?? (pet.rawGender == null ? null : l10n.unset);
+    final header = [?pet.breed, ?gender, ?age];
+    // 名前の下の行に出した値は繰り返さない。未登録の項目はここで示す
+    final facts = [
+      (l10n.petType, pet.type.label(l10n)),
+      if (pet.breed == null) (l10n.breed, null),
+      (l10n.birthDate, birthDate),
+      if (gender == null) (l10n.gender, null),
+      (l10n.neutering, pet.neutered ? l10n.done : l10n.notDone),
+      (l10n.microchip, pet.microchipNumber),
+    ];
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(Spacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              PetTag(pet.name, size: 72),
-              const SizedBox(width: Spacing.md),
-              Expanded(
-                child: Text(
-                  [
-                    pet.type.label(l10n),
-                    ?pet.breed,
-                    ?age,
-                  ].join(l10n.listSeparator),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-            ],
-          ),
+          Center(child: PetFace(pet.type, size: 112)),
           const SizedBox(height: Spacing.xs),
-          for (final (icon, label, path) in [
-            (Icons.monitor_heart_outlined, l10n.healthRecords, 'health'),
-            (Icons.show_chart, l10n.analysis, 'analysis'),
-          ])
-            AppCard(
-              onTap: () => context.push('/pets/${widget.petId}/$path'),
-              child: Row(
-                children: [
-                  Icon(icon),
-                  const SizedBox(width: Spacing.sm),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right),
-                ],
+          Text(
+            pet.name,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          if (header.isNotEmpty)
+            Text(
+              header.join(l10n.listSeparator),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
+          const SizedBox(height: Spacing.md),
+          _Entries(widget.petId),
           _UpcomingVaccinations(widget.petId),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: Spacing.lg),
+          AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Spacing.sm,
               children: [
-                for (final (label, value) in [
-                  (l10n.name, pet.name),
-                  (l10n.petType, pet.type.label(l10n)),
-                  (l10n.breed, pet.breed),
-                  (l10n.birthDate, birthDate),
-                  (l10n.age, age),
-                  (
-                    l10n.gender,
-                    pet.gender?.label(l10n) ??
-                        (pet.rawGender == null ? null : l10n.unset),
-                  ),
-                  (
-                    l10n.weight,
-                    weight == null ? null : '${formatWeight(weight)} kg',
-                  ),
-                  (l10n.neutering, pet.neutered ? l10n.done : l10n.notDone),
-                  (l10n.microchip, pet.microchipNumber),
-                ])
+                for (final (label, value) in facts)
                   _Field(label, value ?? l10n.notRegistered),
               ],
             ),
@@ -192,6 +180,7 @@ class _PetDetailScreenState extends ConsumerState<PetDetailScreen> {
   }
 }
 
+/// 項目名と値の1行。入りきらないときは値を次の行へ送る。
 class _Field extends StatelessWidget {
   const _Field(this.label, this.value);
 
@@ -200,26 +189,109 @@ class _Field extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
     return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        // 文字を大きくすると横に並ばないので、折り返して縦に並べる
-        child: Wrap(
-          spacing: Spacing.md,
-          children: [
-            SizedBox(
-              width: 132,
-              child: Text(
-                label,
-                style: text.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Spacing.md,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-            Text(value, style: text.bodyLarge),
-          ],
+          ),
+          Text(value, style: theme.textTheme.bodyLarge),
+        ],
+      ),
+    );
+  }
+}
+
+/// 健康記録と分析への入口。同じ健康記録から、最新の体重と推移の線を出す。
+class _Entries extends ConsumerWidget {
+  const _Entries(this.petId);
+
+  final int petId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final value = ref.watch(healthRecordsProvider(petId));
+    final records = value.value;
+    final latest = records?.where((r) => r.weight != null).firstOrNull;
+    final history = records == null
+        ? const <WeightPoint>[]
+        : weightHistory(records);
+
+    Widget entry(String label, String path, List<Widget> children) => AppCard(
+      onTap: () => context.push('/pets/$petId/$path'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(label, style: theme.textTheme.titleMedium)),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+          const SizedBox(height: Spacing.xs),
+          ...children,
+        ],
+      ),
+    );
+
+    final health = entry(l10n.healthRecords, 'health', [
+      if (value.hasError && !value.isLoading) ...[
+        Text(l10n.healthLoadFailed(errorMessage(l10n, value.error!))),
+        TextButton(
+          onPressed: () => ref.invalidate(healthRecordsProvider(petId)),
+          child: Text(l10n.retry),
         ),
+      ] else if (records == null)
+        LinearProgressIndicator(semanticsLabel: l10n.loadingHealth)
+      else if (latest == null)
+        Text(
+          records.isEmpty ? l10n.noHealthSummary : l10n.noWeightRecord,
+          style: muted,
+        )
+      else ...[
+        Figure(
+          displayWeight(latest.weight!),
+          kgUnit,
+          style: theme.textTheme.headlineSmall,
+          semanticsLabel: l10n.weightColon(weightText(latest.weight!)),
+        ),
+        Text(latest.recordedDate, style: muted),
+      ],
+    ]);
+    final analysis = entry(l10n.analysis, 'analysis', [
+      if (history.length > 1)
+        SizedBox(height: 48, child: WeightSparkline(points: history))
+      else
+        Icon(Icons.show_chart, color: theme.colorScheme.primary, size: 32),
+    ]);
+
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [health, analysis],
+      );
+    }
+    // 中身の量が違っても高さをそろえる
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: health),
+          const SizedBox(width: Spacing.sm),
+          Expanded(child: analysis),
+        ],
       ),
     );
   }
@@ -252,11 +324,28 @@ class _UpcomingVaccinations extends ConsumerWidget {
             return [
               if (upcoming.isEmpty) Text(l10n.noUpcoming),
               for (final v in upcoming)
-                Text(
-                  l10n.upcomingLine(
-                    v.vaccineName,
-                    v.scheduledDate,
-                    dueLabel(l10n, daysUntil(v.scheduledDate)),
+                Padding(
+                  padding: const EdgeInsets.only(top: Spacing.sm),
+                  child: Beside(
+                    leading: DateStamp(
+                      v.scheduledDate,
+                      overdue: daysUntil(v.scheduledDate) < 0,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          v.vaccineName,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(l10n.plannedDate(v.scheduledDate)),
+                        const SizedBox(height: 4),
+                        Pill(
+                          dueLabel(l10n, daysUntil(v.scheduledDate)),
+                          alert: daysUntil(v.scheduledDate) < 0,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ];
@@ -269,8 +358,6 @@ class _UpcomingVaccinations extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.vaccines_outlined),
-              const SizedBox(width: Spacing.sm),
               Expanded(
                 child: Text(
                   l10n.vaccinationSchedule,
@@ -280,14 +367,8 @@ class _UpcomingVaccinations extends ConsumerWidget {
               const Icon(Icons.chevron_right),
             ],
           ),
-          Padding(
-            // 見出しの文字の左端にそろえる（アイコン24 + 間隔）
-            padding: const EdgeInsets.only(left: 24 + Spacing.sm),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: children,
-            ),
-          ),
+          const SizedBox(height: Spacing.sm),
+          ...children,
         ],
       ),
     );

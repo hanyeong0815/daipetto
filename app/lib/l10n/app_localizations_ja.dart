@@ -303,7 +303,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get readTerms => '利用規約を読む';
 
   @override
-  String get confirmPrivacy => 'プライバシーポリシーを確認しました（必須）';
+  String get confirmPrivacy => 'プライバシーポリシーを確認しました（⁠必⁠須⁠）';
 
   @override
   String get readPrivacy => 'プライバシーポリシーを読む';
@@ -514,9 +514,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addHealthRecord => '健康記録を追加する';
 
   @override
-  String latestWeight(Object weight) {
-    return '最新 $weight';
-  }
+  String get latestLabel => '最新';
 
   @override
   String weightChange(Object change) {
@@ -610,7 +608,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String penalty(Object points) {
-    return '減点 $points点';
+    return '−$points点';
   }
 
   @override
@@ -761,9 +759,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get registerPet => 'ペットを登録する';
 
   @override
-  String get healthSummaryHeading => '健康の記録';
-
-  @override
   String get myPets => 'マイペット';
 
   @override
@@ -786,11 +781,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noVaccinations => 'ワクチン接種予定はありません。';
 
   @override
-  String showMorePets(Object count) {
-    return '残り$count匹の記録を表示';
-  }
-
-  @override
   String healthLoadFailed(Object error) {
     return '健康記録を読み込めませんでした。$error';
   }
@@ -811,11 +801,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get noWeightRecord => '体重の記録はまだありません。';
-
-  @override
-  String weightOn(Object weight, Object date) {
-    return '体重 $weight（$date）';
-  }
 
   @override
   String symptomOn(Object symptom, Object date) {
@@ -895,7 +880,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get gender => '性別';
 
   @override
-  String get weight => '体重';
+  String get weight => '登録時の体重';
 
   @override
   String get neutering => '不妊手術';
@@ -920,11 +905,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get noUpcoming => '予定はありません。';
-
-  @override
-  String upcomingLine(Object vaccine, Object date, Object due) {
-    return '$vaccine: $date（$due）';
-  }
 
   @override
   String get unsupportedValue => '登録済みの値はこのアプリで未対応です。選び直さなければそのまま保存します。';
@@ -1091,7 +1071,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get scheduleRegistered => '予定を登録しました。';
 
   @override
-  String get vaccineName => 'ワクチン名';
+  String get vaccineName => 'ワクチン名（必須）';
 
   @override
   String get vaccineNameHint => '例: 混合ワクチン、狂犬病';
@@ -1104,4 +1084,23 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get scheduleDate => '接種予定日';
+
+  @override
+  String itemActions(Object name) {
+    return '$nameの操作';
+  }
+
+  @override
+  String recordActions(Object date) {
+    return '$dateの記録の操作';
+  }
+
+  @override
+  String get edit => '編集';
+
+  @override
+  String get scoringRules => '点数の決まり方';
+
+  @override
+  String get signUpTitle => '会員登録';
 }

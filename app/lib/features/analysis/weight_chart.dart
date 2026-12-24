@@ -48,7 +48,7 @@ class WeightChart extends StatelessWidget {
     final axis = weightAxis(points);
     final weights = points.map((p) => p.weight);
     final style = Theme.of(context).textTheme.bodySmall;
-    String kg(double v) => '${formatWeight(v)} kg';
+    String kg(double v) => weightText(v);
     return Semantics(
       image: true,
       excludeSemantics: true,
@@ -61,34 +61,87 @@ class WeightChart extends StatelessWidget {
         kg(weights.reduce(min)),
         kg(weights.reduce(max)),
       ),
-      // 目盛りは上下に置き、文字を大きくしてもグラフの幅が減らないようにする
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(kg(axis.max), style: style),
-          SizedBox(
-            height: 160,
-            child: CustomPaint(
-              painter: _WeightPainter(
-                points,
-                Theme.of(context).colorScheme.primary,
-                Theme.of(context).colorScheme.outlineVariant,
-              ),
-            ),
-          ),
-          Text(kg(axis.min), style: style),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: Spacing.md,
-            children: [
-              Text(points.first.date, style: style),
-              if (points.length > 1) Text(points.last.date, style: style),
-            ],
-          ),
-        ],
-      ),
+      child: _plot(context, axis, style, kg),
     );
   }
+
+  /// 目盛りの値は線の右端に置く。文字を大きくしたら、グラフの幅が減らないように上下へ回す。
+  Widget _plot(
+    BuildContext context,
+    ({double min, double max}) axis,
+    TextStyle? style,
+    String Function(double) kg,
+  ) {
+    const height = 160.0;
+    final beside = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    final colors = Theme.of(context).colorScheme;
+    final chart = SizedBox(
+      height: height,
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _WeightPainter(points, colors.primary, colors.outlineVariant),
+      ),
+    );
+    final dates = Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: Spacing.md,
+      children: [
+        Text(points.first.date, style: style),
+        if (points.length > 1) Text(points.last.date, style: style),
+      ],
+    );
+    Widget right(String text) => Align(
+      alignment: Alignment.centerRight,
+      child: Text(text, style: style),
+    );
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!beside) right(kg(axis.max)),
+        chart,
+        if (!beside) right(kg(axis.min)),
+        dates,
+      ],
+    );
+    if (!beside) return column;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: column),
+        const SizedBox(width: Spacing.xs),
+        SizedBox(
+          height: height,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(kg(axis.max), style: style),
+              Text(kg(axis.min), style: style),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 目盛りのない小さな推移の線。値は隣の文章で示すので読み上げない。
+class WeightSparkline extends StatelessWidget {
+  const WeightSparkline({super.key, required this.points});
+
+  final List<WeightPoint> points;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: Size.infinite,
+      painter: _WeightPainter(
+        points,
+        Theme.of(context).colorScheme.primary,
+        null,
+      ),
+    ),
+  );
 }
 
 class _WeightPainter extends CustomPainter {
@@ -98,13 +151,17 @@ class _WeightPainter extends CustomPainter {
 
   final List<WeightPoint> points;
   final Color color;
-  final Color gridColor;
+
+  /// null なら目盛り線を描かない。
+  final Color? gridColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final grid = Paint()..color = gridColor;
-    for (final y in [_inset, size.height - _inset]) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    if (gridColor case final color?) {
+      final grid = Paint()..color = color;
+      for (final y in [_inset, size.height - _inset]) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+      }
     }
     final offsets = [
       for (final o in chartOffsets(

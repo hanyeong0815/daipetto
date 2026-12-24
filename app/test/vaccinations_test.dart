@@ -85,6 +85,12 @@ Finder button(String label) => find.ancestor(
   matching: find.bySubtype<ButtonStyleButton>(),
 );
 
+/// [index] 番目の「⋮」を開いて [label] を選ぶ。
+Future<void> menu(WidgetTester tester, String label, {int index = 0}) async {
+  await tap(tester, find.byType(PopupMenuButton<VoidCallback>).at(index));
+  await tap(tester, find.widgetWithText(PopupMenuItem<VoidCallback>, label));
+}
+
 /// 画面を別の画面に差し替える（ログアウトなどで離れた状態）。
 Future<void> leave(WidgetTester tester) async {
   unawaited(
@@ -137,7 +143,12 @@ void main() {
     );
     expect(button('接種完了'), findsNWidgets(3));
     expect(button('再登録'), findsOneWidget);
-    expect(button('削除'), findsNWidgets(5));
+    // 中止と削除は1件ごとの「⋮」にまとめる
+    expect(find.byType(PopupMenuButton<VoidCallback>), findsNWidgets(5));
+    expect(find.text('削除'), findsNothing);
+    await tap(tester, find.byTooltip('超過の操作'));
+    expect(find.text('中止'), findsWidgets);
+    expect(find.text('削除'), findsOneWidget);
   });
 
   testWidgets('空の状態と、エラーからの再試行', (tester) async {
@@ -159,7 +170,7 @@ void main() {
     var response = Completer<ResponseBody>();
     await pump(tester, server([], write: () => response.future));
     await tap(tester, find.text('予定を追加'));
-    final name = find.widgetWithText(TextFormField, 'ワクチン名');
+    final name = find.widgetWithText(TextFormField, 'ワクチン名（必須）');
     final submit = find.widgetWithText(FilledButton, '登録');
 
     await tester.enterText(name, '　 ');
@@ -203,11 +214,11 @@ void main() {
     ], write: () => apiError(409, 'VACCINATION-003', '状態を変更できません。'));
     await pump(tester, adapter);
 
-    await tap(tester, button('中止'));
+    await menu(tester, '中止');
     await tap(tester, button('キャンセル'));
     expect(writes, isEmpty);
 
-    await tap(tester, button('中止'));
+    await menu(tester, '中止');
     await tap(tester, find.widgetWithText(FilledButton, '中止する'));
     expect(writes.single.path, '/api/v1/vaccinations/1/cancel');
     expect(find.text('状態を変更できません。'), findsOneWidget);
@@ -222,7 +233,7 @@ void main() {
     expect(writes.last.path, '/api/v1/vaccinations/5/reschedule');
     expect(writes.last.data, {'scheduledDate': day(0)});
 
-    await tap(tester, button('削除'));
+    await menu(tester, '削除');
     await tap(tester, find.widgetWithText(FilledButton, '削除する'));
     expect(writes.last.method, 'DELETE');
     expect(writes.last.path, '/api/v1/vaccinations/5');
@@ -237,7 +248,7 @@ void main() {
     final before = adapter.count('/api/v1/notifications');
     expect(before, 1);
 
-    await tap(tester, button('削除'));
+    await menu(tester, '削除');
     await tap(tester, find.widgetWithText(FilledButton, '削除する'));
     expect(adapter.count('/api/v1/notifications'), before + 1);
   });
@@ -246,7 +257,7 @@ void main() {
     '登録': (tester) async {
       await tap(tester, find.text('予定を追加'));
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'ワクチン名'),
+        find.widgetWithText(TextFormField, 'ワクチン名（必須）'),
         '狂犬病',
       );
       await tester.tap(find.widgetWithText(FilledButton, '登録'));
@@ -256,7 +267,7 @@ void main() {
       await tester.tap(button('接種完了').last);
     },
     '中止': (tester) async {
-      await tap(tester, button('中止').first);
+      await menu(tester, '中止');
       await tester.tap(find.widgetWithText(FilledButton, '中止する'));
     },
     '再登録': (tester) async {
@@ -264,7 +275,7 @@ void main() {
       await tester.tap(button('再登録').last);
     },
     '削除': (tester) async {
-      await tap(tester, button('削除').first);
+      await menu(tester, '削除');
       await tester.tap(find.widgetWithText(FilledButton, '削除する'));
     },
   };
@@ -308,7 +319,7 @@ void main() {
     bool canPop() => (tester.widget(scope) as PopScope).canPop;
     expect(canPop(), isTrue);
 
-    await tap(tester, button('削除'));
+    await menu(tester, '削除');
     await tester.tap(find.widgetWithText(FilledButton, '削除する'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(canPop(), isFalse);

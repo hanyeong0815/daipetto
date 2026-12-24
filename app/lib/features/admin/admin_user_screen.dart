@@ -306,7 +306,10 @@ class _AdminUserScreenState extends ConsumerState<AdminUserScreen> {
       padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
       sliver: SliverList.list(
         children: [
-          Text(context.l10n.userCount(data.total)),
+          Padding(
+            padding: const EdgeInsets.only(bottom: Spacing.xs),
+            child: Text(context.l10n.userCount(data.total)),
+          ),
           for (final user in data.users) _card(user, isSelf: user.id == myId),
           if (data.totalPages > 1)
             Wrap(

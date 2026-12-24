@@ -78,6 +78,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) => AuthScaffold(
     formKey: _formKey,
+    title: context.l10n.signUpTitle,
     children: [
       if (_error != null) FormErrorText(_error!(context.l10n)),
       TextFormField(
@@ -161,9 +162,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       margin: const EdgeInsets.only(bottom: Spacing.sm),
       // 選択の前後で中身が動かないよう、枠の太さは変えない
       foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          width: 1.5,
           color: missing
               ? colors.error
               : value
@@ -172,15 +172,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ),
       ),
       child: Material(
-        color: value ? colors.secondaryContainer : colors.surface,
-        borderRadius: BorderRadius.circular(8),
+        color: value
+            ? colors.secondaryContainer
+            : colors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             CheckboxListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              title: Text(label, style: Theme.of(context).textTheme.titleSmall),
+              horizontalTitleGap: 0,
+              title: Text(
+                label,
+                // 改行を防ぐ文字（U+2060）は読み上げに渡さない
+                semanticsLabel: label.replaceAll('\u2060', ''),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
               value: value,
               controlAffinity: ListTileControlAffinity.leading,
               onChanged: (value) => setState(() {
@@ -194,7 +202,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 child: OutlinedButton.icon(
                   onPressed: () => context.push(path),
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: colors.surface,
                     side: BorderSide(color: colors.primary),
                   ),
                   icon: const Icon(Icons.article_outlined),

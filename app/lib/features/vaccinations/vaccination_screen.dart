@@ -11,6 +11,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/date_stamp.dart';
 import '../../core/widgets/async_state_view.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/figure.dart';
 import '../../core/widgets/snack.dart';
 import '../analysis/analysis_api.dart';
 import '../health/record_form_page.dart';
@@ -192,11 +193,18 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
         96,
       ),
       children: [
-        Text(context.l10n.reminderInfo),
+        Text(
+          context.l10n.reminderInfo,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
         for (final MapEntry(key: status, value: list) in sections.entries)
           if (list.isNotEmpty) ...[
             Padding(
-              padding: const EdgeInsets.only(top: Spacing.md),
+              padding: const EdgeInsets.only(
+                top: Spacing.lg,
+                bottom: Spacing.xs,
+              ),
               child: Semantics(
                 header: true,
                 child: Text(
@@ -217,83 +225,83 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
     final days = v.status == VaccinationStatus.scheduled
         ? daysUntil(v.scheduledDate)
         : null;
+    final scheduled = v.status == VaccinationStatus.scheduled;
     return AppCard(
       key: ValueKey(v.id),
+      // 右上の「⋮」の分、上と右の余白を詰める
+      padding: const EdgeInsets.fromLTRB(Spacing.md, 4, 4, Spacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              DateStamp(
-                v.status == VaccinationStatus.completed
-                    ? v.completedDate ?? v.scheduledDate
-                    : v.scheduledDate,
-                overdue: days != null && days < 0,
-              ),
-              const SizedBox(width: Spacing.md),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(v.vaccineName, style: theme.textTheme.titleMedium),
-                    Text(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Beside(
+                    leading: DateStamp(
                       v.status == VaccinationStatus.completed
-                          ? l10n.completedOn(v.completedDate ?? '—')
-                          : l10n.plannedDate(v.scheduledDate),
+                          ? v.completedDate ?? v.scheduledDate
+                          : v.scheduledDate,
+                      overdue: days != null && days < 0,
+                      neutral: !scheduled,
                     ),
-                    if (days != null)
-                      Text(
-                        dueLabel(l10n, days),
-                        style: TextStyle(
-                          color: days < 0 ? theme.colorScheme.error : null,
-                          fontWeight: FontWeight.bold,
+                    top: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(v.vaccineName, style: theme.textTheme.titleMedium),
+                        Text(
+                          v.status == VaccinationStatus.completed
+                              ? l10n.completedOn(v.completedDate ?? '—')
+                              : l10n.plannedDate(v.scheduledDate),
                         ),
-                      ),
-                  ],
+                        if (days != null) ...[
+                          const SizedBox(height: 4),
+                          Pill(dueLabel(l10n, days), alert: days < 0),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
+              ),
+              RowMenu(
+                tooltip: l10n.itemActions(v.vaccineName),
+                enabled: !_busy,
+                items: [
+                  if (scheduled)
+                    (
+                      label: l10n.cancelAction,
+                      semantics: l10n.cancelSemantics(v.vaccineName),
+                      run: () => _cancel(v),
+                      danger: false,
+                    ),
+                  (
+                    label: l10n.delete,
+                    semantics: l10n.deleteSemantics(v.vaccineName),
+                    run: () => _delete(v),
+                    danger: true,
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: Spacing.xs),
-          Wrap(
-            spacing: Spacing.xs,
-            children: [
-              if (v.status == VaccinationStatus.scheduled) ...[
-                OutlinedButton(
-                  onPressed: _busy ? null : () => _complete(v),
-                  child: Text(
-                    l10n.completeVaccination,
-                    semanticsLabel: l10n.completeSemantics(v.vaccineName),
-                  ),
-                ),
-                TextButton(
-                  onPressed: _busy ? null : () => _cancel(v),
-                  child: Text(
-                    l10n.cancelAction,
-                    semanticsLabel: l10n.cancelSemantics(v.vaccineName),
-                  ),
-                ),
-              ],
-              if (v.status == VaccinationStatus.cancelled)
-                OutlinedButton(
-                  onPressed: _busy ? null : () => _reschedule(v),
-                  child: Text(
-                    l10n.reschedule,
-                    semanticsLabel: l10n.rescheduleSemantics(v.vaccineName),
-                  ),
-                ),
-              TextButton(
-                onPressed: _busy ? null : () => _delete(v),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                ),
+          if (v.status != VaccinationStatus.completed)
+            Padding(
+              padding: const EdgeInsets.only(top: 12, right: 12),
+              child: FilledButton.tonal(
+                onPressed: _busy
+                    ? null
+                    : () => scheduled ? _complete(v) : _reschedule(v),
                 child: Text(
-                  l10n.delete,
-                  semanticsLabel: l10n.deleteSemantics(v.vaccineName),
+                  scheduled ? l10n.completeVaccination : l10n.reschedule,
+                  semanticsLabel: scheduled
+                      ? l10n.completeSemantics(v.vaccineName)
+                      : l10n.rescheduleSemantics(v.vaccineName),
                 ),
               ),
-            ],
-          ),
+            ),
         ],
       ),
     );
@@ -383,10 +391,10 @@ class _VaccinationFormState extends ConsumerState<_VaccinationForm> {
           hintText: context.l10n.vaccineNameHint,
         ),
       ),
-      const SizedBox(height: Spacing.sm),
-      DateTile(
+      const SizedBox(height: Spacing.md),
+      DateField(
         label: context.l10n.scheduleDate,
-        date: _date,
+        value: formatDate(_date),
         onTap: _busy ? null : _pickDate,
       ),
     ],

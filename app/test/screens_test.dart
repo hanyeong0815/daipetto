@@ -88,6 +88,42 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
   });
 
+  testWidgets('通知タブの未読件数は読み上げにも出し、取得を増やさない', (tester) async {
+    final other = serverFor('ROLE_USER');
+    final adapter = FakeAdapter(
+      (r) => r.path == '/api/v1/notifications'
+          ? ok([
+              {
+                'notificationId': 1,
+                'title': 't',
+                'message': 'm',
+                'isRead': false,
+                'createdAt': '2026-05-20T10:00:00+09:00',
+              },
+            ])
+          : other(r),
+    );
+    await pumpApp(tester, adapter, refreshToken: 'refresh0');
+
+    final tab = find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.bySemanticsLabel(RegExp('未読の通知 1件')),
+    );
+    expect(tab, findsOneWidget);
+    await tap(tester, find.text('ペット').last);
+    expect(adapter.count('/api/v1/notifications'), 1);
+
+    await tap(tester, find.text('ホーム').last);
+    await tap(tester, find.byTooltip('アカウントメニュー'));
+    await tap(tester, find.text('ログアウト'));
+    await tap(tester, find.widgetWithText(FilledButton, 'ログアウト'));
+    // ログアウト中の取り直しはホームの購読によるもので、ペット一覧と同じ回数
+    expect(
+      adapter.count('/api/v1/notifications'),
+      adapter.count('/api/v1/pets'),
+    );
+  });
+
   testWidgets('システム管理者はユーザー管理を開いて戻れる', (tester) async {
     await pumpApp(
       tester,
@@ -161,7 +197,11 @@ void main() {
     expect(adapter.requests, isEmpty);
 
     // どれか1つでも外れていれば送信しない
-    final boxes = ['16歳以上です（必須）', '利用規約への同意（必須）', 'プライバシーポリシーを確認しました（必須）'];
+    final boxes = [
+      '16歳以上です（必須）',
+      '利用規約への同意（必須）',
+      'プライバシーポリシーを確認しました（\u2060必\u2060須\u2060）',
+    ];
     for (final box in boxes) {
       await tap(tester, find.text(box));
     }
