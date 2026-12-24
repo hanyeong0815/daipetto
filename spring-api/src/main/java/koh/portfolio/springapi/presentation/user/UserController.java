@@ -5,9 +5,12 @@ import koh.portfolio.springapi.application.auth.usecase.GetMyProfileUseCase;
 import koh.portfolio.springapi.application.user.dto.GetMyProfileDto.MyProfileResponse;
 import koh.portfolio.springapi.application.user.dto.RegisterUserDto.RegisterUserRequest;
 import koh.portfolio.springapi.application.user.dto.RegisterUserDto.RegisterUserResponse;
+import koh.portfolio.springapi.application.user.dto.WithdrawUserDto.WithdrawUserRequest;
 import koh.portfolio.springapi.application.user.usecase.RegisterUserUseCase;
+import koh.portfolio.springapi.application.user.usecase.WithdrawUserUseCase;
 import koh.portfolio.springapi.common.response.ApiResponse;
 import koh.portfolio.springapi.domain.auth.exception.AuthErrorCode;
+import koh.portfolio.springapi.infrastructure.security.ratelimit.AuthRateLimiter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +27,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
     private final RegisterUserUseCase registerUserUseCase;
     private final GetMyProfileUseCase getMyProfileUseCase;
+    private final WithdrawUserUseCase withdrawUserUseCase;
+    private final AuthRateLimiter authRateLimiter;
 
     @PostMapping()
     public ResponseEntity<ApiResponse<RegisterUserResponse>> register(
@@ -45,5 +50,18 @@ public class UserController {
         MyProfileResponse response = getMyProfileUseCase.execute(userId);
 
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @PostMapping("/me/withdrawal")
+    public ResponseEntity<ApiResponse<Void>> withdraw(
+            @Valid @RequestBody WithdrawUserRequest request,
+            Authentication authentication
+    ) {
+        Long userId = (Long) authentication.getPrincipal();
+
+        authRateLimiter.checkPasswordConfirmation(userId);
+        withdrawUserUseCase.execute(userId, request.password());
+
+        return ResponseEntity.ok(ApiResponse.success(null, "退会しました。"));
     }
 }

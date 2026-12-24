@@ -11,6 +11,8 @@ import koh.portfolio.springapi.domain.pet.model.Pet;
 import koh.portfolio.springapi.domain.pet.model.PetGender;
 import koh.portfolio.springapi.domain.pet.model.PetType;
 import koh.portfolio.springapi.domain.pet.port.PetRepository;
+import koh.portfolio.springapi.domain.user.model.UserStatus;
+import koh.portfolio.springapi.domain.user.port.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,7 @@ import static org.mockito.Mockito.*;
 class PetServiceTest {
 
     private PetRepository petRepository;
+    private UserRepository userRepository;
     private PetService petService;
     private GetPetDetailService getPetDetailService;
     private UpdatePetService updatePetService;
@@ -40,7 +43,9 @@ class PetServiceTest {
     @BeforeEach
     void setUp() {
         petRepository = mock(PetRepository.class);
-        petService = new PetService(petRepository);
+        userRepository = mock(UserRepository.class);
+        when(userRepository.findStatusById(anyLong())).thenReturn(UserStatus.ACTIVE);
+        petService = new PetService(petRepository, userRepository);
         getPetDetailService = new GetPetDetailService(petRepository);
         updatePetService = new UpdatePetService(petRepository);
         deletePetService = new DeletePetService(petRepository);
@@ -432,5 +437,21 @@ class PetServiceTest {
                 });
 
         verify(petRepository, never()).softDelete(anyLong(), any(LocalDateTime.class));
+    }
+
+    @Test
+    @DisplayName("認証後に退会が確定した場合、排他取得後の確認でAUTH-001となりペットを作らない")
+    void create_pet_rejects_withdrawn_user() {
+        when(userRepository.findStatusById(1L)).thenReturn(null);
+
+        assertThatThrownBy(() -> petService.execute(1L, new CreatePetRequest(
+                "Momo", PetType.CAT, null, PetGender.FEMALE, null, null, false, null)))
+                .isInstanceOfSatisfying(CustomException.class,
+                        e -> assertThat(e.getErrorCode().code()).isEqualTo("AUTH-001"));
+
+        var order = inOrder(userRepository);
+        order.verify(userRepository).lockForSessionUpdate(1L);
+        order.verify(userRepository).findStatusById(1L);
+        verify(petRepository, never()).save(any(Pet.class));
     }
 }

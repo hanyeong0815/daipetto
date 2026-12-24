@@ -15,4 +15,7 @@ public interface PetRepository {
     // プロフィール列だけを、論理削除されていない行に限って更新する。
     // エンティティ全体を保存すると、読み取り後にcommitされた削除を deleted_at=NULL で取り消してしまう
     boolean updateProfile(Pet pet);
+
+    // 退会：論理削除済みを含むユーザーの全ペットの名前を置き換え、マイクロチップ番号を消して論理削除する
+    void anonymizeAllByUserId(Long userId, String name, LocalDateTime deletedAt);
 }

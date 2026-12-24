@@ -75,4 +75,14 @@ public interface VaccinationJpaRepository extends JpaRepository<VaccinationEntit
             @Param("from") LocalDate from,
             @Param("to") LocalDate to
     );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update VaccinationEntity set status = :newStatus, updatedAt = :updatedAt where status = :expectedStatus "
+            + "and petId in (select p.id from PetEntity p where p.userId = :userId)")
+    void cancelAllByUserId(
+            @Param("userId") Long userId,
+            @Param("expectedStatus") VaccinationStatus expectedStatus,
+            @Param("newStatus") VaccinationStatus newStatus,
+            @Param("updatedAt") LocalDateTime updatedAt
+    );
 }

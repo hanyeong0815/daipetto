@@ -38,4 +38,9 @@ public class NotificationPersistenceAdapter implements NotificationRepository {
     public boolean markAsRead(Long notificationId, LocalDateTime readAt) {
         return notificationJpaRepository.markAsRead(notificationId, readAt) == 1;
     }
+
+    @Override
+    public void deleteAllByUserId(Long userId) {
+        notificationJpaRepository.deleteAllByUserId(userId);
+    }
 }

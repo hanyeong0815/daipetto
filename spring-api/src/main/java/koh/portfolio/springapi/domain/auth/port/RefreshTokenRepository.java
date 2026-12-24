@@ -10,4 +10,7 @@ public interface RefreshTokenRepository {
     int revokeAllByUserId(Long userId);
     // 失効できた件数を返す。Refresh Token rotation の単一消費を保証するために呼び出し側で1件を要求する
     int revokeByToken(String token);
+
+    // 退会したユーザーのTokenは残さず削除する
+    void deleteAllByUserId(Long userId);
 }

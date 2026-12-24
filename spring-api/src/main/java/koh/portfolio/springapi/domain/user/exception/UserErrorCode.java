@@ -12,6 +12,8 @@ public enum UserErrorCode implements ErrorCode {
     NO_SUCH_USER("USER-003", "存在しないユーザーです。", HttpStatus.NOT_FOUND),
     SUSPENDED_USER("USER-004", "利用停止中のアカウントです。", HttpStatus.FORBIDDEN),
     CANNOT_CHANGE_SELF("USER-005", "自分自身のアカウントの状態・権限は変更できません。", HttpStatus.BAD_REQUEST),
+    WRONG_PASSWORD("USER-006", "パスワードが正しくありません。", HttpStatus.BAD_REQUEST),
+    ADMIN_CANNOT_WITHDRAW("USER-007", "システム管理者は退会できません。権限を変更してから退会してください。", HttpStatus.CONFLICT),
     DEFAULT("USER-999", "ユーザー関連エラーです。", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final String code;

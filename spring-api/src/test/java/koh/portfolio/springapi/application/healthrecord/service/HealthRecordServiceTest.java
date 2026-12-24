@@ -12,6 +12,7 @@ import koh.portfolio.springapi.domain.pet.model.Pet;
 import koh.portfolio.springapi.domain.pet.model.PetGender;
 import koh.portfolio.springapi.domain.pet.model.PetType;
 import koh.portfolio.springapi.domain.pet.port.PetRepository;
+import koh.portfolio.springapi.domain.user.port.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,7 @@ class HealthRecordServiceTest {
 
     private HealthRecordRepository healthRecordRepository;
     private PetRepository petRepository;
+    private UserRepository userRepository;
     private HealthRecordService healthRecordService;
     private UpdateHealthRecordService updateHealthRecordService;
     private DeleteHealthRecordService deleteHealthRecordService;
@@ -45,7 +47,8 @@ class HealthRecordServiceTest {
     void setUp() {
         healthRecordRepository = mock(HealthRecordRepository.class);
         petRepository = mock(PetRepository.class);
-        healthRecordService = new HealthRecordService(healthRecordRepository, petRepository);
+        userRepository = mock(UserRepository.class);
+        healthRecordService = new HealthRecordService(healthRecordRepository, petRepository, userRepository);
         updateHealthRecordService = new UpdateHealthRecordService(healthRecordRepository, petRepository);
         deleteHealthRecordService = new DeleteHealthRecordService(healthRecordRepository, petRepository);
     }
@@ -368,5 +371,20 @@ class HealthRecordServiceTest {
                         .isEqualTo(HealthRecordErrorCode.NOT_PET_OWNER.code()));
 
         verify(healthRecordRepository, never()).softDelete(anyLong(), any(LocalDateTime.class));
+    }
+
+    @Test
+    @DisplayName("登録はペットを読む前にユーザー行を排他取得する（退会との直列化）")
+    void create_locks_user_before_reading_pet() {
+        when(petRepository.findById(petId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> healthRecordService.execute(userId, petId,
+                new CreateHealthRecordRequest(null, null, "memo", null)))
+                .isInstanceOf(CustomException.class);
+
+        var order = inOrder(userRepository, petRepository);
+        order.verify(userRepository).lockForSessionUpdate(userId);
+        order.verify(petRepository).findById(petId);
+        verify(healthRecordRepository, never()).save(any(HealthRecord.class));
     }
 }

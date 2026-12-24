@@ -2,7 +2,7 @@
 
 Pet health management app. Portfolio for a backend job search in Japan: consistency between documents and implementation is itself a showcased skill.
 
-Last updated: 2026-12-23. The numbered product docs in `docs/` define intended behavior; the code defines actual behavior. Report a mismatch instead of silently picking one.
+Last updated: 2026-12-24. The numbered product docs in `docs/` define intended behavior; the code defines actual behavior. Report a mismatch instead of silently picking one.
 
 ## 1. Areas
 
@@ -49,7 +49,7 @@ presentation/{X}/ controllers
 6. Role checks via `@PreAuthorize("hasAuthority('ROLE_...')")`; SecurityConfig only guarantees `authenticated()`.
 7. Owner checks use `Preconditions.validate` (see `UpdatePetService`).
 8. State transitions are Domain methods that return a new instance (see `Vaccination.complete()`). Domain Lombok: `@Getter` and constructors only.
-9. Auth: access token 30 min, refresh token 14 days, rotated on every use, one active refresh token per user, stored in PostgreSQL as a SHA-256 hash only. Login, refresh, logout and suspension take the user row lock (`UserRepository.lockForSessionUpdate`) before touching tokens (docs/12 §3-11). `JwtAuthenticationFilter` loads the user on every request, so suspension and role changes apply at once (docs/09 §3-5).
+9. Auth: access token 30 min, refresh token 14 days, rotated on every use, one active refresh token per user, stored in PostgreSQL as a SHA-256 hash only. Login, refresh, logout and suspension take the user row lock (`UserRepository.lockForSessionUpdate`) before touching tokens (docs/12 §3-11). Withdrawal, pet creation, health record creation, vaccination creation and reschedule, and the reminder job take the same lock; take it before pet, record or vaccination rows, and in ascending ID order when locking several users. Withdrawal anonymizes and keeps data (`users.deleted_at`, docs/06 §6). `JwtAuthenticationFilter` loads the user on every request, so suspension and role changes apply at once (docs/09 §3-5).
 
 ## 4. API
 
@@ -68,12 +68,14 @@ New codes follow `{DOMAIN}-{seq}`; `{DOMAIN}-999` is the domain default. Respons
 | AUTH-004 | 期限切れRefresh Token | 401 |
 | AUTH-005 | アクセス権限なし | 403 |
 | AUTH-006 | 非サポートToken | 401 |
-| AUTH-007 | ログイン・再発行の回数超過（docs/09 §12-1） | 429 |
+| AUTH-007 | ログイン・再発行・退会時のパスワード確認の回数超過（docs/09 §12-1） | 429 |
 | USER-001 | 重複メール | 409 |
 | USER-002 | 入力バリデーション（定義のみ・未使用） | 400 |
 | USER-003 | 存在しないユーザー | 404 |
 | USER-004 | 利用停止中ユーザー | 403 |
 | USER-005 | 自分自身の停止・停止解除・権限変更 | 400 |
+| USER-006 | 退会時のパスワード不一致 | 400 |
+| USER-007 | システム管理者は退会できない | 409 |
 | PET-001 | 存在しないペット | 404 |
 | PET-002 | 飼い主不一致 | 401 |
 | HEALTH-001 | 存在しない健康記録 | 404 |

@@ -277,4 +277,20 @@ class LoginServiceTest {
         // BCryptは先頭72バイトだけを照合する（ログインには登録時の上限を適用しない）
         assertThat(encoder.matches("a".repeat(100), stored)).isTrue();
     }
+
+    @Test
+    @DisplayName("最初の読み取り後に退会が確定した場合、AUTH-001となりトークンを発行しない")
+    void login_fail_when_withdrawn_after_first_read() {
+        User activeUser = new User(1L, "test@example.com", "$2a$encoded-password", "hanyeong", Role.ROLE_USER,
+                UserStatus.ACTIVE, LocalDateTime.now(), LocalDateTime.now(), null);
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(activeUser));
+        when(passwordEncoder.matches("password123", "$2a$encoded-password")).thenReturn(true);
+        when(userRepository.findStatusById(1L)).thenReturn(null);
+
+        assertThatThrownBy(() -> loginService.execute(new LoginRequest("test@example.com", "password123")))
+                .isInstanceOfSatisfying(CustomException.class,
+                        e -> assertThat(e.getErrorCode().code()).isEqualTo(AuthErrorCode.AUTH_FAILED.code()));
+
+        verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
+    }
 }

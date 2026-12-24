@@ -56,4 +56,9 @@ public class PetPersistenceAdapter implements PetRepository {
                 pet.getUpdatedAt()
         ) == 1;
     }
+
+    @Override
+    public void anonymizeAllByUserId(Long userId, String name, LocalDateTime deletedAt) {
+        petJpaRepository.anonymizeAllByUserId(userId, name, deletedAt);
+    }
 }

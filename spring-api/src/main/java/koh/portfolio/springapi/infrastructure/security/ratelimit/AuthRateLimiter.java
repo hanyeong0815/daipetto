@@ -46,6 +46,11 @@ public class AuthRateLimiter {
         checkIp(ip);
     }
 
+    // 退会時のパスワード確認。本人の認証済みリクエストなのでユーザーIDだけで数え、IP全体には含めない
+    public void checkPasswordConfirmation(Long userId) {
+        check("password " + userId, perAccount);
+    }
+
     private void checkIp(String ip) {
         check("ip " + client(ip), perIp);
     }
