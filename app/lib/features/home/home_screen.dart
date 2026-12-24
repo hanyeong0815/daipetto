@@ -16,6 +16,7 @@ import '../notifications/notification_api.dart';
 import '../pets/pet_api.dart';
 import '../pets/pet_format.dart';
 import '../vaccinations/vaccination_api.dart';
+import '../../core/l10n.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -54,7 +55,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('ホーム'), actions: const [AccountMenu()]),
+    appBar: AppBar(
+      title: Text(context.l10n.navHome),
+      actions: const [AccountMenu()],
+    ),
     body: SafeArea(
       child: AsyncStateView(
         value: ref.watch(petsProvider),
@@ -76,6 +80,7 @@ class _HomeBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final nickname = ref.watch(sessionProvider.select((s) => s.user?.nickname));
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: Spacing.md, bottom: Spacing.xs),
@@ -89,24 +94,27 @@ class _HomeBody extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(Spacing.md),
       children: [
-        Text('こんにちは、${nickname ?? '飼い主'}さん！', style: theme.headlineSmall),
+        Text(
+          l10n.greeting(nickname ?? l10n.ownerFallback),
+          style: theme.headlineSmall,
+        ),
         const SizedBox(height: Spacing.sm),
         const _UnreadCard(),
         if (pets.isEmpty) ...[
           const SizedBox(height: Spacing.lg),
-          const Text('Daipettoは、ペットの健康記録とワクチン接種の予定をまとめて管理するアプリです。'),
+          Text(l10n.appIntro),
           const SizedBox(height: Spacing.md),
           FilledButton.icon(
             onPressed: () => context.push('/pets/new'),
             icon: const Icon(Icons.add),
-            label: const Text('ペットを登録する'),
+            label: Text(l10n.registerPet),
           ),
         ] else ...[
-          heading('ワクチン接種予定'),
+          heading(l10n.vaccinationSchedule),
           ..._vaccinations(context, ref),
-          heading('健康の記録'),
+          heading(l10n.healthSummaryHeading),
           _HealthSummary(pets: pets),
-          heading('マイペット'),
+          heading(l10n.myPets),
           for (final pet in pets)
             AppCard(
               onTap: () => context.push('/pets/${pet.id}'),
@@ -121,10 +129,10 @@ class _HomeBody extends ConsumerWidget {
                         Text(pet.name, style: theme.titleMedium),
                         Text(
                           [
-                            pet.type.label,
+                            pet.type.label(l10n),
                             if (pet.weight != null)
                               '${formatWeight(pet.weight!)} kg',
-                          ].join('・'),
+                          ].join(l10n.listSeparator),
                         ),
                       ],
                     ),
@@ -162,6 +170,7 @@ class _HomeBody extends ConsumerWidget {
           ),
         );
     final error = Theme.of(context).colorScheme.error;
+    final l10n = context.l10n;
 
     return [
       if (failed.isNotEmpty)
@@ -169,15 +178,15 @@ class _HomeBody extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('一部のワクチン接種予定を読み込めませんでした。'),
-              Text(errorMessage(failed.first.error)),
+              Text(l10n.vaccinationsPartialFailure),
+              Text(errorMessage(l10n, failed.first.error)),
               TextButton(
                 onPressed: () {
                   for (final f in failed) {
                     ref.invalidate(vaccinationsProvider(f.id));
                   }
                 },
-                child: const Text('再試行'),
+                child: Text(l10n.retry),
               ),
             ],
           ),
@@ -200,14 +209,16 @@ class _HomeBody extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          dueLabel(days),
+                          dueLabel(l10n, days),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: days < 0 ? error : null,
                           ),
                         ),
-                        Text('${pet.name}：${vaccination.vaccineName}'),
-                        Text('予定日 ${vaccination.scheduledDate}'),
+                        Text(
+                          l10n.petVaccine(pet.name, vaccination.vaccineName),
+                        ),
+                        Text(l10n.plannedDate(vaccination.scheduledDate)),
                       ],
                     ),
                   ),
@@ -218,11 +229,13 @@ class _HomeBody extends ConsumerWidget {
           ),
         ),
       if (loading)
-        const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'ワクチン接種予定を読み込み中'),
+        Center(
+          child: CircularProgressIndicator(
+            semanticsLabel: l10n.loadingVaccinations,
+          ),
         )
       else if (items.isEmpty && failed.isEmpty)
-        const Text('ワクチン接種予定はありません。'),
+        Text(l10n.noVaccinations),
     ];
   }
 }
@@ -252,7 +265,7 @@ class _HealthSummaryState extends ConsumerState<_HealthSummary> {
         if (!_showAll && rest > 0)
           TextButton(
             onPressed: () => setState(() => _showAll = true),
-            child: Text('残り$rest匹の記録を表示'),
+            child: Text(context.l10n.showMorePets(rest)),
           ),
       ],
     );
@@ -262,6 +275,7 @@ class _HealthSummaryState extends ConsumerState<_HealthSummary> {
     final value = ref.watch(healthRecordsProvider(pet.id));
     final records = value.value;
     final failed = value.hasError && !value.isLoading;
+    final l10n = context.l10n;
     return AppCard(
       onTap: () => context.push('/pets/${pet.id}/health'),
       child: Column(
@@ -270,13 +284,13 @@ class _HealthSummaryState extends ConsumerState<_HealthSummary> {
           Text(pet.name, style: Theme.of(context).textTheme.titleSmall),
           if (records != null) ..._summary(records),
           if (failed) ...[
-            Text('健康記録を読み込めませんでした。${errorMessage(value.error!)}'),
+            Text(l10n.healthLoadFailed(errorMessage(l10n, value.error!))),
             TextButton(
               onPressed: () => ref.invalidate(healthRecordsProvider(pet.id)),
-              child: const Text('再試行'),
+              child: Text(l10n.retry),
             ),
           ] else if (records == null)
-            const LinearProgressIndicator(semanticsLabel: '健康記録を読み込み中'),
+            LinearProgressIndicator(semanticsLabel: l10n.loadingHealth),
         ],
       ),
     );
@@ -284,7 +298,8 @@ class _HealthSummaryState extends ConsumerState<_HealthSummary> {
 
   /// [records] は新しい順（[healthRecordsProvider]）。
   List<Widget> _summary(List<HealthRecord> records) {
-    if (records.isEmpty) return const [Text('健康記録はまだありません。')];
+    final l10n = context.l10n;
+    if (records.isEmpty) return [Text(l10n.noHealthSummary)];
     final weighed = records.where((r) => r.weight != null).take(2).toList();
     final symptom = records
         .where((r) => r.symptom?.trim().isNotEmpty ?? false)
@@ -295,21 +310,23 @@ class _HealthSummaryState extends ConsumerState<_HealthSummary> {
         (weighed[0].weight! - weighed[1].weight!).toStringAsFixed(2),
       );
       change = diff == 0
-          ? '前回から変化なし'
-          : '前回より ${diff > 0 ? '+' : ''}${formatWeight(diff)} kg';
+          ? l10n.noChange
+          : l10n.weightDiff('${diff > 0 ? '+' : ''}${formatWeight(diff)} kg');
     }
     return [
       if (weighed.isEmpty)
-        const Text('体重の記録はまだありません。')
+        Text(l10n.noWeightRecord)
       else
         Text(
-          '体重 ${formatWeight(weighed[0].weight!)} kg'
-          '（${weighed[0].recordedDate}）',
+          l10n.weightOn(
+            '${formatWeight(weighed[0].weight!)} kg',
+            weighed[0].recordedDate,
+          ),
         ),
       if (change != null) Text(change),
       if (symptom != null)
         Text(
-          '症状 ${symptom.symptom}（${symptom.recordedDate}）',
+          l10n.symptomOn(symptom.symptom!, symptom.recordedDate),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -325,6 +342,7 @@ class _UnreadCard extends ConsumerWidget {
     final value = ref.watch(notificationsProvider);
     final failed = value.hasError && !value.isLoading && !value.hasValue;
     final unread = value.value?.where((n) => !n.isRead).length;
+    final l10n = context.l10n;
     return AppCard(
       onTap: failed
           ? () => ref.invalidate(notificationsProvider)
@@ -336,10 +354,10 @@ class _UnreadCard extends ConsumerWidget {
           Expanded(
             child: Text(
               failed
-                  ? '通知を読み込めませんでした。${errorMessage(value.error!)}（タップで再試行）'
+                  ? l10n.unreadLoadFailed(errorMessage(l10n, value.error!))
                   : unread == null
-                  ? '通知を確認中…'
-                  : '未読の通知 $unread件',
+                  ? l10n.checkingNotifications
+                  : l10n.unreadCount(unread),
             ),
           ),
         ],

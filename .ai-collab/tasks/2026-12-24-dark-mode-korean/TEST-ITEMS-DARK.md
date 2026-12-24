@@ -1,0 +1,15 @@
+# Test items: dark mode
+
+Android emulator (Pixel_8), debug APK with `API_BASE_URL=http://10.0.2.2:18081`, scratch database `daipetto_dm1`, port 18081. Switch with `adb shell cmd uimode night yes|no`. Data: one user with two pets, health records with weights (chart), vaccinations of every status, notifications read and unread; one administrator.
+
+| ID | Criterion | Steps | Expected result | Actual result | Verdict |
+|---|---|---|---|---|---|
+| DT-01 | DM-01 | Dark: open login, register, home, pet list, pet detail, pet form, health records and form, vaccinations and form, analysis, notifications, settings, terms, withdrawal, user management and its filter sheet | Every screen has a dark background; no white area; all text and icons readable; cards distinguishable from the background | Every listed screen dark; text and icons readable; cards distinct, subtly | PASS |
+| DT-02 | DM-01 | Dark: date picker, logout dialog, a snack bar, a validation error, a server error box | All dark, readable | Date picker, dialogs, validation and server error readable. The snack bar is light with dark text (Material inverse color). Month label color was changed after this run: covered by unit test only | PASS |
+| DT-03 | DM-01 | Dark: analysis with 5 weights | Line, points, grid, axis text and selected value readable | Line, points, axis text and latest value readable with 5 weights; grid lines faint (decorative). The chart has no value selection, so that part does not apply | PASS |
+| DT-04 | DM-01 | Pet form with typed text; switch light -> dark -> light | Colors change at once; screen and text stay | Colors changed both ways; form, typed text, focus and keyboard stayed | PASS |
+| DT-05 | DM-03 | Light and dark: status bar and gesture bar on home, on a pushed screen and with a dialog open | Icons and handle readable; no black band under the gesture bar in light mode; content and buttons not hidden behind it | No black band; bottom buttons clear; icons readable. Light with a dialog open: status icons 2.84:1 on the dimmed area, same as the previous build | PASS |
+| DT-06 | DM-03 | 3-button navigation (`cmd overlay enable com.android.internal.systemui.navbar.threebutton`), light and dark; restore afterwards | Buttons readable; bottom tabs and the lowest button of a form not covered | Buttons readable in both modes, also with a dialog; tabs and lowest buttons not covered | PASS |
+| DT-07 | DM-04 | Dark: cold start, screenshots or a screen recording from launch to the first frame | No white frame | Two recorded cold starts, API 34: dark from the launch window to the first frame. iOS not run | PASS (Android) |
+| DT-08 | DM-05 | Light: login, home, pet detail, analysis against the screenshots of the previous build | Same colors and layout except the area under the gesture bar | Pixel comparison repeated in review: content identical except 1 pixel in the dialog shot; only the gesture bar area differs. Light date picker not captured | PASS |
+| DT-09 | DM-01 | Dark with font scale 2.0: home, analysis, settings | No overflow or clipping | Text wraps; no overflow or clipping in the screenshots | PASS |

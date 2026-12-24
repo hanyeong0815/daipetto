@@ -10,7 +10,7 @@
 | Document | Security Design |
 | Author | Koh Hanyeong |
 | Status | Draft |
-| Updated | 2026-12-23 |
+| Updated | 2026-12-24 |
 
 ---
 
@@ -157,10 +157,11 @@ DBには発行した文字列ではなく SHA-256（hex）だけを保存する�
 | Token再発行 | 旧Token失効 |
 | 有効期限超過 | 使用不可 |
 | ユーザー停止（管理者、`07_API_Design` §11-4） | 対象ユーザーの全Token失効 |
+| 退会（`07_API_Design` §4-3） | 本人の全Tokenを行ごと削除 |
 
 再発行時の失効は`UPDATE ... WHERE token = ? AND revoked = false`の条件付きUPDATEで行い、**更新件数が1件の呼び出しのみ**が後続Tokenを発行できる。同時リフレッシュやログアウト後の再利用は0件更新となりAUTH-003を返す（rotationの単一消費）。
 
-さらに、ログイン・再発行・ログアウトはいずれも**対象ユーザー行を`SELECT ... FOR UPDATE`で排他取得してから**Tokenを操作する。これが無いと、再発行が旧Tokenを失効させて後続Tokenをinsertする間に、ログイン／ログアウトの一括revoke（`WHERE user_id = ? AND revoked = false`）が走り、後続Tokenをスナップショットから取りこぼす。結果としてログアウト成功後もセッションが生き残る、あるいは有効なRefresh Tokenが2本残る（`docs/12` §3-11）。ユーザー単位の直列化により「有効なRefresh Tokenは1ユーザー1本」の不変条件が3操作すべてで保たれる。
+さらに、ログイン・再発行・ログアウトはいずれも**対象ユーザー行を`SELECT ... FOR NO KEY UPDATE`で排他取得してから**Tokenを操作する。これが無いと、再発行が旧Tokenを失効させて後続Tokenをinsertする間に、ログイン／ログアウトの一括revoke（`WHERE user_id = ? AND revoked = false`）が走り、後続Tokenをスナップショットから取りこぼす。結果としてログアウト成功後もセッションが生き残る、あるいは有効なRefresh Tokenが2本残る（`docs/12` §3-11）。ユーザー単位の直列化により「有効なRefresh Tokenは1ユーザー1本」の不変条件が3操作すべてで保たれる。
 
 Access Token自体は失効リストを持たないが、認証フィルター（`JwtAuthenticationFilter`）が**リクエストごとにユーザーの現在の状態と権限をDBから確認**する。停止中・論理削除済み・存在しないユーザーは有効なAccess Tokenでも認証せず（401）、権限はTokenの`role`ではなく現在の値を使う。これにより管理者による停止・権限変更は、Tokenの残り有効期限（最長30分）を待たず次のリクエストから反映される（`08_State_Design` §3-4「API利用不可」）。代償として認証付きリクエストごとに主キー検索が1回増える。 ログインは排他取得後に状態をDBから読み直し（同じトランザクションで読み込み済みのUserはキャッシュのため列を直接読む）、最初の読み取り後に停止が確定していた場合はAUTH-002でTokenを発行しない。
 
@@ -244,7 +245,7 @@ Role Based Authorizationを採用する。
 | DB | Spring と同じDBを読み取りのみで参照する（接続時に `default_transaction_read_only=on` を指定し、DB側でも書き込みを禁止。テーブルは作らない） |
 | CORS | 分析APIはブラウザから呼ばれないため CORS を設定しない |
 | エラー応答 | 存在しないURL・想定外の例外も共通エラー形式で返し、トレースバックはサーバー（uvicorn）のログにだけ出す。API文書（`/docs`・`/openapi.json`）は公開しない |
-| 公開範囲 | 本番では分析APIのポートを外部に公開しない（ローカルの Docker Compose は開発用に 8000 を公開） |
+| 公開範囲 | 本番では分析APIのポートを外部に公開しない（ローカルの Docker Compose では、起動した PC からだけ 8000 に接続できる） |
 
 ---
 
@@ -420,11 +421,13 @@ Flutter の Form Validation を実施する。
 | --- | --- | --- |
 | Login API | 接続元IP + メールアドレス | 5回 / 1分 |
 | Login API・Refresh API の合計 | 接続元IP（IPv6 は /64） | 30回 / 1分 |
+| 退会API（パスワード確認） | ユーザーID | 5回 / 1分 |
 
 - 携帯回線では多数の利用者が同じIPを共有するため、IPだけの厳しい制限にはしない。
 - メールアドレスだけで数えると、他人が本人のログインを止められるため、必ずIPと組み合わせる。
 - 回数はプロセス内で数える。Spring を複数台にするときは Redis などの共有の場所へ移す。1分の区切りをまたぐと、短時間に最大2倍まで通る。
 - リバースプロキシの後ろに置くときは `server.forward-headers-strategy=native` を設定し、信頼するプロキシからの `X-Forwarded-For` だけを使う。設定しないと、全員が同じIPとして数えられる。`framework` は利用者が送った値を使うことがあり、制限を回避されるおそれがあるため使わない。
+- 退会は認証済みの本人の要求なので、ユーザーIDだけで数え、IPの合計には含めない。
 - 上限は `AUTH_RATE_LIMIT_PER_ACCOUNT`・`AUTH_RATE_LIMIT_PER_IP` で変更できる（連続ログインを行う検証用）。
 
 ---
@@ -547,6 +550,14 @@ flowchart TB
 
 ---
 
+# **16-3. 退会時の匿名化**
+
+退会（`07_API_Design` §4-3）では、本人を特定できる値（メールアドレス・ニックネーム・パスワード・ペット名・マイクロチップ番号・症状・メモ・通知）を消し、残りを匿名データとして保存する（値は `06_ERD` §6）。品種とワクチン名は自由入力だが、統計に使うため残す。
+
+退会、ログイン・再発行、ペット登録、健康記録の登録（`HealthRecordService`）、接種予定の登録（`VaccinationService`）・再登録（`RescheduleVaccinationService`）、リマインダー送信はユーザー行の排他取得（`SELECT ... FOR NO KEY UPDATE`）で直列化する。
+
+---
+
 # **17. Docker Security**
 
 # **17-1. Container構成**
@@ -567,7 +578,7 @@ flowchart TB
 | ENV直書き | 禁止 |
 | Secret管理 | .env利用 |
 
-`docker-compose.yml` はローカル開発専用で、現在は PostgreSQL の 5432 と分析APIの 8000 をホストに公開している。デプロイ時は内部サービスのポートを公開しない。
+`docker-compose.yml` はローカル開発専用で、現在は PostgreSQL の 5432 と分析APIの 8000 は、起動した PC からだけ接続できる（`127.0.0.1` と `[::1]`）。デプロイ時は内部サービスのポートを公開しない。
 
 ---
 

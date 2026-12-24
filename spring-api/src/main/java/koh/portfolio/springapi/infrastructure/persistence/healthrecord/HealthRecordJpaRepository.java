@@ -37,4 +37,9 @@ public interface HealthRecordJpaRepository extends JpaRepository<HealthRecordEnt
             @Param("recordedDate") LocalDate recordedDate,
             @Param("updatedAt") LocalDateTime updatedAt
     );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update HealthRecordEntity set symptom = null, memo = null, updatedAt = :updatedAt "
+            + "where petId in (select p.id from PetEntity p where p.userId = :userId)")
+    void eraseFreeTextByUserId(@Param("userId") Long userId, @Param("updatedAt") LocalDateTime updatedAt);
 }

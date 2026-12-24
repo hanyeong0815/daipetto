@@ -1,6 +1,7 @@
 import 'package:daipetto/features/analysis/analysis_api.dart';
 import 'package:daipetto/features/analysis/analysis_screen.dart';
 import 'package:daipetto/features/analysis/weight_chart.dart';
+import 'package:daipetto/core/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,7 +88,11 @@ Future<void> pump(
     ProviderScope(
       retry: (_, _) => null,
       overrides: fakeOverrides(FakeAdapter(handler), MemoryTokenStore()),
-      child: const MaterialApp(home: AnalysisScreen(petId: 1)),
+      child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: AnalysisScreen(petId: 1),
+      ),
     ),
   );
   await tester.pumpAndSettle();

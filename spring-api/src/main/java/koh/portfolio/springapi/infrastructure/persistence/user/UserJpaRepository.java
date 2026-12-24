@@ -30,7 +30,7 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
     @Query("select u from UserEntity u where u.id = :id")
     Optional<UserEntity> findByIdForUpdate(@Param("id") Long id);
 
-    @Query("select u.status from UserEntity u where u.id = :id")
+    @Query("select u.status from UserEntity u where u.id = :id and u.deletedAt is null")
     Optional<UserStatus> findStatusById(@Param("id") Long id);
 
     @Query("select u from UserEntity u" + SEARCH_CONDITION + " order by u.id")
@@ -55,4 +55,15 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update UserEntity set role = :role, updatedAt = :updatedAt where id = :id and deletedAt is null")
     int updateRole(@Param("id") Long id, @Param("role") Role role, @Param("updatedAt") LocalDateTime updatedAt);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update UserEntity set email = :email, password = :password, nickname = :nickname, "
+            + "deletedAt = :withdrawnAt, updatedAt = :withdrawnAt where id = :id and deletedAt is null")
+    int withdraw(
+            @Param("id") Long id,
+            @Param("email") String email,
+            @Param("password") String password,
+            @Param("nickname") String nickname,
+            @Param("withdrawnAt") LocalDateTime withdrawnAt
+    );
 }

@@ -8,6 +8,7 @@ import '../../core/session/session.dart';
 import '../../core/theme/app_theme.dart';
 import 'auth_form.dart';
 import 'validators.dart';
+import '../../core/l10n.dart';
 
 // SC-001 ログイン
 class LoginScreen extends ConsumerStatefulWidget {
@@ -21,7 +22,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  String? _error;
+  ApiException? _error;
   bool _busy = false;
 
   @override
@@ -44,11 +45,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       TextInput.finishAutofillContext();
     } on ApiException catch (e) {
       if (!mounted) return;
-      // AUTH-002（利用停止）などはサーバーの文言をそのまま出す
-      setState(
-        () =>
-            _error = e.status == 401 ? 'メールアドレスまたはパスワードが正しくありません。' : e.message,
-      );
+      setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -56,35 +53,45 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final notice = ref.watch(sessionProvider.select((s) => s.message));
-    final error = _error ?? notice;
+    final l10n = context.l10n;
+    final session = ref.watch(sessionProvider);
+    // AUTH-002（利用停止）などはサーバーの理由を出す
+    final error = switch (_error) {
+      null => session.message(l10n),
+      ApiException(status: 401) => l10n.loginFailed,
+      final e => e.message(l10n),
+    };
     return AuthScaffold(
       formKey: _formKey,
       children: [
-        if (error != null) FormErrorText(error),
+        if (error != null)
+          FormErrorText(
+            error,
+            isError: _error != null || session.cause != SessionNotice.withdrawn,
+          ),
         TextFormField(
           controller: _email,
-          validator: validateEmail,
+          validator: (value) => validateEmail(context.l10n, value),
           keyboardType: TextInputType.emailAddress,
           autocorrect: false,
           autofillHints: const [AutofillHints.username, AutofillHints.email],
           textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(labelText: 'メールアドレス'),
+          decoration: InputDecoration(labelText: l10n.email),
         ),
         const SizedBox(height: Spacing.md),
         PasswordField(
           controller: _password,
-          label: 'パスワード',
-          validator: validateLoginPassword,
+          label: l10n.password,
+          validator: (value) => validateLoginPassword(context.l10n, value),
           autofillHint: AutofillHints.password,
           onSubmitted: _submit,
         ),
         const SizedBox(height: Spacing.lg),
-        SubmitButton(label: 'ログイン', busy: _busy, onPressed: _submit),
+        SubmitButton(label: l10n.login, busy: _busy, onPressed: _submit),
         const SizedBox(height: Spacing.md),
         TextButton(
           onPressed: () => context.push('/register'),
-          child: const Text('アカウントをお持ちでない方は会員登録', textAlign: TextAlign.center),
+          child: Text(l10n.toRegister, textAlign: TextAlign.center),
         ),
       ],
     );

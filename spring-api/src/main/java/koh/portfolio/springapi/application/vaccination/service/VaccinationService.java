@@ -11,6 +11,7 @@ import koh.portfolio.springapi.domain.pet.port.PetRepository;
 import koh.portfolio.springapi.domain.vaccination.exception.VaccinationErrorCode;
 import koh.portfolio.springapi.domain.vaccination.model.Vaccination;
 import koh.portfolio.springapi.domain.vaccination.port.VaccinationRepository;
+import koh.portfolio.springapi.domain.user.port.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,10 +23,13 @@ import java.util.List;
 public class VaccinationService implements CreateVaccinationUseCase, GetVaccinationListUseCase {
     private final VaccinationRepository vaccinationRepository;
     private final PetRepository petRepository;
+    private final UserRepository userRepository;
 
     @Override
     @Transactional
     public CreateVaccinationResponse execute(Long userId, Long petId, CreateVaccinationRequest request) {
+        // 退会と直列化し、ペットは排他取得後に読む
+        userRepository.lockForSessionUpdate(userId);
         validatePetOwner(userId, petId);
 
         Vaccination savedVaccination = vaccinationRepository.save(

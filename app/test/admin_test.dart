@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:daipetto/features/admin/admin_user_screen.dart';
 import 'package:dio/dio.dart';
+import 'package:daipetto/core/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,7 +41,11 @@ Future<void> pump(
     ProviderScope(
       retry: (_, _) => null,
       overrides: fakeOverrides(adapter, MemoryTokenStore('refresh0')),
-      child: const MaterialApp(home: AdminUserScreen()),
+      child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: AdminUserScreen(),
+      ),
     ),
   );
   await tester.pumpAndSettle();

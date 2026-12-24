@@ -20,4 +20,7 @@ public interface HealthRecordRepository {
     // 内容列だけを、論理削除されていない行に限って更新する。更新できたかを返す。
     // エンティティ全体を保存すると、読み取り後にcommitされた論理削除を deleted_at=NULL で上書きしてしまう
     boolean updateContent(HealthRecord healthRecord);
+
+    // 退会：論理削除済みを含むユーザーの全記録の自由記述（症状・メモ）を消す
+    void eraseFreeTextByUserId(Long userId, LocalDateTime updatedAt);
 }

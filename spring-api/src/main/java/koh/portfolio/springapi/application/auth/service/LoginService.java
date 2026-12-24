@@ -63,10 +63,10 @@ public class LoginService implements LoginUseCase {
 
         // 排他取得後に最新の状態を読み直す。最初の読み取り後に管理者の停止が確定していた場合は
         // トークンを発行しない（停止の後に有効なRefresh Tokenを残さない、REVIEW-001 R-01）
-        validate(
-                userRepository.findStatusById(user.getId()) == UserStatus.ACTIVE,
-                AuthErrorCode.SUSPENDED_ACCOUNT
-        );
+        UserStatus status = userRepository.findStatusById(user.getId());
+        // 退会が確定していた場合は、存在しないメールアドレスと同じ応答にする
+        validate(status != null, AuthErrorCode.AUTH_FAILED);
+        validate(status == UserStatus.ACTIVE, AuthErrorCode.SUSPENDED_ACCOUNT);
 
         refreshTokenRepository.revokeAllByUserId(user.getId());
 

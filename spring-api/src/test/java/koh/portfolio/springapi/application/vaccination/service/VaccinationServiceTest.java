@@ -11,6 +11,7 @@ import koh.portfolio.springapi.domain.pet.model.Pet;
 import koh.portfolio.springapi.domain.pet.model.PetGender;
 import koh.portfolio.springapi.domain.pet.model.PetType;
 import koh.portfolio.springapi.domain.pet.port.PetRepository;
+import koh.portfolio.springapi.domain.user.port.UserRepository;
 import koh.portfolio.springapi.domain.vaccination.exception.VaccinationErrorCode;
 import koh.portfolio.springapi.domain.vaccination.model.Vaccination;
 import koh.portfolio.springapi.domain.vaccination.model.VaccinationReminderTarget;
@@ -46,6 +47,7 @@ class VaccinationServiceTest {
     private CancelVaccinationService cancelVaccinationService;
     private DeleteVaccinationService deleteVaccinationService;
     private SendVaccinationRemindersService sendVaccinationRemindersService;
+    private UserRepository userRepository;
 
     private final Long userId = 1L;
     private final Long petId = 10L;
@@ -56,12 +58,14 @@ class VaccinationServiceTest {
         vaccinationRepository = mock(VaccinationRepository.class);
         petRepository = mock(PetRepository.class);
         notificationRepository = mock(NotificationRepository.class);
-        vaccinationService = new VaccinationService(vaccinationRepository, petRepository);
+        userRepository = mock(UserRepository.class);
+        vaccinationService = new VaccinationService(vaccinationRepository, petRepository, userRepository);
         completeVaccinationService = new CompleteVaccinationService(vaccinationRepository, petRepository);
-        rescheduleVaccinationService = new RescheduleVaccinationService(vaccinationRepository, petRepository);
+        rescheduleVaccinationService = new RescheduleVaccinationService(vaccinationRepository, petRepository, userRepository);
         cancelVaccinationService = new CancelVaccinationService(vaccinationRepository, petRepository);
         deleteVaccinationService = new DeleteVaccinationService(vaccinationRepository, petRepository);
-        sendVaccinationRemindersService = new SendVaccinationRemindersService(vaccinationRepository, notificationRepository);
+        sendVaccinationRemindersService = new SendVaccinationRemindersService(
+                vaccinationRepository, notificationRepository, userRepository);
     }
 
     private Pet pet(Long ownerId) {
@@ -519,5 +523,57 @@ class VaccinationServiceTest {
         assertErrorCode(() -> deleteVaccinationService.execute(userId, vaccinationId),
                 VaccinationErrorCode.NOT_PET_OWNER);
         verify(vaccinationRepository, never()).softDelete(anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("通知対象のユーザー行を、予定の目印より先にID順で1回ずつ排他取得する（退会との直列化）")
+    void send_reminders_locks_users_before_marking() {
+        LocalDate date = LocalDate.of(2026, 10, 10);
+        when(vaccinationRepository.findReminderTargets(any(), any())).thenReturn(List.of(
+                new VaccinationReminderTarget(100L, 2L, "Momo", "混合ワクチン", date),
+                new VaccinationReminderTarget(101L, 1L, "Sora", "混合ワクチン", date),
+                new VaccinationReminderTarget(102L, 2L, "Momo", "狂犬病", date)
+        ));
+
+        sendVaccinationRemindersService.execute(LocalDate.of(2026, 10, 5));
+
+        var order = org.mockito.Mockito.inOrder(userRepository, vaccinationRepository);
+        order.verify(userRepository).lockForSessionUpdate(1L);
+        order.verify(userRepository).lockForSessionUpdate(2L);
+        order.verify(vaccinationRepository).markReminded(100L, date);
+        org.mockito.Mockito.verifyNoMoreInteractions(userRepository);
+    }
+
+    @Test
+    @DisplayName("登録はペットを読む前にユーザー行を排他取得する（退会との直列化）")
+    void create_locks_user_before_reading_pet() {
+        when(petRepository.findById(petId)).thenReturn(Optional.empty());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> vaccinationService.execute(userId, petId,
+                new koh.portfolio.springapi.application.vaccination.dto.VaccinationDto.CreateVaccinationRequest(
+                        "混合ワクチン", LocalDate.of(2026, 10, 10))))
+                .isInstanceOf(koh.portfolio.springapi.common.exception.CustomException.class);
+
+        var order = org.mockito.Mockito.inOrder(userRepository, petRepository);
+        order.verify(userRepository).lockForSessionUpdate(userId);
+        order.verify(petRepository).findById(petId);
+        org.mockito.Mockito.verifyNoInteractions(vaccinationRepository);
+    }
+
+    @Test
+    @DisplayName("再登録は接種予定を読み書きする前にユーザー行を排他取得する（users→vaccinationsの順）")
+    void reschedule_locks_user_before_vaccination() {
+        when(vaccinationRepository.findById(vaccinationId))
+                .thenReturn(java.util.Optional.of(vaccination(VaccinationStatus.CANCELLED)));
+        when(petRepository.findById(petId)).thenReturn(java.util.Optional.of(pet(userId)));
+        when(vaccinationRepository.reschedule(any(), any(), any())).thenReturn(true);
+
+        rescheduleVaccinationService.execute(userId, vaccinationId, LocalDate.of(2026, 11, 1));
+
+        var order = org.mockito.Mockito.inOrder(userRepository, vaccinationRepository, petRepository);
+        order.verify(userRepository).lockForSessionUpdate(userId);
+        order.verify(vaccinationRepository).findById(vaccinationId);
+        order.verify(petRepository).findById(petId);
+        order.verify(vaccinationRepository).reschedule(any(), any(), any());
     }
 }

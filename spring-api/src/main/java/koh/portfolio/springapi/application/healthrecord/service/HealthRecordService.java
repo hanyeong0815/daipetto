@@ -11,6 +11,7 @@ import koh.portfolio.springapi.domain.healthrecord.model.HealthRecord;
 import koh.portfolio.springapi.domain.healthrecord.port.HealthRecordRepository;
 import koh.portfolio.springapi.domain.pet.model.Pet;
 import koh.portfolio.springapi.domain.pet.port.PetRepository;
+import koh.portfolio.springapi.domain.user.port.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,10 +24,13 @@ import java.util.List;
 public class HealthRecordService implements CreateHealthRecordUseCase, GetHealthRecordListUseCase {
     private final HealthRecordRepository healthRecordRepository;
     private final PetRepository petRepository;
+    private final UserRepository userRepository;
 
     @Override
     @Transactional
     public CreateHealthRecordResponse execute(Long userId, Long petId, CreateHealthRecordRequest request) {
+        // 退会と直列化し、ペットは排他取得後に読む
+        userRepository.lockForSessionUpdate(userId);
         validatePetOwner(userId, petId);
 
         HealthRecord healthRecord = HealthRecord.create(

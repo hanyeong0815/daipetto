@@ -10,6 +10,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:daipetto/core/l10n.dart';
+
+/// 通しテストは日本語で動かす。
+final ja = lookupAppLocalizations(const Locale('ja'));
 
 const apiUrl = String.fromEnvironment('API_BASE_URL');
 const analysisDownUrl = String.fromEnvironment('ANALYSIS_DOWN_URL');

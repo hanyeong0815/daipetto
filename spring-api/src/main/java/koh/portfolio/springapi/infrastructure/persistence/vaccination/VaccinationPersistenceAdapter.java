@@ -69,4 +69,10 @@ public class VaccinationPersistenceAdapter implements VaccinationRepository {
     public List<VaccinationReminderTarget> findReminderTargets(LocalDate from, LocalDate to) {
         return vaccinationJpaRepository.findReminderTargets(VaccinationStatus.SCHEDULED, from, to);
     }
+
+    @Override
+    public void cancelAllScheduledByUserId(Long userId, LocalDateTime updatedAt) {
+        vaccinationJpaRepository.cancelAllByUserId(
+                userId, VaccinationStatus.SCHEDULED, VaccinationStatus.CANCELLED, updatedAt);
+    }
 }

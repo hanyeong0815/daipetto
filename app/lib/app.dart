@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/l10n.dart';
 
 class DaipettoApp extends ConsumerWidget {
   const DaipettoApp({super.key});
@@ -13,18 +13,29 @@ class DaipettoApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
     title: 'Daipetto',
     theme: buildTheme(),
-    locale: const Locale('ja'),
-    supportedLocales: const [Locale('ja')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    darkTheme: buildTheme(Brightness.dark),
+    // 端末の言語に従う。韓国語以外は日本語（supportedLocales の先頭）
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     routerConfig: ref.watch(routerProvider),
-    // AppBar の無い画面でもステータスバーを背景になじませる
-    builder: (_, child) => AnnotatedRegion(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
-      child: child!,
-    ),
+    // AppBar の無い画面でもステータスバーを背景になじませ、
+    // ステータスバーとナビゲーションバーのアイコンをテーマに合わせる
+    builder: (context, child) {
+      final brightness = Theme.of(context).brightness;
+      final icons = brightness == Brightness.light
+          ? Brightness.dark
+          : Brightness.light;
+      return AnnotatedRegion(
+        value: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: icons,
+          statusBarBrightness: brightness,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarIconBrightness: icons,
+        ),
+        child: child!,
+      );
+    },
   );
 }

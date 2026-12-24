@@ -3,6 +3,7 @@ package koh.portfolio.springapi.application.vaccination.service;
 import koh.portfolio.springapi.application.vaccination.usecase.SendVaccinationRemindersUseCase;
 import koh.portfolio.springapi.domain.notification.model.Notification;
 import koh.portfolio.springapi.domain.notification.port.NotificationRepository;
+import koh.portfolio.springapi.domain.user.port.UserRepository;
 import koh.portfolio.springapi.domain.vaccination.model.VaccinationReminderTarget;
 import koh.portfolio.springapi.domain.vaccination.port.VaccinationRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +21,21 @@ public class SendVaccinationRemindersService implements SendVaccinationReminders
 
     private final VaccinationRepository vaccinationRepository;
     private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
 
     @Override
     @Transactional
     public int execute(LocalDate today) {
         List<VaccinationReminderTarget> targets =
                 vaccinationRepository.findReminderTargets(today, today.plusDays(REMIND_DAYS_BEFORE));
+
+        // 退会と直列化する。予定の行より先にユーザー行を取り（退会と同じ順）、ID順にしてデッドロックを避ける。
+        // 退会が先に確定した場合は予定が中止済みのため、下の markReminded が0件になる
+        targets.stream()
+                .map(VaccinationReminderTarget::userId)
+                .distinct()
+                .sorted()
+                .forEach(userRepository::lockForSessionUpdate);
 
         int sent = 0;
         for (VaccinationReminderTarget target : targets) {

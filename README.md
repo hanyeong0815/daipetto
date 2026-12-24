@@ -9,6 +9,7 @@ Flutter（Android / iOS）+ Spring Boot（業務API）+ FastAPI（分析API）�
 ## 主な機能
 
 - 会員登録・ログイン（JWT と Refresh Token の再発行）
+- 退会（個人を特定できる情報を消し、残りは匿名化して保管）
 - ペットの登録・編集・削除（犬・猫・うさぎ・ハムスター・鳥・その他）
 - 健康記録（体重・症状・メモ）
 - ワクチン接種予定（完了・中止・再登録、接種日が近いと朝9時に通知）
@@ -162,6 +163,7 @@ Android SDK（Android Studio）が必要です。iOS は Xcode を入れた Mac 
 POST   /api/v1/users                                 会員登録
 POST   /api/v1/auth/login | refresh | logout         ログイン・トークン再発行・ログアウト
 GET    /api/v1/users/me                              自分のプロフィール
+POST   /api/v1/users/me/withdrawal                   退会
 
 GET    /api/v1/pets  POST /api/v1/pets               ペット一覧・登録
 GET | PATCH | DELETE /api/v1/pets/{petId}            ペット詳細・更新・削除

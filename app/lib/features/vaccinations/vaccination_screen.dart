@@ -14,6 +14,7 @@ import '../../core/widgets/snack.dart';
 import '../analysis/analysis_api.dart';
 import '../health/record_form_page.dart';
 import 'vaccination_api.dart';
+import '../../core/l10n.dart';
 
 /// ワクチン予定の変更後に取り直すもの。
 /// 画面を離れた後に書き込みが終わっても反映できるように、[ProviderContainer] で行う。
@@ -53,7 +54,7 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
       if (mounted) showSnack(context, done);
     } catch (e) {
       // 別の端末で状態が変わった場合（VACCINATION-003 など）も下で取り直す
-      if (mounted) showSnack(context, errorMessage(e));
+      if (mounted) showSnack(context, errorMessage(context.l10n, e));
     }
     _invalidate(container, widget.petId);
     if (!mounted) return;
@@ -72,13 +73,13 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
       context,
       initial: today,
       last: today,
-      helpText: '接種日を選択',
-      confirmText: '接種完了',
+      helpText: context.l10n.completedPickerHelp,
+      confirmText: context.l10n.completeVaccination,
     );
-    if (date == null) return;
+    if (date == null || !mounted) return;
     await _run(
       (api) => api.completeVaccination(v.id, formatDate(date)),
-      '接種完了を登録しました。',
+      context.l10n.completedDone,
     );
   }
 
@@ -86,38 +87,46 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
     final date = await pickDate(
       context,
       initial: todayJst(),
-      helpText: '新しい接種予定日を選択',
-      confirmText: '再登録',
+      helpText: context.l10n.reschedulePickerHelp,
+      confirmText: context.l10n.reschedule,
     );
-    if (date == null) return;
+    if (date == null || !mounted) return;
     await _run(
       (api) => api.rescheduleVaccination(v.id, formatDate(date)),
-      '予定を再登録しました。',
+      context.l10n.rescheduled,
     );
   }
 
   Future<void> _cancel(Vaccination v) async {
     if (!await showConfirmDialog(
       context,
-      title: '予定を中止しますか？',
-      message: '「${v.vaccineName}」の予定を中止します。',
-      okLabel: '中止する',
+      title: context.l10n.cancelScheduleTitle,
+      message: context.l10n.cancelScheduleMessage(v.vaccineName),
+      okLabel: context.l10n.cancelScheduleOk,
     )) {
       return;
     }
-    await _run((api) => api.cancelVaccination(v.id), '予定を中止しました。');
+    if (!mounted) return;
+    await _run(
+      (api) => api.cancelVaccination(v.id),
+      context.l10n.scheduleCancelled,
+    );
   }
 
   Future<void> _delete(Vaccination v) async {
     if (!await showConfirmDialog(
       context,
-      title: '予定を削除しますか？',
-      message: '「${v.vaccineName}」を削除します。',
-      okLabel: '削除する',
+      title: context.l10n.deleteScheduleTitle,
+      message: context.l10n.deleteScheduleMessage(v.vaccineName),
+      okLabel: context.l10n.deleteConfirmOk,
     )) {
       return;
     }
-    await _run((api) => api.deleteVaccination(v.id), '予定を削除しました。');
+    if (!mounted) return;
+    await _run(
+      (api) => api.deleteVaccination(v.id),
+      context.l10n.scheduleDeleted,
+    );
   }
 
   @override
@@ -135,18 +144,18 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
     Future<Object?> Function() onRefresh,
   ) {
     return Scaffold(
-      appBar: AppBar(title: const Text('ワクチン接種予定')),
+      appBar: AppBar(title: Text(context.l10n.vaccinationSchedule)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openForm,
         icon: const Icon(Icons.add),
-        label: const Text('予定を追加'),
+        label: Text(context.l10n.addSchedule),
       ),
       body: SafeArea(
         child: AsyncStateView(
           value: value,
           onRefresh: onRefresh,
           isEmpty: (items) => items.isEmpty,
-          emptyMessage: 'ワクチン接種予定はまだありません。\n「予定を追加」から登録できます。',
+          emptyMessage: context.l10n.noSchedules,
           builder: _list,
         ),
       ),
@@ -179,7 +188,7 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
         96,
       ),
       children: [
-        const Text('接種予定日が7日以内になると、朝9時に一度だけ通知でお知らせします。'),
+        Text(context.l10n.reminderInfo),
         for (final MapEntry(key: status, value: list) in sections.entries)
           if (list.isNotEmpty) ...[
             Padding(
@@ -187,7 +196,7 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
               child: Semantics(
                 header: true,
                 child: Text(
-                  status.label,
+                  status.label(context.l10n),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
@@ -200,6 +209,7 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
 
   Widget _tile(Vaccination v) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final days = v.status == VaccinationStatus.scheduled
         ? daysUntil(v.scheduledDate)
         : null;
@@ -211,12 +221,12 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
           Text(v.vaccineName, style: theme.textTheme.titleMedium),
           Text(
             v.status == VaccinationStatus.completed
-                ? '接種日 ${v.completedDate ?? '—'}'
-                : '予定日 ${v.scheduledDate}',
+                ? l10n.completedOn(v.completedDate ?? '—')
+                : l10n.plannedDate(v.scheduledDate),
           ),
           if (days != null)
             Text(
-              dueLabel(days),
+              dueLabel(l10n, days),
               style: TextStyle(
                 color: days < 0 ? theme.colorScheme.error : null,
                 fontWeight: FontWeight.bold,
@@ -229,24 +239,36 @@ class _VaccinationScreenState extends ConsumerState<VaccinationScreen> {
               if (v.status == VaccinationStatus.scheduled) ...[
                 TextButton(
                   onPressed: _busy ? null : () => _complete(v),
-                  child: Text('接種完了', semanticsLabel: '${v.vaccineName}の接種完了'),
+                  child: Text(
+                    l10n.completeVaccination,
+                    semanticsLabel: l10n.completeSemantics(v.vaccineName),
+                  ),
                 ),
                 TextButton(
                   onPressed: _busy ? null : () => _cancel(v),
-                  child: Text('中止', semanticsLabel: '${v.vaccineName}を中止'),
+                  child: Text(
+                    l10n.cancelAction,
+                    semanticsLabel: l10n.cancelSemantics(v.vaccineName),
+                  ),
                 ),
               ],
               if (v.status == VaccinationStatus.cancelled)
                 TextButton(
                   onPressed: _busy ? null : () => _reschedule(v),
-                  child: Text('再登録', semanticsLabel: '${v.vaccineName}を再登録'),
+                  child: Text(
+                    l10n.reschedule,
+                    semanticsLabel: l10n.rescheduleSemantics(v.vaccineName),
+                  ),
                 ),
               TextButton(
                 onPressed: _busy ? null : () => _delete(v),
                 style: TextButton.styleFrom(
                   foregroundColor: theme.colorScheme.error,
                 ),
-                child: Text('削除', semanticsLabel: '${v.vaccineName}を削除'),
+                child: Text(
+                  l10n.delete,
+                  semanticsLabel: l10n.deleteSemantics(v.vaccineName),
+                ),
               ),
             ],
           ),
@@ -271,7 +293,7 @@ class _VaccinationFormState extends ConsumerState<_VaccinationForm> {
   final _initialDate = todayJst();
   late DateTime _date = _initialDate;
   bool _busy = false;
-  String? _error;
+  Object? _error;
 
   @override
   void dispose() {
@@ -302,25 +324,28 @@ class _VaccinationFormState extends ConsumerState<_VaccinationForm> {
           );
       _invalidate(container, widget.petId);
       if (!mounted) return;
-      showSnack(context, '予定を登録しました。');
+      showSnack(context, context.l10n.scheduleRegistered);
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = errorMessage(e);
+        _error = e;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) => RecordFormPage(
-    title: 'ワクチン接種予定を追加',
+    title: context.l10n.addScheduleTitle,
     formKey: _formKey,
     dirty: _name.text.isNotEmpty || _date != _initialDate,
     busy: _busy,
-    error: _error,
-    submitLabel: '登録',
+    error: switch (_error) {
+      null => null,
+      final e => errorMessage(context.l10n, e),
+    },
+    submitLabel: context.l10n.registerAction,
     onSubmit: _save,
     onChanged: () => setState(() {}),
     children: [
@@ -328,16 +353,20 @@ class _VaccinationFormState extends ConsumerState<_VaccinationForm> {
         controller: _name,
         validator: (v) {
           final name = (v ?? '').trim();
-          if (name.isEmpty) return 'ワクチン名を入力してください。';
-          return name.length > 100 ? 'ワクチン名は100文字以内で入力してください。' : null;
+          if (name.isEmpty) return context.l10n.vaccineNameRequired;
+          return name.length > 100 ? context.l10n.vaccineNameTooLong : null;
         },
-        decoration: const InputDecoration(
-          labelText: 'ワクチン名',
-          hintText: '例: 混合ワクチン、狂犬病',
+        decoration: InputDecoration(
+          labelText: context.l10n.vaccineName,
+          hintText: context.l10n.vaccineNameHint,
         ),
       ),
       const SizedBox(height: Spacing.sm),
-      DateTile(label: '接種予定日', date: _date, onTap: _busy ? null : _pickDate),
+      DateTile(
+        label: context.l10n.scheduleDate,
+        date: _date,
+        onTap: _busy ? null : _pickDate,
+      ),
     ],
   );
 }

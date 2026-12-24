@@ -56,4 +56,9 @@ public class HealthRecordPersistenceAdapter implements HealthRecordRepository {
                 healthRecord.getUpdatedAt()
         ) == 1;
     }
+
+    @Override
+    public void eraseFreeTextByUserId(Long userId, LocalDateTime updatedAt) {
+        healthRecordJpaRepository.eraseFreeTextByUserId(userId, updatedAt);
+    }
 }

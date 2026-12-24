@@ -33,12 +33,25 @@ flutter build ios --debug --no-codesign      # 署名なしのビルド確認
 
 ログイン情報の保存が Keychain のエラーで失敗する場合は、Xcode の Runner に Keychain Sharing を追加する。
 
-確認する項目: 会員登録・ログイン、アプリ再起動後のログイン維持（Keychain）、ログアウト、日付選択、日本語表示、セーフエリア、スワイプで戻る操作。
+確認する項目: 会員登録・ログイン、アプリ再起動後のログイン維持（Keychain）、ログアウト、退会、日付選択、日本語・韓国語の表示、セーフエリア、スワイプで戻る操作。次の2点は Windows では確認できていない。
+
+- ダークモードで起動したとき、起動画面が白く光らない（`LaunchBackground.colorset`）
+- 設定アプリの Daipetto に言語の項目があり、日本語と韓国語だけが出る。英語も出る場合は、Xcode の Project → Info → Localizations と開発言語（`developmentRegion`、現在は `en`）を見直す
+
+## 表示言語
+
+日本語（既定）と韓国語。端末の言語に従う。
+
+- **画面に出す新しい文言は、必ず `lib/l10n/app_ja.arb` と `lib/l10n/app_ko.arb` の両方に追加する。** Dart に直接書かない（`test/l10n_test.dart` が確認する）
+- 使うときは `context.l10n.xxx`。画面の状態には文言ではなく元の値（エラーなど）を持ち、表示の時点で文言にする
+- `flutter gen-l10n`（`flutter pub get` でも実行される）が `lib/l10n/*.dart` を作る。生成したファイルもコミットする
+- サーバーに code や入力チェックの文言を追加したら `lib/core/api/server_error_text.dart` も更新する
+- 利用規約とプライバシーポリシーは `lib/features/auth/legal_text_ja.dart`（正）と `legal_text_ko.dart`（参考訳）
 
 ## 構成
 
 ```
 lib/
 ├── core/       # API・設定・日付（JST）・ルーティング・認証セッション・テーマ・共通部品
-└── features/   # auth / home / pets / health / vaccinations / analysis / notifications / admin
+└── features/   # auth / home / pets / health / vaccinations / analysis / notifications / settings / admin
 ```

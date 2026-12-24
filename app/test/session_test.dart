@@ -14,6 +14,7 @@ const refreshPath = '/api/v1/auth/refresh';
 const mePath = '/api/v1/users/me';
 const loginPath = '/api/v1/auth/login';
 const logoutPath = '/api/v1/auth/logout';
+const withdrawalPath = '/api/v1/users/me/withdrawal';
 
 /// 起動時に refresh1/access1 を受け取る。以降、access1 は期限切れとして 401 を返す。
 class Server {
@@ -92,6 +93,110 @@ void main() {
 
     expect(container.read(sessionProvider).status, SessionStatus.signedIn);
     expect(store.value, 'refresh1');
+  });
+
+  group('退会', () {
+    Future<(ProviderContainer, MemoryTokenStore, FakeAdapter)> start(
+      FakeHandler withdrawal,
+    ) async {
+      final adapter = FakeAdapter(
+        (request) => switch (request.path) {
+          withdrawalPath => withdrawal(request),
+          mePath => me(),
+          _ => tokens(1),
+        },
+      );
+      final store = MemoryTokenStore('refresh0');
+      final container = await startSession(adapter, store);
+      return (container, store, adapter);
+    }
+
+    Future<void> withdraw(ProviderContainer container) =>
+        container.read(sessionProvider.notifier).withdraw('password1');
+
+    test('成功したらログアウトAPIを呼ばずにトークンを破棄する', () async {
+      final (container, store, adapter) = await start((_) => ok());
+
+      await withdraw(container);
+
+      final state = container.read(sessionProvider);
+      expect(state.status, SessionStatus.signedOut);
+      expect(state.message(ja), ja.withdrawalDone);
+      expect(store.value, isNull);
+      expect(adapter.count(logoutPath), 0);
+      expect(adapter.requests.last.body, {'password': 'password1'});
+    });
+
+    for (final (status, code) in [
+      (400, 'USER-006'),
+      (409, 'USER-007'),
+      (429, 'AUTH-007'),
+    ]) {
+      test('$code はログイン状態を保つ', () async {
+        final (container, store, adapter) = await start(
+          (_) => apiError(status, code, '理由'),
+        );
+
+        await expectLater(
+          withdraw(container),
+          throwsA(isA<ApiException>().having((e) => e.code, 'code', code)),
+        );
+
+        expect(container.read(sessionProvider).status, SessionStatus.signedIn);
+        expect(store.value, 'refresh1');
+        expect(adapter.count(refreshPath), 1);
+      });
+    }
+
+    test('401は再発行して1回だけ再送し、成功する', () async {
+      var sent = 0;
+      final (container, store, adapter) = await start(
+        (_) => ++sent == 1 ? apiError(401, 'AUTH-001', '認証に失敗しました。') : ok(),
+      );
+
+      await withdraw(container);
+
+      expect(adapter.count(withdrawalPath), 2);
+      expect(adapter.count(refreshPath), 2);
+      expect(container.read(sessionProvider).message(ja), ja.withdrawalDone);
+      expect(store.value, isNull);
+    });
+
+    test('401の後の再発行が拒否されたら、セッションを破棄する', () async {
+      var refreshed = 0;
+      final adapter = FakeAdapter(
+        (request) => switch (request.path) {
+          withdrawalPath => apiError(401, 'AUTH-001', '認証に失敗しました。'),
+          mePath => me(),
+          _ =>
+            ++refreshed == 1
+                ? tokens(1)
+                : apiError(401, 'AUTH-003', '無効なRefresh Tokenです。'),
+        },
+      );
+      final store = MemoryTokenStore('refresh0');
+      final container = await startSession(adapter, store);
+
+      await expectLater(withdraw(container), throwsA(isA<ApiException>()));
+
+      expect(adapter.count(withdrawalPath), 1);
+      expect(container.read(sessionProvider).status, SessionStatus.signedOut);
+      expect(store.value, isNull);
+    });
+
+    test('実行中にログアウトしたら、遅れた成功で状態を書き換えない', () async {
+      final gate = Completer<ResponseBody>();
+      final (container, _, _) = await start((_) => gate.future);
+
+      final result = withdraw(container);
+      final failed = expectLater(result, throwsA(isA<ApiException>()));
+      await settle();
+      await container.read(sessionProvider.notifier).logout();
+      gate.complete(ok());
+
+      await failed;
+      expect(container.read(sessionProvider).message(ja), isNull);
+    });
   });
 
   test('起動時の復元で再発行は1回だけで、新しいトークンを保存する', () async {
@@ -182,7 +287,7 @@ void main() {
     final results = await callThree(container);
 
     expect(results, everyElement(isA<ApiException>()));
-    expect((results.first as ApiException).message, contains('接続できません'));
+    expect((results.first as ApiException).message(ja), contains('接続できません'));
     expect(container.read(sessionProvider).status, SessionStatus.signedIn);
     expect(store.value, 'refresh1');
   });
@@ -472,9 +577,9 @@ void main() {
       container.read(apiClientProvider).get('/a', (d) => d),
       throwsA(
         isA<ApiException>().having(
-          (e) => e.message,
+          (e) => e.message(ja),
           'message',
-          ApiException.unreadable,
+          ja.errorUnreadable,
         ),
       ),
     );
@@ -490,7 +595,7 @@ void main() {
 
       await callThree(container);
 
-      expect(container.read(sessionProvider).message, shown);
+      expect(container.read(sessionProvider).message(ja), shown);
     });
   }
 
@@ -535,7 +640,7 @@ void main() {
           .login('a@example.com', 'password'),
       throwsA(
         isA<ApiException>().having(
-          (e) => e.message,
+          (e) => e.message(ja),
           'message',
           '利用停止中のアカウントです。',
         ),

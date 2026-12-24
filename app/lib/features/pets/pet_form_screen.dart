@@ -13,8 +13,8 @@ import '../analysis/analysis_api.dart';
 import '../notifications/notification_api.dart';
 import 'pet_api.dart';
 import 'pet_format.dart';
-
-const _keptHint = '登録済みの値はこのアプリで未対応です。選び直さなければそのまま保存します。';
+import '../../core/l10n.dart';
+import '../../core/widgets/revalidate_on_locale_change.dart';
 
 class PetFormScreen extends ConsumerStatefulWidget {
   const PetFormScreen({super.key, this.petId});
@@ -41,7 +41,7 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
   bool _neutered = false;
 
   bool _loaded = false;
-  String? _loadError;
+  Object? _loadError;
   bool _saving = false;
   late Object _initial = _snapshot;
 
@@ -103,7 +103,7 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
         _loaded = true;
       });
     } catch (e) {
-      if (mounted) setState(() => _loadError = errorMessage(e));
+      if (mounted) setState(() => _loadError = e);
     }
   }
 
@@ -130,7 +130,7 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
   Future<void> _save() async {
     if (_saving) return;
     if (!_formKey.currentState!.validate()) {
-      showSnack(context, '入力内容を確認してください。');
+      showSnack(context, context.l10n.checkInput);
       return;
     }
     final breed = _breed.text.trim();
@@ -165,7 +165,10 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
         ref.invalidate(nextVaccinationsProvider(petId));
         ref.invalidate(notificationsProvider);
       }
-      showSnack(context, petId == null ? 'ペットを登録しました。' : '保存しました。');
+      showSnack(
+        context,
+        petId == null ? context.l10n.petRegistered : context.l10n.saved,
+      );
       context.canPop() ? context.pop() : context.go('/pets');
     } catch (e) {
       if (!mounted) return;
@@ -174,15 +177,15 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
         ref.invalidate(petsProvider);
       }
       setState(() => _saving = false);
-      showSnack(context, error.message);
+      showSnack(context, error.message(context.l10n));
     }
   }
 
   Future<void> _confirmDiscard() async {
     final discard = await showConfirmDialog(
       context,
-      title: '入力内容を破棄しますか？',
-      okLabel: '破棄する',
+      title: context.l10n.discardTitle,
+      okLabel: context.l10n.discardOk,
     );
     if (discard && mounted) Navigator.pop(context);
   }
@@ -199,13 +202,24 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
         if (!didPop && !_saving) _confirmDiscard();
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(petId == null ? 'ペット登録' : 'ペット編集')),
+        appBar: AppBar(
+          title: Text(
+            petId == null
+                ? context.l10n.petNewTitle
+                : context.l10n.petEditTitle,
+          ),
+        ),
         body: SafeArea(
           child: loadError != null
-              ? MessageView(message: loadError, onRetry: _load)
+              ? MessageView(
+                  message: errorMessage(context.l10n, loadError),
+                  onRetry: _load,
+                )
               : !_loaded
-              ? const Center(
-                  child: CircularProgressIndicator(semanticsLabel: '読み込み中'),
+              ? Center(
+                  child: CircularProgressIndicator(
+                    semanticsLabel: context.l10n.loading,
+                  ),
                 )
               : _form(),
         ),
@@ -216,131 +230,135 @@ class _PetFormScreenState extends ConsumerState<PetFormScreen> {
   Widget _form() {
     const gap = SizedBox(height: Spacing.md);
     final birthDate = _birthDate;
+    final l10n = context.l10n;
     // ListView は画面外の欄を検証しないので、SingleChildScrollView を使う
     return SingleChildScrollView(
       padding: const EdgeInsets.all(Spacing.md),
       child: Form(
         key: _formKey,
         onChanged: () => setState(() {}),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextFormField(
-              controller: _name,
-              maxLength: 50,
-              decoration: const InputDecoration(labelText: '名前（必須）'),
-              validator: (value) {
-                final name = value!.trim();
-                if (name.isEmpty) return '名前を入力してください。';
-                return name.length > 50 ? '名前は50文字以内で入力してください。' : null;
-              },
-            ),
-            gap,
-            const Text('種類'),
-            Wrap(
-              spacing: Spacing.xs,
-              children: [
-                for (final type in PetType.values)
-                  ChoiceChip(
-                    label: Text(type.label),
-                    selected: _type == type,
-                    onSelected: (_) => setState(() {
-                      _type = type;
-                      _rawType = null;
-                    }),
-                  ),
-              ],
-            ),
-            if (_rawType != null) const Text(_keptHint),
-            gap,
-            TextFormField(
-              controller: _breed,
-              maxLength: 100,
-              decoration: const InputDecoration(labelText: '品種'),
-              validator: (value) =>
-                  value!.trim().length > 100 ? '品種は100文字以内で入力してください。' : null,
-            ),
-            gap,
-            Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: _pickBirthDate,
-                    child: InputDecorator(
-                      decoration: const InputDecoration(labelText: '生年月日'),
-                      child: Text(birthDate ?? '未設定'),
+        child: RevalidateOnLocaleChange(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _name,
+                maxLength: 50,
+                decoration: InputDecoration(labelText: l10n.nameRequiredLabel),
+                validator: (value) {
+                  final name = value!.trim();
+                  if (name.isEmpty) return context.l10n.nameRequired;
+                  return name.length > 50 ? context.l10n.nameTooLong : null;
+                },
+              ),
+              gap,
+              Text(l10n.petType),
+              Wrap(
+                spacing: Spacing.xs,
+                children: [
+                  for (final type in PetType.values)
+                    ChoiceChip(
+                      label: Text(type.label(l10n)),
+                      selected: _type == type,
+                      onSelected: (_) => setState(() {
+                        _type = type;
+                        _rawType = null;
+                      }),
+                    ),
+                ],
+              ),
+              if (_rawType != null) Text(l10n.unsupportedValue),
+              gap,
+              TextFormField(
+                controller: _breed,
+                maxLength: 100,
+                decoration: InputDecoration(labelText: l10n.breed),
+                validator: (value) => value!.trim().length > 100
+                    ? context.l10n.breedTooLong
+                    : null,
+              ),
+              gap,
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: _pickBirthDate,
+                      child: InputDecorator(
+                        decoration: InputDecoration(labelText: l10n.birthDate),
+                        child: Text(birthDate ?? l10n.unset),
+                      ),
                     ),
                   ),
+                  if (birthDate != null)
+                    IconButton(
+                      tooltip: l10n.clearBirthDate,
+                      icon: const Icon(Icons.clear),
+                      onPressed: () => setState(() => _birthDate = null),
+                    ),
+                ],
+              ),
+              gap,
+              Text(l10n.gender),
+              Wrap(
+                spacing: Spacing.xs,
+                children: [
+                  for (final gender in [...PetGender.values, null])
+                    ChoiceChip(
+                      label: Text(gender?.label(l10n) ?? l10n.unset),
+                      selected: _gender == gender,
+                      onSelected: (_) => setState(() {
+                        _gender = gender;
+                        _rawGender = null;
+                      }),
+                    ),
+                ],
+              ),
+              if (_rawGender != null) Text(l10n.unsupportedValue),
+              gap,
+              TextFormField(
+                controller: _weight,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
                 ),
-                if (birthDate != null)
-                  IconButton(
-                    tooltip: '生年月日をクリア',
-                    icon: const Icon(Icons.clear),
-                    onPressed: () => setState(() => _birthDate = null),
-                  ),
-              ],
-            ),
-            gap,
-            const Text('性別'),
-            Wrap(
-              spacing: Spacing.xs,
-              children: [
-                for (final gender in [...PetGender.values, null])
-                  ChoiceChip(
-                    label: Text(gender?.label ?? '未設定'),
-                    selected: _gender == gender,
-                    onSelected: (_) => setState(() {
-                      _gender = gender;
-                      _rawGender = null;
-                    }),
-                  ),
-              ],
-            ),
-            if (_rawGender != null) const Text(_keptHint),
-            gap,
-            TextFormField(
-              controller: _weight,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+                decoration: InputDecoration(
+                  labelText: l10n.weight,
+                  suffixText: 'kg',
+                ),
+                validator: (value) =>
+                    value!.trim().isEmpty || parseWeight(value) != null
+                    ? null
+                    : context.l10n.petWeightInvalid,
               ),
-              decoration: const InputDecoration(
-                labelText: '体重',
-                suffixText: 'kg',
+              gap,
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.neutered),
+                value: _neutered,
+                onChanged: (value) => setState(() => _neutered = value),
               ),
-              validator: (value) =>
-                  value!.trim().isEmpty || parseWeight(value) != null
-                  ? null
-                  : '体重は整数3桁・小数2桁までの0以上の数値で入力してください。',
-            ),
-            gap,
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('不妊手術済み'),
-              value: _neutered,
-              onChanged: (value) => setState(() => _neutered = value),
-            ),
-            gap,
-            TextFormField(
-              controller: _microchip,
-              maxLength: 15,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'マイクロチップ番号'),
-              validator: (value) => value!.trim().length > 15
-                  ? 'マイクロチップ番号は15文字以内で入力してください。'
-                  : null,
-            ),
-            gap,
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: Text(
-                _saving
-                    ? '送信中…'
-                    : widget.petId == null
-                    ? '登録する'
-                    : '保存する',
+              gap,
+              TextFormField(
+                controller: _microchip,
+                maxLength: 15,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.microchip),
+                validator: (value) => value!.trim().length > 15
+                    ? context.l10n.microchipTooLong
+                    : null,
               ),
-            ),
-          ],
+              gap,
+              FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Text(
+                  _saving
+                      ? l10n.sendingText
+                      : widget.petId == null
+                      ? l10n.register
+                      : l10n.saveAction,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

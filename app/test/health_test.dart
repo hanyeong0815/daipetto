@@ -6,8 +6,8 @@ import 'package:daipetto/features/analysis/analysis_api.dart';
 import 'package:daipetto/features/health/health_record_api.dart';
 import 'package:daipetto/features/health/health_record_screen.dart';
 import 'package:dio/dio.dart';
+import 'package:daipetto/core/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,8 +48,8 @@ Future<void> pump(
       child: MaterialApp(
         theme: buildTheme(),
         locale: const Locale('ja'),
-        supportedLocales: const [Locale('ja')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: const HealthRecordScreen(petId: 1),
       ),
     ),

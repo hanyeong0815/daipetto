@@ -6,6 +6,7 @@ import '../../core/date/jst.dart';
 import '../../core/theme/app_theme.dart';
 import '../pets/pet_format.dart';
 import 'analysis_api.dart';
+import '../../core/l10n.dart';
 
 /// 縦軸の範囲。全部同じ値なら上下に 0.5 kg の幅を持たせる（0 より下にはしない）。
 ({double min, double max}) weightAxis(List<WeightPoint> points) {
@@ -51,11 +52,15 @@ class WeightChart extends StatelessWidget {
     return Semantics(
       image: true,
       excludeSemantics: true,
-      label:
-          '体重の推移グラフ。${points.length}件、'
-          '${points.first.date}から${points.last.date}まで。'
-          '最初は${kg(points.first.weight)}、最新は${kg(points.last.weight)}、'
-          '最小${kg(weights.reduce(min))}、最大${kg(weights.reduce(max))}。',
+      label: context.l10n.chartLabel(
+        points.length,
+        points.first.date,
+        points.last.date,
+        kg(points.first.weight),
+        kg(points.last.weight),
+        kg(weights.reduce(min)),
+        kg(weights.reduce(max)),
+      ),
       // 目盛りは上下に置き、文字を大きくしてもグラフの幅が減らないようにする
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

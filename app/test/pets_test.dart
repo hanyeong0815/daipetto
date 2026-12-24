@@ -10,8 +10,8 @@ import 'package:daipetto/features/pets/pet_form_screen.dart';
 import 'package:daipetto/features/pets/pet_format.dart';
 import 'package:daipetto/features/pets/pet_list_screen.dart';
 import 'package:dio/dio.dart';
+import 'package:daipetto/core/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -95,8 +95,8 @@ Future<GoRouter> _pump(
       child: MaterialApp.router(
         theme: buildTheme(),
         locale: const Locale('ja'),
-        supportedLocales: const [Locale('ja')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         routerConfig: router,
       ),
     ),
@@ -153,10 +153,10 @@ void main() {
   test('年齢は日本時間の今日で数える', () {
     // UTC では 1/14 でも日本は 1/15
     final now = DateTime.utc(2026, 1, 14, 15);
-    expect(ageLabel('2020-01-15', now: now), '6歳');
-    expect(ageLabel('2025-12-16', now: now), '0か月');
-    expect(ageLabel('2024-10-15', now: now), '1歳3か月');
-    expect(ageLabel('2027-01-01', now: now), isNull);
+    expect(ageLabel(ja, '2020-01-15', now: now), '6歳');
+    expect(ageLabel(ja, '2025-12-16', now: now), '0か月');
+    expect(ageLabel(ja, '2024-10-15', now: now), '1歳3か月');
+    expect(ageLabel(ja, '2027-01-01', now: now), isNull);
   });
 
   test('体重の表示と小数点の入力', () {
