@@ -13,18 +13,29 @@ class DaipettoApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
     title: 'Daipetto',
     theme: buildTheme(),
+    darkTheme: buildTheme(Brightness.dark),
     locale: const Locale('ja'),
     supportedLocales: const [Locale('ja')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     routerConfig: ref.watch(routerProvider),
-    // AppBar の無い画面でもステータスバーを背景になじませる
-    builder: (_, child) => AnnotatedRegion(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
-      child: child!,
-    ),
+    // AppBar の無い画面でもステータスバーを背景になじませ、
+    // ステータスバーとナビゲーションバーのアイコンをテーマに合わせる
+    builder: (context, child) {
+      final brightness = Theme.of(context).brightness;
+      final icons = brightness == Brightness.light
+          ? Brightness.dark
+          : Brightness.light;
+      return AnnotatedRegion(
+        value: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: icons,
+          statusBarBrightness: brightness,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarIconBrightness: icons,
+        ),
+        child: child!,
+      );
+    },
   );
 }

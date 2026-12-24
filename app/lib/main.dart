@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
@@ -13,6 +14,7 @@ void main() {
     // 設定不備のリリースビルドは、理由を画面に出して止める
     runApp(
       MaterialApp(
+        darkTheme: ThemeData.dark(),
         home: Scaffold(
           body: Center(
             child: Padding(
@@ -25,6 +27,10 @@ void main() {
     );
     return;
   }
+  // ジェスチャーバーの下まで背景を描く（Android 15 以降の標準に合わせる。
+  // 指定しないと、それより前の Android では下端が黒く残る）
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(
     ProviderScope(
       // 失敗した Provider の自動再試行はしない（画面の再試行ボタンで行う）
