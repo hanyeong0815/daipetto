@@ -123,6 +123,37 @@ void main() {
     expect(adapter.count('/api/v1/pets'), 1);
   });
 
+  testWidgets('ログアウトで消えていく画面に、エラーを出さない', (tester) async {
+    await pumpApp(
+      tester,
+      FakeAdapter(serverFor('ROLE_USER')),
+      refreshToken: 'refresh0',
+    );
+    await tap(tester, find.byTooltip('アカウントメニュー'));
+    await tap(tester, find.text('ログアウト'));
+    await tester.tap(find.widgetWithText(FilledButton, 'ログアウト'));
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.textContaining('ログイン状態が変わりました'), findsNothing, reason: '$i');
+    }
+    expect(field('メールアドレス'), findsOneWidget);
+  });
+
+  testWidgets('韓国語では、画面とダイアログに韓国語の書体を先に使う', (tester) async {
+    tester.platformDispatcher.localesTestValue = [const Locale('ko')];
+    await pumpApp(
+      tester,
+      FakeAdapter(serverFor('ROLE_USER')),
+      refreshToken: 'refresh0',
+    );
+    String? family(Finder f) =>
+        Theme.of(tester.element(f)).textTheme.bodyMedium!.fontFamily;
+    expect(family(find.byType(NavigationBar)), 'LINESeedKR');
+    await tap(tester, find.byTooltip('계정 메뉴'));
+    await tap(tester, find.text('로그아웃'));
+    expect(family(find.byType(AlertDialog)), 'LINESeedKR');
+  });
+
   testWidgets('システム管理者はユーザー管理を開いて戻れる', (tester) async {
     await pumpApp(
       tester,

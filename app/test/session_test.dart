@@ -366,8 +366,11 @@ void main() {
     await settle();
 
     final client = container.read(apiClientProvider);
-    await expectLater(client.get('/a', (d) => d), throwsA(isA<ApiException>()));
+    var answered = false;
+    unawaited(client.get('/a', (d) => d).whenComplete(() => answered = true));
+    await settle();
     expect(server.adapter.count('/a'), 0);
+    expect(answered, isFalse);
     await client.post('/api/v1/users', (_) {});
     expect(server.adapter.count('/api/v1/users'), 1);
   });

@@ -392,9 +392,10 @@ class SessionController extends Notifier<SessionState> {
     if (_isStale(options)) return handler.reject(_staleError(options));
     final token = _accessToken;
     // ログアウトの途中で、残っている画面の購読が取り直そうとしても送らない。
-    // Token なしで呼べるのは会員登録だけ（世代0は起動直後で、認証が要る画面はまだ無い）
+    // Token なしで呼べるのは会員登録だけ（世代0は起動直後で、認証が要る画面はまだ無い）。
+    // エラーを返すと、消えていく画面に一瞬表示されるので、応答しないままにする
     if (token == null && _generation > 0 && options.path != '/api/v1/users') {
-      return handler.reject(_staleError(options));
+      return;
     }
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
